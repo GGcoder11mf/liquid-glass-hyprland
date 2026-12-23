@@ -111,7 +111,7 @@ Scope {
                     required property var modelData
                     icon: (modelData.name ?? "").startsWith("bluez") ? "headphones" : (modelData.description ?? "").includes("HDMI") ? "tv" : "speaker"
                     active: modelData === Audio.sink
-                    title: modelData.description || modelData.nickname || modelData.name
+                    title: Audio.nice(modelData)
                     onClicked: Audio.setSink(modelData)
                 }
             }

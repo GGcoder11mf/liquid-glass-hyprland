@@ -13,7 +13,7 @@ Column {
             model: Audio.sinks
             SRow {
                 required property var modelData
-                label: modelData.description || modelData.nickname || modelData.name
+                label: Audio.nice(modelData)
                 sub: modelData.name.startsWith("bluez") ? "Bluetooth" : modelData.name.includes("hdmi") ? "HDMI" : modelData.name.includes("usb") ? "USB" : "Built-in"
                 icon: modelData.name.startsWith("bluez") ? "headphones" : modelData.name.includes("hdmi") ? "tv" : "speaker"
                 iconColor: "#8e8e93"
@@ -30,7 +30,7 @@ Column {
             model: Pipewire.nodes.values.filter(n => !n.isSink && !n.isStream && n.audio && !(n.name ?? "").includes(".monitor"))
             SRow {
                 required property var modelData
-                label: modelData.description || modelData.nickname || modelData.name
+                label: Audio.nice(modelData)
                 icon: "mic"; iconColor: "#8e8e93"
                 Sym { visible: Audio.source === parent.modelData; text: "check"; size: 18; color: Theme.accent }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Pipewire.preferredDefaultAudioSource = parent.modelData }

@@ -21,8 +21,6 @@ class Blocker : public QWebEngineUrlRequestInterceptor {
     void plain(const QString& h) { QWriteLocker l(&lock); http << h; }
     // Google's sign-in page refuses every browser built on Qt WebEngine ("This browser or app may not be secure").
     // On that one host Ripple says it is Firefox, as qutebrowser does (qutebrowser issue 5182).
-    static bool google(const QString& host) { return host == "accounts.google.com"; }
-    static QByteArray firefox() { return "Mozilla/5.0 (X11; Linux x86_64; rv:153.0) Gecko/20100101 Firefox/153.0"; }      // current ESR
     std::atomic<bool> enabled{true}, httpsOnly{false}, gpc{true};
   signals:
     void blocked(const QUrl& page);

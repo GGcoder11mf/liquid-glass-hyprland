@@ -81,7 +81,7 @@ Every glass surface is refracted by the **compositor**, not painted on:
 
 ## What's here
 Menu bar (app menus, status items, tray, clock) · Dock (magnification, bounce, minimised windows, context menus) ·
-Control Center · Notification Center (+ calendar, weather) · banners · volume HUD · Spotlight (apps, calculator,
+Control Center (36 controls: "Edit Controls" adds, removes, moves and resizes them) · Notification Center (+ calendar, weather) · banners · volume panel that flows out of the menu bar symbol · Spotlight (apps, calculator,
 files, actions with quick keys, the menus of the app in front, clipboard history, web) · Launchpad (groups, most used apps, one tile shape for every icon) · Mission Control (live thumbnails, Spaces bar, drag to desktop) · ⌘Tab
 switcher · alerts (Shut Down / Restart / Log Out / Empty Trash) · System Settings (every option, live) ·
 About This Computer · Hot Corners · traffic-light titlebars (hyprbars) · own lock screen (hyprlock as fallback) · idle (hypridle).
@@ -104,7 +104,7 @@ glass live. In-app shortcuts use ⌃ (Super belongs to the desktop).
 | **Ripple** (`rice-ripple`) | Web browser (Chromium engine): glass toolbar, top or side tabs, tab overview, ad and tracker blocking (EasyList), reader, private windows, floating video, bookmarks, history, downloads, passwords in the system keyring, import, userscripts, split view (⇧⌃E), command palette (⌃K), hiding parts of a page, depth wallpaper maker |
 | Calculator, Calendar, Clock, Notes, Text Editor, Preview, Player, Voice Memos, Activity Monitor | `rice-suite <app>` |
 
-Google refuses to sign people in from browsers built on this engine, so Ripple calls itself Firefox on `accounts.google.com` only.
+Google refuses to sign people in from browsers built on this engine; when it does, Ripple says so and offers to continue in Firefox.
 
 Limits: Ripple can't play DRM video (Netflix, Spotify's web player), gets engine security fixes when your distribution updates
 `qt6-webengine`, and runs only the page scripts of Chrome extensions.

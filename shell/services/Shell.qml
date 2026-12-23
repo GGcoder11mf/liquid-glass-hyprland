@@ -20,6 +20,9 @@ Singleton {
     property string settingsPane: "appearance"
     property string settingsFind: ""         // Apps pane: start with this search
     property bool widgetEdit: false          // desktop widgets: gallery open, remove buttons shown
+    property bool ccEdit: false              // Control Centre: its gallery is open, controls can be moved
+    property bool hudOn: false               // the volume panel is up: its symbol in the menu bar is highlighted …
+    property real hudX: -1                   // … and this is where that stands (screen-local, -1: no such symbol)
     property bool clockEdit: false           // the desktop clock: frame, handles and toolbar shown
     property bool locked: false              // our lock screen is up (LockScreen.qml)
     property real lockT: 0                   // 0 desktop … 1 locked: Dock, menu bar and island follow it
@@ -152,6 +155,7 @@ Singleton {
         function endprogress(id: string): void { root.endTask(id); }
         function timer(sec: real, name: string): void { root.startTimer(sec, name); }
         function clock(edit: bool): void { root.closeAll(); root.clockEdit = edit; }
+        function controls(edit: bool): void { if (root.popup !== "control") root.togglePopup("control", -1); root.ccEdit = edit; }
         function widgets(edit: bool): void { root.closeAll(); root.widgetEdit = edit; }
         // debug/testing: open a menu-bar menu at x
         function menu(title: string, x: real): void { root.openMenu("bar:" + title, Menus.items(title), x, Theme.barHeight + 3, false); }

@@ -26,6 +26,6 @@ GlassHost {
         id: inner
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: Shell.closePopup()
+        Keys.onEscapePressed: Shell.ccEdit ? Shell.ccEdit = false : Shell.closePopup()
     }
 }

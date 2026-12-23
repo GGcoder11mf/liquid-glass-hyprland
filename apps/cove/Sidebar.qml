@@ -17,6 +17,12 @@ Item {
     }
     ListView {
         id: l
+        readonly property int sel: sb.rows.findIndex(r => r.path && r.path === sb.at)
+        layer.enabled: true
+        layer.effect: SideLens {
+            tint: Theme.fillPress; corner: 7; scroll: l.contentY - l.originY
+            goal: { if (l.sel < 0) return Qt.rect(0, 0, 0, 0); let y = 0; for (let i = 0; i < l.sel; i++) y += sb.rows[i].head !== undefined ? 30 : 28; return Qt.rect(9, y, l.width - 18, 28); }
+        }
         anchors { fill: parent; topMargin: 52; bottomMargin: 8 }
         model: sb.rows; clip: true; boundsBehavior: Flickable.StopAtBounds; interactive: contentHeight > height
         delegate: Item {
@@ -29,7 +35,7 @@ Item {
             Txt { visible: r.head; x: 18; anchors { bottom: parent.bottom; bottomMargin: 5 } text: r.modelData.text; font.pixelSize: 11; font.weight: Font.Bold; color: Theme.text2 }
             Sym { visible: r.head && (hm.hovered || !!sb.folded[r.modelData.head]); anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: 5 } size: 15; text: sb.folded[r.modelData.head] ? "chevron_right" : "keyboard_arrow_down"; color: Theme.text2 }
             HoverHandler { id: hm }
-            Rectangle { visible: !r.head; anchors { fill: parent; leftMargin: 9; rightMargin: 9 } radius: 7; color: da.containsDrag ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4) : r.cur ? Theme.fillPress : rm.pressed ? Theme.fillHover : "transparent" }
+            Rectangle { visible: !r.head; anchors { fill: parent; leftMargin: 9; rightMargin: 9 } radius: 7; color: da.containsDrag ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4) : rm.pressed ? Theme.fillHover : "transparent" }
             Sym { visible: !!r.modelData.icon; x: 17; anchors.verticalCenter: parent.verticalCenter; text: r.modelData.icon ?? ""; size: 18; fill: r.modelData.fill ? 1 : 0; color: Theme.accent }
             Rectangle { visible: !!r.modelData.color; x: 20; anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: 6; color: r.modelData.color ?? "transparent" }
             Txt { visible: !r.head; x: 43; width: parent.width - 43 - (ej.visible ? 38 : 16); anchors.verticalCenter: parent.verticalCenter; text: r.modelData.text; color: r.modelData.dev && !r.modelData.path ? Theme.text2 : Theme.text }

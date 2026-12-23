@@ -57,7 +57,8 @@ Variants {
             property real pad: 10
             property alias font: txt.font
             default property alias extra: row.data
-            readonly property bool open: Shell.menuOwner === "bar:" + ident || (Shell.popup !== "menu" && Shell.menuOwner === ident && ident !== "")
+            property bool mark: false
+            readonly property bool open: mark || Shell.menuOwner === "bar:" + ident || (Shell.popup !== "menu" && Shell.menuOwner === ident && ident !== "")
             signal pressed()
             signal hovered()
             height: 24
@@ -208,6 +209,11 @@ Variants {
                         symbol: k === "weather" ? Weather.currentIcon : k === "sound" ? Audio.icon : k === "network" ? Net.icon
                               : k === "bluetooth" ? (Bt.on ? (Bt.connected.length ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled") : BarItems.defs[k].icon
                         label: k === "weather" ? Weather.temp + "°" : k === "load" ? Math.round(Stats.cpu * 100) + "%" : ""
+                        mark: k === "sound" && Shell.hudOn
+                        Connections {
+                            target: it.k === "sound" ? Shell : null
+                            function onHud(kind: string): void { Shell.hudX = it.visible ? it.mapToItem(null, it.width / 2, 0).x : -1; }
+                        }
                         readonly property bool panel: ["media", "sound", "bluetooth", "network"].includes(k)
                         onPressed: {
                             if (panel) Shell.togglePopup(k, mapToItem(null, width / 2, 0).x + bar.modelData.x);

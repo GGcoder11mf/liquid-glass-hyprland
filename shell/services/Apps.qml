@@ -7,8 +7,11 @@ import Quickshell.Hyprland
 Singleton {
     id: root
 
-    // apps shown in Launchpad / Spotlight, sorted by name
-    readonly property var list: DesktopEntries.applications.values
+    // every app, and those shown in Launchpad / Spotlight, sorted by name
+    readonly property var list: { const h = new Set(Prefs.hiddenApps); return every.filter(e => !h.has(e.id)); }
+    function hidden(id: string): bool { return Prefs.hiddenApps.includes(id); }
+    function hide(id: string, on: bool): void { Prefs.hiddenApps = Prefs.hiddenApps.filter(x => x !== id).concat(on ? [id] : []); }
+    readonly property var every: DesktopEntries.applications.values
         .filter(e => !e.noDisplay && e.name)
         .sort((a, b) => label(a).localeCompare(label(b)))
 
@@ -136,10 +139,12 @@ Singleton {
         if (s === 0) return 0;
         return s + Math.min(30, (Prefs.launches[e.id] ?? 0) * 2) - n.length * 0.05;
     }
+    // hidden ones come last, and only when their name was really typed
     function search(q: string, limit: int): var {
         const s = q.trim().toLowerCase();
         if (!s) return [];
-        return list.map(e => ({ e: e, s: score(e, s) })).filter(x => x.s > 0)
+        const h = new Set(Prefs.hiddenApps);
+        return every.map(e => { const v = score(e, s); return { e: e, s: !h.has(e.id) ? v : v >= 58 && s.length > 2 ? v / 1000 : 0 }; }).filter(x => x.s > 0)
             .sort((a, b) => b.s - a.s).slice(0, limit).map(x => x.e);
     }
 }

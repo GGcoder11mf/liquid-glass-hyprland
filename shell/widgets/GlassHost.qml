@@ -20,6 +20,7 @@ PanelWindow {
     property rect start                      // where it grows out of; empty: the corner given by origin and up
     property bool scales: false              // the content grows with the glass (alerts) instead of being uncovered (menus)
     property int inMs: 180
+    property int outMs: 130                  // over 200: it flows back where it came from, and is gone only at the very end
     property var pieces: []                  // GlassPiece items: then there is no pane, only these, each a lens of its own
     readonly property bool loose: pieces.length > 0
     property real radius: Theme.radiusMenu
@@ -66,11 +67,11 @@ PanelWindow {
                 if (!backingWindowVisible) return;           // onBackingWindowVisibleChanged continues
             }
             if (to !== want) go(want, inMs, Easing.OutCubic);
-            fade.to = 1; fade.duration = Prefs.reduceMotion ? 1 : 90; fade.restart();
+            fade.to = 1; fade.easing.type = Easing.Linear; fade.duration = Prefs.reduceMotion ? 1 : 90; fade.restart();
         } else if (up1) {
             up1 = false;
-            go(seed(to), 130, Easing.InCubic);
-            fade.to = 0; fade.duration = Prefs.reduceMotion ? 1 : 120; fade.restart();
+            go(seed(to), outMs, outMs > 200 ? Easing.InOutCubic : Easing.InCubic);
+            fade.to = 0; fade.easing.type = outMs > 200 ? Easing.InQuint : Easing.Linear; fade.duration = Prefs.reduceMotion ? 1 : outMs - 10; fade.restart();
         }
     }
     onShownChanged: Qt.callLater(sync)

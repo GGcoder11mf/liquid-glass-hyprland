@@ -5,18 +5,28 @@ import Quickshell.Widgets
 import qs.services
 import qs.widgets
 
-// The shelf on the screen: comes out of the top edge under the island. Drop things on it, drag them out again.
+// The shelf on the screen: flows out of the island, and back into it when it is put away or empty. Drop things on it, drag them out again.
 GlassHost {
     id: sh
     readonly property var items: Shelf.items
     readonly property real tile: 92
-    readonly property real wide: Math.max(300, Math.min(9, items.length) * (tile + 8) + 24)
+    // an emptied shelf keeps its shape while the last thing leaves it
+    property bool filled: false
+    property int count: 0
+    onItemsChanged: { if (items.length) filled = true; if (items.length || !shown) count = items.length; }
+    onShownChanged: { settled = false; if (shown) { filled = items.length > 0; count = items.length; } }
+    property bool settled: false
+    onPChanged: if (p === 1 && shown) settled = true
+    scales: !settled
+    start: Qt.rect(Math.round(((screen?.width ?? 1920) - 120) / 2), 3, 120, 26)
+    inMs: 300; outMs: 320
+    readonly property real wide: Math.max(300, Math.min(9, count) * (tile + 8) + 24)
     name: "shelf"; uid: 31
     keys: WlrKeyboardFocus.None
     origin: 0.5
     radius: Theme.radiusPanel
     shown: Shelf.open && Shell.lockT < 0.05
-    want: Qt.rect(Math.round(((screen?.width ?? 1920) - wide) / 2), Theme.barHeight + 22, wide, items.length ? 176 : 112)
+    want: Qt.rect(Math.round(((screen?.width ?? 1920) - wide) / 2), Theme.barHeight + 22, wide, filled ? 176 : 112)
     tint: drop.containsDrag ? Qt.alpha(Theme.accent, 0.22) : Theme.glassThick
     Behavior on tint { ColorAnimation { duration: 140 } }
 
@@ -31,16 +41,16 @@ GlassHost {
     }
 
     Column {
-        visible: sh.items.length === 0
+        visible: !sh.filled
         anchors.centerIn: parent
         spacing: 6
         Sym { anchors.horizontalCenter: parent.horizontalCenter; text: "move_to_inbox"; size: 34; fill: drop.containsDrag ? 1 : 0; color: drop.containsDrag ? Theme.accent : Theme.text }
         Txt { anchors.horizontalCenter: parent.horizontalCenter; text: drop.containsDrag ? "Let go to keep it here" : "Drop here, pick it up later"; font.weight: Font.Medium }
     }
     Item {
-        visible: sh.items.length > 0
+        visible: sh.filled
         anchors.fill: parent
-        Txt { x: 16; y: 12; text: sh.items.length === 1 ? "1 item" : sh.items.length + " items"; font.weight: Font.DemiBold; color: Theme.text2 }
+        Txt { x: 16; y: 12; text: sh.items.length === 0 ? "" : sh.items.length === 1 ? "1 item" : sh.items.length + " items"; font.weight: Font.DemiBold; color: Theme.text2 }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 10
             y: 7; spacing: 4
@@ -65,10 +75,27 @@ GlassHost {
             spacing: 8
             clip: true
             interactive: contentWidth > width
-            model: sh.items
+            model: Shelf.keys
+            // put down with a little bounce; what leaves shrinks away and the rest closes up
+            add: Transition { NumberAnimation { property: "scale"; from: 0.3; to: 1; duration: 320; easing.type: Easing.OutBack } NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140 } }
+            remove: Transition {
+                id: gone
+                SequentialAnimation {
+                    PauseAnimation { duration: Math.min(8, gone.ViewTransition.targetIndexes.indexOf(gone.ViewTransition.index)) * 30 }
+                    ParallelAnimation {
+                        NumberAnimation { property: "scale"; to: 0; duration: Shelf.leaveMs; easing.type: Easing.InCubic }
+                        NumberAnimation { property: "opacity"; to: 0; duration: Shelf.leaveMs; easing.type: Easing.InQuad }
+                    }
+                }
+            }
+            displaced: Transition { SequentialAnimation { PauseAnimation { duration: 110 } NumberAnimation { property: "x"; duration: 260; easing.type: Easing.InOutCubic } } NumberAnimation { properties: "scale,opacity"; to: 1; duration: 200 } }
             delegate: Item {
                 id: it
-                required property var modelData
+                required property int key
+                property var modelData: ({ id: 0, kind: "", url: "", text: "", name: "", pic: false })
+                function look() { const i = Shelf.items.find(x => x.id === key); if (i) modelData = i; }
+                Component.onCompleted: look()
+                Connections { target: Shelf; function onItemsChanged(): void { it.look(); } }
                 width: sh.tile; height: 120
                 Rectangle { anchors.fill: parent; radius: 12; color: im.containsMouse ? Theme.fill : "transparent" }
                 Item {

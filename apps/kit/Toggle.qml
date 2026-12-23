@@ -7,13 +7,13 @@ Item {
     signal toggled(bool value)
     implicitWidth: 38; implicitHeight: 20
     property real pos: checked ? 1 : 0
-    // it lifts off as a drop of glass, travels, and only then settles: slow enough to see the glass
+    // it lifts off as a drop of glass, travels, and only then settles: half a second in all, enough to see the glass
     readonly property bool up: ma.pressed || slide.running
     property real held: 0
-    onUpChanged: { lift.stop(); lift.to = up ? 1 : 0; lift.duration = Theme.still ? 0 : up ? 160 : 400; lift.easing.type = up ? Easing.OutCubic : Easing.InOutCubic; lift.start(); }
+    onUpChanged: { lift.stop(); lift.to = up ? 1 : 0; lift.duration = Theme.still ? 0 : up ? 90 : 210; lift.easing.type = up ? Easing.OutCubic : Easing.InOutCubic; lift.start(); }
     NumberAnimation { id: lift; target: root; property: "held" }
     property bool grabbed: false            // the knob follows the finger (ma.pressed is still true while it is being released)
-    Behavior on pos { enabled: !root.grabbed; SequentialAnimation { id: slide; PauseAnimation { duration: Theme.still ? 0 : 90 } NumberAnimation { duration: Theme.still ? 0 : 480; easing.type: Easing.InOutCubic } PauseAnimation { duration: Theme.still ? 0 : 60 } } }
+    Behavior on pos { enabled: !root.grabbed; SequentialAnimation { id: slide; PauseAnimation { duration: Theme.still ? 0 : 30 } NumberAnimation { duration: Theme.still ? 0 : 290; easing.type: Easing.InOutCubic } } }
     opacity: enabled ? 1 : 0.4
     ControlGlass {
         readonly property real kw: 22 + 15 * root.held

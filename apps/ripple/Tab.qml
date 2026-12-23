@@ -29,6 +29,13 @@ Item {
     property string hover: ""
     property var shot: null
     readonly property alias view: v
+    // Google signs people in only in browsers it knows; one built on Qt's engine is turned away whatever it says about itself
+    readonly property bool refused: host === "accounts.google.com" && /\/(signin\/rejected|deniedsigninrejected|disallowed_useragent)|[?&]error=disallowed_useragent/.test(url)
+    readonly property string onward: {             // the page that wanted the sign-in
+        const m = url.match(/[?&]continue=([^&]+)/);
+        const c = m ? decodeURIComponent(m[1]) : "";
+        return /^https:\/\/([a-z0-9-]+\.)*(google|youtube)\.com\//.test(c) ? c : "https://accounts.google.com/";
+    }
     readonly property bool blank: String(v.url) === "" && !pending || String(v.url) === "about:blank" && !v.loading && !opened
     property bool opened: false                    // came from window.open()
     readonly property string url: pending || (String(v.url) === "about:blank" ? "" : String(v.url))
@@ -92,7 +99,7 @@ Item {
             settings { errorPageEnabled: false; pluginsEnabled: true; pdfViewerEnabled: true; fullScreenSupportEnabled: true; scrollAnimatorEnabled: !Theme.still; screenCaptureEnabled: true; focusOnNavigationEnabled: true; dnsPrefetchEnabled: true; javascriptCanAccessClipboard: true; playbackRequiresUserGesture: !t.win.app.cfg.autoplay; javascriptEnabled: t.win.app.cfg.js; forceDarkMode: Theme.dark && t.win.app.cfg.forceDark; webRTCPublicInterfacesOnly: true; touchIconsEnabled: false }
             Connections { target: Rip; function onExtensionsChanged() { v.loadScripts(); } }
             Component.onCompleted: v.loadScripts()
-            function loadScripts() { userScripts.collection = [{ name: "google", sourceCode: "// ==UserScript==\n// @name google\n// @match https://accounts.google.com/*\n// ==/UserScript==\nif (location.hostname === 'accounts.google.com') { const P = Navigator.prototype, g = (k, v) => Object.defineProperty(P, k, { get: () => v, configurable: true }); g('userAgent', " + JSON.stringify(Rip.firefox) + "); g('appVersion', '5.0 (X11)'); g('vendor', ''); delete P.userAgentData; delete window.chrome; }", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.MainWorld, runsOnSubFrames: true }, { name: "channel", sourceUrl: "qrc:///qtwebchannel/qwebchannel.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }, { name: "ripple", sourceUrl: "qrc:/qt/qml/Ripple/js/content.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }].concat(Rip.scripts()); }
+            function loadScripts() { userScripts.collection = [{ name: "channel", sourceUrl: "qrc:///qtwebchannel/qwebchannel.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }, { name: "ripple", sourceUrl: "qrc:/qt/qml/Ripple/js/content.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }].concat(Rip.scripts()); }
             onLoadingChanged: i => {
                 if (i.status === WebEngineView.LoadStartedStatus) { t.cut = 0; t.failure = ""; t.accounts = []; t.badCert = false; t.reading = false; t.article = null; }
                 else if (i.status === WebEngineView.LoadSucceededStatus) {
@@ -140,6 +147,23 @@ Item {
             readonly property string html: Snip.page(t.article, Theme.dark, t.win.app.cfg.readerSize, t.win.app.cfg.readerSerif); onHtmlChanged: loadHtml(html); Component.onCompleted: loadHtml(html)
             onNavigationRequested: r => { if (r.navigationType === WebEngineNavigationRequest.LinkClickedNavigation) { r.reject(); t.go(r.url); } } } }
         Loader { anchors.fill: parent; active: t.blank && t.active; sourceComponent: Start { win: t.win; tab: t } }
+        Rectangle {
+            visible: t.refused
+            anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 26 }
+            width: Math.min(560, parent.width - 40); height: rc.implicitHeight + 32; radius: 18; color: Theme.sheet
+            border.width: 1; border.color: Theme.separator
+            Row {
+                id: rc
+                x: 18; y: 16; width: parent.width - 36; spacing: 14
+                Sym { text: "info"; size: 26; fill: 1; color: Theme.accent }
+                Column {
+                    width: parent.width - 40; spacing: 10
+                    Txt { width: parent.width; text: "Google doesn’t allow signing in here"; font.weight: Font.Bold; font.pixelSize: 15 }
+                    Txt { width: parent.width; wrapMode: Text.Wrap; elide: Text.ElideNone; color: Theme.text2; text: "It only accepts browsers it knows, and Ripple isn’t one of them. Your password is not the problem. Continue in Firefox, where you can sign in." }
+                    Btn { text: "Continue in Firefox"; primary: true; onClicked: Os.run("firefox", [t.onward]) }
+                }
+            }
+        }
         Column {
             visible: !!t.failure; anchors.centerIn: parent; width: Math.min(420, parent.width - 60); spacing: 12
             Sym { anchors.horizontalCenter: parent.horizontalCenter; text: "cloud_off"; size: 60; color: Theme.text3 }

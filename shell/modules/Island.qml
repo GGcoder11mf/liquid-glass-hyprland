@@ -7,7 +7,7 @@ import qs.services
 import qs.widgets
 
 // Dynamic Island: a black pill in the middle of the menu bar. It appears when something is going on
-// (music, a timer, a device connecting, volume …), grows into a player on hover, and flows back into
+// (music, a timer, a device connecting …), grows into a player on hover, and flows back into
 // the top edge of the screen when it is over (never fades: see shaders/island.frag).
 PanelWindow {
     id: win
@@ -22,7 +22,7 @@ PanelWindow {
     color: "transparent"
     mask: Region { item: pill; Region { item: bub } }
 
-    property var ev: null                      // current event { icon, title, sub, tint } or { volume: true }
+    property var ev: null                      // current event { icon, title, sub, tint }
     property bool hover: false
     readonly property bool hasMedia: Prefs.islandMedia && Media.player !== null && (Media.playing || lingering)
     property bool lingering: false
@@ -32,7 +32,7 @@ PanelWindow {
     readonly property var acts: { const a = [Cap.recording ? "rec" : "", task ? "task" : "", hasMedia ? "media" : "", hasTimer ? "timer" : "", Shelf.items.length && !Shelf.open ? "shelf" : ""].filter(x => x), k = a.length ? turn % a.length : 0; return a.slice(k).concat(a.slice(0, k)); }
     property int turn: 0
     readonly property string main: acts[0] ?? ""
-    readonly property string mode: ev ? (ev.volume ? "volume" : "event") : hover && main !== "shelf" ? ({ media: "player", timer: "timerBig", task: "taskBig", rec: "recBig" }[main] ?? "") : main
+    readonly property string mode: ev ? "event" : hover && main !== "shelf" ? ({ media: "player", timer: "timerBig", task: "taskBig", rec: "recBig" }[main] ?? "") : main
     property string side: ""                    // in the bubble; kept while it is drawn back in
     readonly property bool sideOn: out && acts.length > 1 && !ev && !hover
     onSideOnChanged: if (sideOn) side = acts[1] ?? ""
@@ -55,8 +55,7 @@ PanelWindow {
         target: Shell
         function onIslandEvent(icon: string, title: string, sub: string, tint: color): void { win.show({ icon: icon, title: title, sub: sub, tint: tint.a > 0 ? tint : "white" }, 2600); }
         function onHud(kind: string): void {
-            if (kind === "volume") win.show({ volume: true }, 1400);
-            else win.show({ icon: Audio.micMuted ? "mic_off" : "mic", title: "Microphone", sub: Audio.micMuted ? "Muted" : "On", tint: Audio.micMuted ? Theme.red : "white" }, 1600);
+            if (kind === "mic") win.show({ icon: Audio.micMuted ? "mic_off" : "mic", title: "Microphone", sub: Audio.micMuted ? "Muted" : "On", tint: Audio.micMuted ? Theme.red : "white" }, 1600);
         }
     }
     Connections { target: Prefs; enabled: Prefs.loaded; function onDndChanged(): void { win.show({ icon: "do_not_disturb_on", title: "Focus", sub: Prefs.dnd ? "On" : "Off", tint: "#a78bfa" }, 1800); } }
@@ -96,7 +95,7 @@ PanelWindow {
     Item {
         id: pill
         readonly property var dim: ({ "": [90, 24], media: [200, 26], task: [Math.min(230, taskT.implicitWidth + 88), 26], shelf: [96, 26], taskBig: [340, 84], rec: [96, 26], recBig: [300, 78], timer: [128, 26], event: [Math.max(230, Math.min(400, evT.implicitWidth + evS.implicitWidth + 84)), 40],
-            volume: [260, 36], player: [390, 176], timerBig: [280, 78] })[win.out ? win.mode : ""] ?? [90, 24]
+            player: [390, 176], timerBig: [280, 78] })[win.out ? win.mode : ""] ?? [90, 24]
         anchors.horizontalCenter: parent.horizontalCenter
         y: -(height + 3) + (height + 5) * win.t
         width: dim[0]; height: dim[1]
@@ -221,15 +220,6 @@ PanelWindow {
             Sym { x: 13; anchors.verticalCenter: parent.verticalCenter; text: win.ev?.icon ?? ""; size: 22; fill: 1; color: win.ev?.tint ?? "white" }
             Txt { id: evT; x: 44; anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 230); text: win.ev?.title ?? ""; color: "white"; font.weight: Font.DemiBold }
             Txt { id: evS; anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter; text: win.ev?.sub ?? ""; color: win.ev?.tint ?? "white"; font.weight: Font.Medium }
-        }
-        // volume
-        Face {
-            on: win.face === "volume" && win.t > (win.out ? 0.6 : 0.88)
-            Sym { x: 12; anchors.verticalCenter: parent.verticalCenter; text: Audio.icon; size: 20; fill: 1; color: "white" }
-            Rectangle {
-                x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 60; height: 6; radius: 3; color: "#3a3a3c"
-                Rectangle { height: 6; radius: 3; color: "white"; width: parent.width * (Audio.muted ? 0 : Math.min(1, Audio.volume)); Behavior on width { NumberAnimation { duration: 90 } } }
-            }
         }
         // player
         Face {

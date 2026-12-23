@@ -86,9 +86,8 @@ Scope {
                 x: 7; y: 7
                 width: 233; height: parent.height - 14
                 radius: 12
-                color: Theme.side
-                border.width: 1
-                border.color: Theme.sideEdge
+                color: "transparent"
+                ControlGlass { knobR_: Qt.rect(0, 0, side.width, side.height); radius: side.radius; color: Theme.side; rim: 1.15 }
 
                 MouseArea { anchors.left: parent.left; anchors.right: parent.right; height: 44; onPressed: win.startSystemMove() }
 
@@ -128,6 +127,15 @@ Scope {
                     Column {
                         id: sideCol
                         x: 8; width: parent.width - 16
+                        layer.enabled: true
+                        layer.effect: SideLens {
+                            tint: Theme.accent
+                            goal: {
+                                let y = win.filter === "" ? 60 : 0;
+                                for (const s of win.shown) { if (s.id === win.pane) return Qt.rect(0, y, sideCol.width, 30); y += s.sep ? 14 : 30; }
+                                return Qt.rect(0, 0, 0, 0);
+                            }
+                        }
                         // user card
                         Rectangle {
                             visible: win.filter === ""
@@ -160,7 +168,7 @@ Scope {
                                     visible: !entry.modelData.sep
                                     anchors.fill: parent
                                     radius: 7
-                                    color: win.pane === entry.modelData.id ? Theme.accent : em.containsMouse ? Theme.fill : "transparent"
+                                    color: win.pane !== entry.modelData.id && em.containsMouse ? Theme.fill : "transparent"
                                 }
                                 Row {
                                     visible: !entry.modelData.sep

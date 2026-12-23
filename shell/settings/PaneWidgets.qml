@@ -15,6 +15,6 @@ Column {
         footer: "Appears in the middle of the menu bar when something is happening. Type “timer 5m tea” in Spotlight to start a timer."
         SToggle { label: "Dynamic Island"; key: "island" }
         SToggle { label: "Now playing"; sub: "Rest the pointer on it to open the player"; icon: "music_note"; iconColor: Theme.red; enabled: Prefs.island; key: "islandMedia" }
-        SToggle { label: "Events"; sub: "Volume, Bluetooth devices, Focus, microphone"; icon: "bolt"; iconColor: Theme.orange; enabled: Prefs.island; key: "islandEvents" }
+        SToggle { label: "Events"; sub: "Bluetooth devices, Focus, microphone, timers"; icon: "bolt"; iconColor: Theme.orange; enabled: Prefs.island; key: "islandEvents" }
     }
 }

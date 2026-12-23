@@ -15,7 +15,6 @@ class Rip : public QObject {
     QML_ELEMENT
     QML_SINGLETON
     Q_PROPERTY(int zapCount MEMBER m_zaps NOTIFY zapsChanged)
-    Q_PROPERTY(QString firefox READ firefox CONSTANT)
     Q_PROPERTY(QQuickWebEngineProfile* profile READ profile CONSTANT)
     Q_PROPERTY(QQuickWebEngineProfile* secret READ secret CONSTANT)
     Q_PROPERTY(QVariantList bookmarks READ bookmarks NOTIFY bookmarksChanged)
@@ -26,7 +25,6 @@ class Rip : public QObject {
     Q_PROPERTY(QVariantList extensions READ extensions NOTIFY extensionsChanged)
     Q_PROPERTY(QVariantList importable READ importable CONSTANT)
   public:
-    static QString firefox() { return QString::fromLatin1(Blocker::firefox()); }
     explicit Rip(QObject* p);
     static Rip* instance();
     static Rip* create(QQmlEngine*, QJSEngine*);
