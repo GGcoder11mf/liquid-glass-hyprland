@@ -44,7 +44,8 @@ function MAC.tile(where, w)
     local r = t[where]
     if r then
         if not before[w.address] then before[w.address] = { w.size.x or w.size[1], w.size.y or w.size[2] } end
-        place(w, r[1], r[2], r[3], r[4])
+        local bar = MAC.bar_of and MAC.bar_of(w) or 0
+        place(w, r[1], r[2] + bar, r[3], r[4] - bar)
     end
 end
 

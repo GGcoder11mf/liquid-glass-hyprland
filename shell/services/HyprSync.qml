@@ -67,6 +67,7 @@ pcall(hl.config, { plugin = { liquidglass = {
 } } })
 MAC.set_anim_speed(${n(P.animSpeed)}, ${P.reduceMotion})
 MAC.set_tiling(${P.tiling})
+MAC.bar_height = ${P.titlebars ? P.titlebarHeight : 0}
 if hl.plugin.hyprbars then
   hl.config({ plugin = { hyprbars = {
     enabled = ${P.titlebars}, bar_height = ${P.titlebarHeight}, icon_on_hover = ${P.titlebarIconsOnHover},

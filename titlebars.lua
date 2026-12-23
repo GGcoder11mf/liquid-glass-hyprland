@@ -58,4 +58,12 @@ local csd = { "zen", "zen-browser", "firefox", "chromium", "google-chrome", "bra
 for _, c in ipairs(csd) do
     hl.window_rule({ match = { class = "^(" .. c .. ")$" }, ["hyprbars:no_bar"] = true })
 end
+-- height of the bar above a window: tiling has to leave room for it
+function MAC.bar_of(w)
+    if w.fullscreen ~= 0 then return 0 end
+    for _, c in ipairs(csd) do
+        if (w.class or ""):match("^" .. c:gsub("%-", "%%-"):gsub("\\%.", "%%.") .. "$") then return 0 end
+    end
+    return MAC.bar_height or 32
+end
 hl.window_rule({ match = { fullscreen = true }, ["hyprbars:no_bar"] = true })
