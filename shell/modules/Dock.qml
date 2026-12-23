@@ -333,16 +333,13 @@ Variants {
 
                         // drawn once at full magnification, then only scaled by the GPU. (IconImage would render the SVG
                         // again for every size, which made the Dock drop to 20 fps under the pointer.)
-                        Image {
+                        AppIcon {
                             visible: cell.modelData.kind !== "min"
                             source: Apps.icon(cell.modelData.id)
-                            width: dock.maxSize; height: dock.maxSize
-                            sourceSize: Qt.size(dock.maxSize, dock.maxSize)
-                            fillMode: Image.PreserveAspectFit
+                            size: dock.maxSize; res: dock.maxSize
+                            keep: true
                             transformOrigin: Item.TopLeft
                             scale: cell.s / dock.maxSize
-                            smooth: true
-                            mipmap: dock.size < dock.maxSize * 0.5
                         }
                         // minimised window: thumbnail with the app badge
                         ClippingRectangle {
@@ -560,12 +557,10 @@ Variants {
                 x: dock.dragX - dock.size / 2
                 y: dock.dragY - dock.size / 2
                 width: dock.size; height: dock.size
-                IconImage {
-                    anchors.fill: parent
+                AppIcon {
                     readonly property var it: dock.items[dock.dragIndex]
                     source: !it ? "" : Apps.icon(it.id)
-                    implicitSize: dock.maxSize
-                    mipmap: true
+                    size: dock.size; res: dock.maxSize; keep: true
                     opacity: dock.removing ? 0.7 : 1
                     scale: dock.removing ? 0.9 : 1
                     Behavior on scale { NumberAnimation { duration: 140 } }

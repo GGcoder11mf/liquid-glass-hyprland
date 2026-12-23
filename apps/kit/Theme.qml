@@ -36,7 +36,7 @@ QtObject {
     // One material for every window, the same as System Settings (shell/services/Theme.qml): a single sheet of glass,
     // clear or tinted (System Settings › Appearance). Nothing inside a window may paint a second, more opaque sheet.
     readonly property bool tinted: p.glassStyle === "tinted"
-    readonly property real sheetA: solid ? 1 : tinted ? 0.82 : dark ? 0.55 : 0.60
+    readonly property real sheetA: solid ? 1 : (dark ? 0.55 : 0.60) + (dark ? 0.27 : 0.22) * (p.glassTint ?? (tinted ? 1 : 0))
     readonly property color window: dark ? Qt.rgba(0.085, 0.085, 0.10, sheetA) : Qt.rgba(0.97, 0.97, 0.98, sheetA)
     readonly property color side: dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(1, 1, 1, 0.34)          // inset sidebar panel
     readonly property color sideEdge: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.55)

@@ -72,12 +72,7 @@ Column {
     Group {
         title: "Liquid Glass"
         footer: "Glass is rendered by the compositor: what is behind it is really refracted through a rounded lens at the edge. Clear keeps it see-through; Tinted makes it more opaque. Text-heavy panels (menus, Control Center, notifications) use the panel clarity so their text stays readable."
-        SChoice {
-            label: "Style"
-            key: "glassStyle"
-            segmented: true
-            options: [{ value: "clear", label: "Clear" }, { value: "tinted", label: "Tinted" }]
-        }
+        SSlider { label: "Clear or tinted"; sub: "All glass at once: left see-through, right more opaque"; key: "glassTint"; from: 0; to: 1; step: 0.05; fmt: v => v <= 0 ? "Clear" : v >= 1 ? "Tinted" : Math.round(v * 100) + "%" }
         SSlider { label: "Clarity"; sub: "Menu bar, Dock, widgets, Spotlight field and HUD: how sharp the backdrop looks through them"; key: "glassClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Panel clarity"; sub: "Menus, Control Centre, notifications, Spotlight results"; key: "glassPanelClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Window clarity"; sub: "Translucent windows such as terminals and System Settings"; key: "glassWindowClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
@@ -87,7 +82,56 @@ Column {
         SSlider { label: "Frost"; sub: "Blur strength where glass isn't clear"; key: "glassBlur"; from: 1; to: 16; step: 1; fmt: v => Math.round(v) }
         SRow {
             label: "Reset Liquid Glass"
-            SButton { text: "Defaults"; onClicked: Prefs.reset(["glassStyle", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur"]) }
+            SButton { text: "Defaults"; onClicked: Prefs.reset(["glassStyle", "glassTint", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur"]) }
+        }
+    }
+
+    Group {
+        title: "App Icons"
+        footer: "In the Dock and in Launchpad. Works with every app: the drawing is separated from its background."
+        Item {
+            width: parent.width; height: 118
+            Row {
+                anchors.centerIn: parent; spacing: 22
+                Repeater {
+                    model: [{ v: "default", l: "Default" }, { v: "dark", l: "Dark" }, { v: "clear", l: "Clear" }, { v: "tinted", l: "Tinted" }]
+                    Column {
+                        id: st
+                        required property var modelData
+                        required property int index
+                        readonly property bool on: Prefs.iconStyle === modelData.v
+                        spacing: 7
+                        Rectangle {
+                            width: 104; height: 64; radius: 12
+                            border.width: st.on ? 3 : 1; border.color: st.on ? Theme.accent : Theme.separator
+                            gradient: Gradient { GradientStop { position: 0; color: "#4a6fa5" } GradientStop { position: 1; color: "#8a5a83" } }
+                            Row {
+                                anchors.centerIn: parent; spacing: 6
+                                Repeater { model: ["rice.cove", "org.quickshell"]; AppIcon { required property string modelData; size: 40; source: Apps.icon(modelData); mode: st.index } }
+                            }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.iconStyle = st.modelData.v }
+                        }
+                        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: st.modelData.l; font.weight: st.on ? Font.DemiBold : Font.Normal }
+                    }
+                }
+            }
+        }
+        SRow {
+            visible: Prefs.iconStyle === "tinted"
+            label: "Tint"
+            Row {
+                spacing: 8
+                Repeater {
+                    model: ["accent", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"]
+                    Rectangle {
+                        required property string modelData
+                        width: 18; height: 18; radius: 9; color: Theme.accents[modelData] ?? Theme.accent; border.width: 1; border.color: Qt.rgba(0, 0, 0, 0.15)
+                        Txt { anchors.centerIn: parent; visible: parent.modelData === "accent"; text: "A"; color: "white"; font.pixelSize: 10; font.weight: Font.Bold }
+                        Rectangle { anchors.centerIn: parent; anchors.verticalCenterOffset: parent.modelData === "accent" ? 14 : 0; width: 6; height: 6; radius: 3; color: parent.modelData === "accent" ? Theme.accent : "white"; visible: Prefs.iconTint === parent.modelData }
+                        MouseArea { anchors.fill: parent; anchors.margins: -3; cursorShape: Qt.PointingHandCursor; onClicked: Prefs.iconTint = parent.modelData }
+                    }
+                }
+            }
         }
     }
 

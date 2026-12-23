@@ -11,7 +11,7 @@ Singleton {
     readonly property string rice: Quickshell.env("HOME") + "/.config/hypr/rices/macos"
     readonly property string state: Prefs.stateDir
 
-    readonly property var hyprKeys: ["glassStyle", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur",
+    readonly property var hyprKeys: ["glassStyle", "glassTint", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur",
         "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows", "inactiveOpacity", "dimInactive", "gapsIn",
         "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "glassButtons", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
         "titlebarCenter", "nightShift", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
@@ -63,9 +63,9 @@ hl.config({
 })
 -- per-material lens clarity (liquidglass plugin); harmless if the plugin isn't loaded
 pcall(hl.config, { plugin = { liquidglass = {
-  clear_clarity = ${n(solid ? 0 : P.glassStyle === "tinted" ? Math.min(P.glassClarity, 0.4) : P.glassClarity)},
+  clear_clarity = ${n(solid ? 0 : P.glassClarity + (Math.min(P.glassClarity, 0.4) - P.glassClarity) * P.glassTint)},
   focus_alone = ${P.focusAlone},
-  panel_clarity = ${n(solid ? 0 : P.glassStyle === "tinted" ? 0 : P.glassPanelClarity)},
+  panel_clarity = ${n(solid ? 0 : P.glassPanelClarity * (1 - P.glassTint))},
 } } })
 MAC.set_anim_speed(${n(P.animSpeed)}, ${P.reduceMotion})
 if hl.plugin.liquidglass and hl.plugin.liquidglass.icons then hl.plugin.liquidglass.icons(${q(Genie.icons)}) end
