@@ -535,6 +535,7 @@ static int luaFly(lua_State* L) {
 
 #include "cursor.hpp"
 #include "edges.hpp"
+#include "alone.hpp"
 
 static CFunctionHook *g_nameHook = nullptr, *g_surfHook = nullptr;
 typedef void (*origName)(void*, const std::string&);
@@ -585,6 +586,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
                                                              Config::Values::SFloatValueOptions{.min = 0.F, .max = 1.F});
     HyprlandAPI::addConfigValueV2(PHANDLE, g_clearClarity);
     HyprlandAPI::addConfigValueV2(PHANDLE, g_panelClarity);
+    Alone::g_on = makeShared<Config::Values::CBoolValue>("plugin:liquidglass:focus_alone", "Focus a window that overlaps no other when the pointer rests on it", false);
+    HyprlandAPI::addConfigValueV2(PHANDLE, Alone::g_on);
+    Alone::g_timer = makeShared<CEventLoopTimer>(std::nullopt, [](SP<CEventLoopTimer>, void*) { Alone::tick(); }, nullptr);
+    g_pEventLoopManager->addTimer(Alone::g_timer);
 
     g_pCtorHook = hookByName("CSurfacePassElement", "CSurfacePassElement::CSurfacePassElement(CSurfacePassElement::SRenderData const&)", (void*)&hkCtor);
     if (!g_pCtorHook)
@@ -618,10 +623,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_dragMotion = g_layoutManager->dragController()->m_events.motion.listen([] { onDragMotion(); });
     g_dragEnd    = g_layoutManager->dragController()->m_events.ended.listen([] { onDragEnd(); });
 
-    g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); });
+    g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); Alone::moved(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.8"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.9"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -633,4 +638,6 @@ APICALL EXPORT void PLUGIN_EXIT() {
     Morph::stop();
     if (Morph::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Morph::g_timer);
     Morph::g_timer.reset();
+    if (Alone::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Alone::g_timer);
+    Alone::g_timer.reset();
 }

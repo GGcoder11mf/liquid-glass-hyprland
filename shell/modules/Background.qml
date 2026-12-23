@@ -33,7 +33,7 @@ Variants {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             hoverEnabled: true
             readonly property rect b: wall.clockItem.block
-            readonly property bool over: Prefs.desktopClock && mouseX > b.x && mouseX < b.x + b.width && mouseY > b.y && mouseY < b.y + b.height
+            readonly property bool over: Prefs.desktopClock && Prefs.clockOnDesktop && mouseX > b.x && mouseX < b.x + b.width && mouseY > b.y && mouseY < b.y + b.height
             property bool held: false                  // pressed on the clock: moving the pointer moves it
             property point grab
             cursorShape: Clocks.moving ? Qt.ClosedHandCursor : over ? Qt.OpenHandCursor : Qt.ArrowCursor

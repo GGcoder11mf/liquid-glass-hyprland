@@ -69,6 +69,7 @@ Singleton {
         { text: "Place Automatically", checked: Prefs.clockPos === "auto", action: () => Prefs.clockPos = "auto" },
         { text: "Depth Effect", checked: Prefs.depthEffect, action: () => Prefs.depthEffect = !Prefs.depthEffect },
         { sep: true },
+        { text: "Edit on the Desktop", checked: Prefs.clockOnDesktop, action: () => Prefs.clockOnDesktop = !Prefs.clockOnDesktop },
         { text: "Clock Settings…", icon: "settings", action: () => Shell.openSettings("clock") },
         { text: "Hide Clock", icon: "visibility_off", action: () => Prefs.desktopClock = false }
     ]
@@ -82,7 +83,7 @@ Singleton {
         { text: "Change Wallpaper…", icon: "wallpaper", action: () => Shell.openSettings("wallpaper") },
         { text: "Next Wallpaper", icon: "skip_next", action: () => Wall.next() },
         { text: "Edit Widgets…", icon: "widgets", action: () => Shell.widgetEdit = true },
-        { text: "Edit Clock…", icon: "schedule", action: () => { Prefs.desktopClock = true; Shell.clockEdit = true; } },
+        { text: "Edit Clock…", icon: "schedule", action: () => { Prefs.desktopClock = true; if (Prefs.clockOnDesktop) Shell.clockEdit = true; else Shell.openSettings("clock"); } },
         { sep: true },
         { text: "Appearance", icon: "contrast", sub: [
             { text: "Light", checked: !Prefs.dark, action: () => Prefs.dark = false },

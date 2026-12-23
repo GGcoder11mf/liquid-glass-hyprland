@@ -86,13 +86,36 @@ namespace Edges {
     typedef void (*origBegin)(void*, SP<ITarget>, eMouseBindMode, std::optional<eRectCorner>, bool);
 
     static bool g_held = false;                                   // a button is down: the pointer keeps its shape
+    static bool g_onBar = false;
+    static bool onBar(PHLWINDOW w, const Vector2D& p) {
+        if (!w || p.y >= w->geometricBox(Desktop::View::IGeometric::GEOMETRIC_CURRENT).y) return false;
+        for (const auto& d : w->presentation().decorations())
+            if ((d->getDecorationFlags() & DECORATION_ALLOWS_MOUSE_INPUT) && g_pDecorationPositioner->getWindowDecorationBox(d.get()).containsPoint(p)) return true;
+        return false;
+    }
     static void hkIcon(void* self, PHLWINDOW w) {
         bool       in;
-        const int  e = g_held ? 0 : at(w, g_pInputManager->getMouseCoordsInternal(), in);
-        if (!e) return ((origIcon)g_iconHook->m_original)(self, w);
+        const auto p = g_pInputManager->getMouseCoordsInternal();
+        const int  e = g_held ? 0 : at(w, p, in);
+        auto&      now = icon(*g_pInputManager);
+        // over the title bar the app would still show its own pointer (a terminal's I-beam): there it is an arrow.
+        // Marked as "up", so that Hyprland takes the override back when the pointer leaves the window.
+        if (!e && !g_held && onBar(w, p)) {
+            if (!g_onBar || now != BORDERICON_UP) Pointer::Cursor::overrideController->setOverride("left_ptr", Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
+            now     = BORDERICON_UP;
+            g_onBar = true;
+            return;
+        }
+        if (g_onBar && !g_held) {
+            g_onBar = false;
+            if (now == BORDERICON_UP) {
+                now = BORDERICON_NONE;
+                Pointer::Cursor::overrideController->unsetOverride(Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);
+            }
+        }
+        if (!e) { if (!g_onBar) ((origIcon)g_iconHook->m_original)(self, w); return; }
         eBorderIconDirection d;
         const char*          name = cursor(e, d);
-        auto&                now  = icon(*g_pInputManager);
         if (now == d) return;
         now = d;
         Pointer::Cursor::overrideController->setOverride(name, Pointer::Cursor::CURSOR_OVERRIDE_WINDOW_EDGE);

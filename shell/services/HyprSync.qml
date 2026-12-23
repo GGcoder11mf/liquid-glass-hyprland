@@ -13,7 +13,7 @@ Singleton {
 
     readonly property var hyprKeys: ["glassStyle", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur",
         "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows", "inactiveOpacity", "dimInactive", "gapsIn",
-        "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
+        "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "glassButtons", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
         "titlebarCenter", "nightShift", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
         "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "dark"]
     readonly property var idleKeys: ["lockAfter", "screenOffAfter", "sleepAfter", "lockOnSleep"]
@@ -64,6 +64,7 @@ hl.config({
 -- per-material lens clarity (liquidglass plugin); harmless if the plugin isn't loaded
 pcall(hl.config, { plugin = { liquidglass = {
   clear_clarity = ${n(solid ? 0 : P.glassStyle === "tinted" ? Math.min(P.glassClarity, 0.4) : P.glassClarity)},
+  focus_alone = ${P.focusAlone},
   panel_clarity = ${n(solid ? 0 : P.glassStyle === "tinted" ? 0 : P.glassPanelClarity)},
 } } })
 MAC.set_anim_speed(${n(P.animSpeed)}, ${P.reduceMotion})
@@ -76,6 +77,7 @@ if hl.plugin.hyprbars then
     bar_text_align = ${q(P.titlebarCenter ? "center" : "left")},
     bar_color = ${q(P.dark ? "rgba(26262acc)" : "rgba(ececefd9)")}, ["col.text"] = ${q(P.dark ? "rgba(ffffffd9)" : "rgba(000000cc)")},
   } } })
+  pcall(hl.config, { plugin = { hyprbars = { glass_buttons = ${P.glassButtons} } } })
 end`;
         Quickshell.execDetached(["hyprctl", "eval", lua]);
     }

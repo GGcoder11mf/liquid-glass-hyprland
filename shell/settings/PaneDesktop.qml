@@ -29,6 +29,7 @@ Column {
         SToggle { label: "Tiling"; sub: "Arrange windows side by side automatically instead of floating them"; key: "tiling" }
         SToggle { label: "Title bars"; sub: "Traffic-light title bars on apps without their own"; key: "titlebars" }
         SSlider { label: "Title bar height"; enabled: Prefs.titlebars; key: "titlebarHeight"; from: 24; to: 44; step: 1; fmt: v => Math.round(v) + " px" }
+        SToggle { label: "Glass window buttons"; sub: "Close, minimise and zoom as coloured glass that springs when pressed"; key: "glassButtons" }
         SToggle { label: "Show symbols on hover"; enabled: Prefs.titlebars; sub: "× − + appear only when the pointer is over the buttons"; key: "titlebarIconsOnHover" }
         SToggle { label: "Centre window titles"; enabled: Prefs.titlebars; key: "titlebarCenter" }
         SSlider { label: "Corner radius"; key: "rounding"; from: 0; to: 30; step: 1; fmt: v => Math.round(v) + " px" }
@@ -39,6 +40,7 @@ Column {
         SSlider { label: "Inactive window opacity"; key: "inactiveOpacity"; from: 0.5; to: 1; step: 0.01; fmt: v => Math.round(v * 100) + "%" }
         SToggle { label: "Dim inactive windows"; key: "dimInactive" }
         SToggle { label: "Focus follows mouse"; sub: "Off: click a window to focus it, like macOS"; key: "focusFollowsMouse" }
+        SToggle { label: "Focus windows that stand alone"; sub: "When no windows overlap, resting the pointer on one is enough; no click needed"; enabled: !Prefs.focusFollowsMouse; key: "focusAlone" }
         SToggle { label: "Drag windows to screen edges to tile"; sub: "Sides, corners and the top: the glass shows where the window will go"; key: "edgeTiling"; enabled: !Prefs.tiling }
         SToggle { label: "Offer windows for the other half"; sub: "After a window takes one side, pick one for the other"; key: "snapAssist"; enabled: Prefs.edgeTiling && !Prefs.tiling }
         SToggle { label: "Shelf"; sub: "Shake something you are dragging, or hold it at the top of the screen, to put it down for a moment"; key: "shelf" }

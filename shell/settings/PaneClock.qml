@@ -45,11 +45,16 @@ Column {
             onCanceled: drag.active = false
         }
     }
-    Txt { width: parent.width; topPadding: -10; horizontalAlignment: Text.AlignHCenter; text: "Drag the clock to move it, here or right on the desktop. The lock screen shows the same one."; color: Theme.text2; font.pixelSize: Theme.textSm }
+    Txt { width: parent.width; topPadding: -10; horizontalAlignment: Text.AlignHCenter; text: (Prefs.clockOnDesktop ? "Drag the clock to move it, here or right on the desktop." : "Drag the clock to move it.") + " The lock screen shows the same one."; color: Theme.text2; font.pixelSize: Theme.textSm }
 
     Group {
         SToggle { label: "Show on the desktop"; key: "desktopClock" }
-        SRow { label: "Move and resize on the desktop"; sub: "Or double-click the clock"; SButton { text: "Edit on Desktop…"; onClicked: { Shell.settingsOpen = false; Prefs.desktopClock = true; Shell.clockEdit = true; } } }
+        SChoice {
+            label: "Change the clock"; key: "clockOnDesktop"; segmented: true
+            sub: Prefs.clockOnDesktop ? "Drag it on the desktop, double-click for size, right-click for more" : "Fixed on the desktop: it only changes here in Settings"
+            options: [{ value: true, label: "On the desktop too" }, { value: false, label: "Only in Settings" }]
+        }
+        SRow { visible: Prefs.clockOnDesktop && Prefs.desktopClock; label: "Move and resize on the desktop"; SButton { text: "Edit on Desktop…"; onClicked: { Shell.settingsOpen = false; Shell.clockEdit = true; } } }
         SChoice { label: "Style"; key: "clockStyle"; segmented: true; options: [{ value: "glass", label: "Glass" }, { value: "solid", label: "Solid" }, { value: "tinted", label: "Tinted" }] }
         SRow {
             label: "Colour"

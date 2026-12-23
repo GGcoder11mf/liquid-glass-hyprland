@@ -18,6 +18,8 @@ if [ -d "$src/hyprbars" ]; then
     (cd "$src" && git fetch -q 2>/dev/null && git checkout -q origin/HEAD -- hyprpm.toml 2>/dev/null
      pin=$( { grep "\"$ver\"" hyprpm.toml; grep -E "# ${tag#v}\s*$" hyprpm.toml; } 2>/dev/null | head -1 | grep -oE '[0-9a-f]{40}' | tail -1)
      [ -n "$pin" ] && git checkout -q "$pin")
-    make -C "$src/hyprbars" -B >/dev/null 2>&1 && cp "$src/hyprbars/hyprbars.so" "$P/" || { echo "hyprbars: build failed" >&2; ok=0; }
+    # our window buttons (exact symbols, glass, spring) on top of the official plugin
+    (cd "$src" && git checkout -q -- hyprbars && git clean -fdq hyprbars && git apply "$P/hyprbars.patch") || echo "hyprbars: patch did not apply, building it plain" >&2
+    make -C "$src/hyprbars" -B >/dev/null 2>&1 && cp "$src/hyprbars/hyprbars.so" "$P/hyprbars.so.new" && mv "$P/hyprbars.so.new" "$P/hyprbars.so" || { echo "hyprbars: build failed" >&2; ok=0; }
 fi
 [ $ok = 1 ] && [ -n "$ver" ] && echo "$ver" > "$stamp"

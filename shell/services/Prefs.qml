@@ -38,6 +38,7 @@ Singleton {
     property bool animations: true
     property real animSpeed: 1.0             // 0.5 slow … 2 fast
     property bool focusFollowsMouse: false
+    property bool focusAlone: true              // …but a window that overlaps no other gets the focus when the pointer rests on it
     property bool snap: true
     property bool snapAssist: true           // … then offers the other windows for the other half
     property bool shelf: true                // shake a drag, or hold it at the top of the screen: the shelf
@@ -45,6 +46,8 @@ Singleton {
     property bool titlebars: true
     property int titlebarHeight: 32
     property bool titlebarIconsOnHover: true
+    property bool glassButtons: true            // close, minimise and zoom as coloured glass (macOS 27)
+    property bool clockOnDesktop: true          // the clock can be dragged and edited right on the desktop
     property bool titlebarCenter: true
 
     // ── Desktop & Dock ──
@@ -170,7 +173,7 @@ Singleton {
 
     readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassClarity", "glassRefraction", "glassBulb",
         "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
-        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "snap", "edgeTiling", "snapAssist", "shelf",
+        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "glassButtons", "clockOnDesktop", "snap", "edgeTiling", "snapAssist", "shelf",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",
         "dockLiquid", "dockAutohide", "minimizeEffect", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
         "menuBarBackground", "clock24h", "clockSeconds", "clockDate", "clockWeekday", "barMedia", "barSound", "barBluetooth",

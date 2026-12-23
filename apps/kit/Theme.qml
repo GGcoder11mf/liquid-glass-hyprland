@@ -7,6 +7,8 @@ QtObject {
     readonly property bool dark: p.dark ?? true
     readonly property bool solid: p.reduceTransparency ?? false
     readonly property bool still: p.reduceMotion ?? false
+    readonly property bool flatButtons: !(p.glassButtons ?? true)
+    readonly property bool buttonSymbols: !(p.titlebarIconsOnHover ?? true)
     readonly property string font: "Inter Variable"
     readonly property string display: "Inter Display"
     readonly property string mono: "JetBrainsMono Nerd Font"

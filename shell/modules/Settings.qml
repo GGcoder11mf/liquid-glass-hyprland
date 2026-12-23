@@ -93,33 +93,10 @@ Scope {
                 MouseArea { anchors.left: parent.left; anchors.right: parent.right; height: 44; onPressed: win.startSystemMove() }
 
                 // traffic lights
-                Row {
-                    id: lights
-                    x: 14; y: 14
-                    spacing: 8
-                    property bool hover: lightsMa.containsMouse
-                    Repeater {
-                        model: [{ c: "#ff5f57", s: "close" }, { c: "#febc2e", s: "remove" }, { c: "#28c840", s: "open_in_full" }]
-                        Rectangle {
-                            required property var modelData
-                            required property int index
-                            width: 12; height: 12; radius: 6
-                            color: modelData.c
-                            border.width: 0.5; border.color: Qt.rgba(0, 0, 0, 0.18)
-                            Sym { anchors.centerIn: parent; visible: lights.hover; text: parent.modelData.s; size: 9; weight: 700; color: Qt.rgba(0, 0, 0, 0.6) }
-                        }
-                    }
-                }
-                MouseArea {
-                        id: lightsMa
-                        x: lights.x; y: lights.y; width: lights.width; height: lights.height
-                        hoverEnabled: true
-                        onClicked: m => {
-                            const i = Math.floor(m.x / 20);
-                            if (i === 0) Shell.settingsOpen = false;
-                            else if (i === 1) Shell.hypr("MAC.minimize()");
-                            else Shell.hypr("MAC.zoom()");
-                        }
+                Lights {
+                    x: 14; y: 14; z: 2
+                    active: win.active ?? true
+                    onHit: i => { if (i === 0) Shell.settingsOpen = false; else if (i === 1) Shell.hypr("MAC.minimize()"); else Shell.hypr("MAC.zoom()"); }
                 }
 
                 // search
@@ -262,7 +239,7 @@ Scope {
             onVisibleChanged: if (!visible) Shell.aboutOpen = false
             Row {
                 x: 14; y: 14; spacing: 8; z: 2
-                Rectangle { width: 12; height: 12; radius: 6; color: "#ff5f57"; MouseArea { anchors.fill: parent; onClicked: Shell.aboutOpen = false } }
+                Lights { onHit: i => { if (i === 0) Shell.aboutOpen = false; } }
                 Rectangle { width: 12; height: 12; radius: 6; color: Theme.dark ? "#4a4a4e" : "#d0d0d4" }
                 Rectangle { width: 12; height: 12; radius: 6; color: Theme.dark ? "#4a4a4e" : "#d0d0d4" }
             }
