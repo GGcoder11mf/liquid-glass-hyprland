@@ -26,6 +26,8 @@ QtObject {
         property bool readerSerif: Os.setting("readerSerif", true)
         property int readerSize: Os.setting("readerSize", 18)
         property real zoom: Os.setting("zoom", 1)
+        property bool autoGroup: Os.setting("autoGroup", true)
+        property var topics: Os.setting("topics", {})              // host → topic, learned from titles
         property var zooms: Os.setting("zooms", {})
         function put(k, v) { c[k] = v; if (k !== "js") Os.setSetting(k, v); }
     }
@@ -34,6 +36,7 @@ QtObject {
         const old = !secret && !windows.length && cfg.restore ? Os.setting("session", []) : [];
         windows = windows.concat([w]);
         w.closing.connect(() => { const last = windows.filter(x => !x.secret).length <= 1; if (!secret && last) w.saveNow(); windows = windows.filter(x => x !== w); w.gone = true; w.destroy(300); if (!windows.length) quit.start(); });
+        if (old.length) { w.groupNames = Os.setting("groupNames", {}); w.folded = Os.setting("groupsFolded", {}); }
         for (const t of old) w.add(t.url, { lazy: true, title: t.title, icon: t.icon, pinned: t.pinned, group: t.group, bg: true });
         for (const u of urls) w.add(u, {});
         if (!urls.length) { const i = old.findIndex(t => t.on); if (old.length) w.show(w.model.get(Math.max(0, i)).key); else w.add("", {}); }

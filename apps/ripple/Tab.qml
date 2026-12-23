@@ -12,7 +12,8 @@ Item {
     property string savedTitle: ""
     property string savedIcon: ""
     property bool pinned: false
-    property string group: ""
+    property string group: ""                      // a colour; its name is in win.groupNames
+    property bool hand: false                      // the group was chosen by hand: sorting by topic leaves it alone
     property bool active: false
     property int cut: 0                            // blocked on this page
     property string failure: ""
@@ -111,7 +112,7 @@ Item {
             }
             onIconChanged: if (!t.win.secret && String(icon)) Rip.visit(url, title, icon)
             onUrlChanged: { if (t.host && zoomFactor === 1 && t.win.app.cfg.zooms[t.host]) zoomFactor = t.win.app.cfg.zooms[t.host]; t.win.save(); }
-            onTitleChanged: t.win.save()
+            onTitleChanged: { t.win.save(); t.win.sortSoon(); }
             onLinkHovered: u => t.hover = String(u)
             onNewWindowRequested: r => {
                 if (!r.userInitiated || Rip.blocksPopup(r.requestedUrl, url)) { t.win.toast("Blocked a pop-up from " + (t.host || "this page")); return; }

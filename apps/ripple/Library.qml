@@ -7,6 +7,7 @@ Item {
     property string page: "tabs"
     property var hist: []
     property string q: ""
+    function still() { hs.restart(); }
     function load() { if (page === "history") hist = Rip.history(q, 400); }
     onPageChanged: { q = ""; load(); } onQChanged: load(); onVisibleChanged: if (visible) load()
     Connections { target: Rip; function onHistoryChanged() { l.load(); } }
@@ -31,10 +32,28 @@ Item {
     ListView {
         id: tl
         visible: l.page === "tabs"; anchors { fill: parent; topMargin: 42; margins: 8 } clip: true; model: l.win.model; spacing: 2; boundsBehavior: Flickable.StopAtBounds
-        displaced: Transition { NumberAnimation { property: "y"; duration: Theme.med; easing.type: Easing.OutCubic } }
-        delegate: Item_ { required property int key; required property int index; readonly property var p: l.win.pages[key]; t: p?.title ?? ""; ic: p?.icon ?? ""; u: p?.url ?? ""; closable: !p?.pinned; active: l.win.cur === p; onClicked: l.win.show(key); onMiddleClicked: l.win.closeKey(key); onGone: l.win.closeKey(key); onRightClicked: l.win.tabMenu(p)
-            Rectangle { visible: !!parent.p?.group; width: 3; height: 18; radius: 2; x: 1; anchors.verticalCenter: parent.verticalCenter; color: Theme.accents[parent.p?.group] ?? "transparent" }
-            Sym { visible: parent.p?.pinned ?? false; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: "keep"; size: 13; fill: 1; color: Theme.text3 } }
+        // headings come and go with the groups: rows only glide while no height changes
+        displaced: Transition { id: gl; enabled: !hs.running; NumberAnimation { property: "y"; duration: Theme.med; easing.type: Easing.OutCubic } }
+        Timer { id: hs; interval: Theme.med + 40; onTriggered: tl.forceLayout() }
+        Connections { target: l.win; function onHeadsChanged() { if (tl.visible) { hs.restart(); Qt.callLater(tl.forceLayout); } } }
+        delegate: Column {
+            id: tr
+            required property int key
+            required property int index
+            readonly property var p: l.win.pages[key]
+            readonly property string head: l.win.heads[key] ?? ""
+            width: ListView.view.width
+            Hover {
+                visible: tr.head !== ""; width: tr.width; height: 28
+                onClicked: l.win.fold(tr.head, !l.win.folded[tr.head]); onRightClicked: l.win.groupMenu(tr.head, this)
+                Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 5; color: Theme.accents[tr.head] ?? "transparent" }
+                Txt { x: 26; width: parent.width - 54; height: 28; text: tr.head ? l.win.groupName(tr.head) : ""; font.pixelSize: 12; font.weight: Font.Bold; color: Theme.text2 }
+                Sym { anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: "expand_more"; size: 16; color: Theme.text3; rotation: l.win.folded[tr.head] ? -90 : 0; Behavior on rotation { NumberAnimation { duration: Theme.med } } }
+            }
+            Item_ { readonly property int key: tr.key; readonly property var p: tr.p; visible: !l.win.hiddenTab(p); width: tr.width; t: p?.title ?? ""; ic: p?.icon ?? ""; u: p?.url ?? ""; closable: !p?.pinned; active: l.win.cur === p; onClicked: l.win.show(key); onMiddleClicked: l.win.closeKey(key); onGone: l.win.closeKey(key); onRightClicked: l.win.tabMenu(p)
+                Rectangle { visible: !!parent.p?.group; width: 3; height: 18; radius: 2; x: 1; anchors.verticalCenter: parent.verticalCenter; color: Theme.accents[parent.p?.group] ?? "transparent" }
+                Sym { visible: parent.p?.pinned ?? false; anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter } text: "keep"; size: 13; fill: 1; color: Theme.text3 } }
+        }
     }
     ListView {
         visible: l.page === "marks"; anchors { fill: parent; topMargin: 76; margins: 8 } clip: true; spacing: 1; boundsBehavior: Flickable.StopAtBounds

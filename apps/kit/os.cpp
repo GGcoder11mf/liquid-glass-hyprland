@@ -118,6 +118,15 @@ void Os::job(const QStringList& cmd, const QJSValue& done) {
     connect(p, &QProcess::errorOccurred, this, [end](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) end(false); });
     p->start(cmd.value(0), cmd.mid(1));
 }
+void Os::topics(const QString& lines, const QJSValue& done) {
+    const QString py = home() + "/.local/share/macos-rice/depth/bin/python", m = home() + "/.local/share/macos-rice/models/topics.onnx";
+    if (!QFile::exists(py) || !QFile::exists(m)) { if (done.isCallable()) QJSValue(done).call({false, QString(), QString()}); return; }
+    auto* p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [p, done](int c, QProcess::ExitStatus) { if (done.isCallable()) QJSValue(done).call({c == 0, QString::fromUtf8(p->readAllStandardOutput()), QString()}); p->deleteLater(); });
+    p->start("nice", {"-n", "15", py, home() + "/.config/hypr/rices/macos/scripts/topics.py"});
+    p->write(lines.toUtf8());
+    p->closeWriteChannel();
+}
 void Os::quick(const QString& a, const QStringList& files, const QJSValue& done) { job(QStringList{home() + "/.config/hypr/rices/macos/scripts/quick.sh", a} + files, done); }
 void Os::open(const QString& t) {
     QString s = t;

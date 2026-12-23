@@ -40,6 +40,7 @@ class Os : public QObject {
 
     Q_INVOKABLE void run(const QString& program, const QStringList& args = {}, const QString& dir = {});
     Q_INVOKABLE void job(const QStringList& cmd, const QJSValue& done);      // done(ok, output, error)
+    Q_INVOKABLE void topics(const QString& lines, const QJSValue& done);                          // scripts/topics.py: what pages are about
     Q_INVOKABLE void quick(const QString& action, const QStringList& files, const QJSValue& done);      // scripts/quick.sh
     Q_INVOKABLE void open(const QString& pathOrUrl);         // default app
     Q_INVOKABLE void notify(const QString& title, const QString& body, const QString& icon = {});

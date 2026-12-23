@@ -26,6 +26,7 @@ Sheet {
         Opt { t: "Ask where to save each download"; on: s.cfg.askSave; onFlip: v => s.cfg.put("askSave", v) } }
     Column { visible: s.page === "look"; width: parent.width
         Pick { t: "Tabs"; value: s.cfg.vertical; options: [{ value: false, label: "Across the top" }, { value: true, label: "In the sidebar" }]; onPick: v => { s.cfg.put("vertical", v); if (v) { s.win.lib.page = "tabs"; s.win.side = true; } } }
+        Opt { t: "Group tabs by topic"; d: "By themselves, once three are about the same thing. Worked out on this PC"; on: s.cfg.autoGroup; onFlip: v => { s.cfg.put("autoGroup", v); s.win.sortSoon(); } }
         Opt { t: "Bookmarks bar"; on: s.cfg.marksBar; onFlip: v => s.cfg.put("marksBar", v) }
         Opt { t: "Full address in the address bar"; on: s.cfg.fullUrl; onFlip: v => s.cfg.put("fullUrl", v) }
         Opt { t: "Dark websites"; d: "Darkens pages that have no dark look, while the desktop is dark"; on: s.cfg.forceDark; onFlip: v => s.cfg.put("forceDark", v) }

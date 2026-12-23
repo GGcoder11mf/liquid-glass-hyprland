@@ -4,6 +4,18 @@ Item {
     id: root
     property var items: []
     property int current: -1
+    // A popup that has just opened is told the pointer's place in the window below it, and would light up some other row.
+    // It says so again with every frame, so nothing counts until the place changes.
+    property var stale: null
+    property bool deaf: false
+    function settle() { current = -1; stale = null; deaf = true; }
+    function real(it, x, y) {
+        if (!deaf) return true;
+        const p = it.mapToItem(root, x, y);
+        if (!stale) { stale = p; return false; }
+        if (Math.abs(p.x - stale.x) + Math.abs(p.y - stale.y) < 1) return false;
+        deaf = false; return true;
+    }
     property real minWidth: 190
     signal activated(var item)
     signal openSub(var item, real y)
@@ -52,7 +64,9 @@ Item {
                 MouseArea {
                     anchors.fill: parent; hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onEntered: { if (!row.on) { root.current = -1; root.closeSub(); return; } root.current = row.index; if (row.modelData.sub) root.openSub(row.modelData, row.y); else root.closeSub(); }
+                    onEntered: if (root.real(this, mouseX, mouseY)) over()
+                    onPositionChanged: if (root.real(this, mouseX, mouseY) && root.current !== row.index) over()
+                    function over() { if (!row.on) { root.current = -1; root.closeSub(); return; } root.current = row.index; if (row.modelData.sub) root.openSub(row.modelData, row.y); else root.closeSub(); }
                     onClicked: root.trigger(row.index)
                 }
             }

@@ -15,7 +15,7 @@ Item {
     function show(items, x, y, w, h) {
         const v = items.filter(i => i && i.hidden !== true);
         if (pop.visible) pop.close();
-        body.items = v; body.current = -1;
+        body.items = v; body.settle();
         Os.placePopup(pop, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
         pop.visible = true; body.forceActiveFocus(); fade.restart();
     }
@@ -52,7 +52,7 @@ Item {
                 onActivated: it => root.fire(it)
                 onOpenSub: (it, y) => {
                     if (sub.visible && sub.owner === it) return;
-                    sub.visible = false; sub.owner = it; sbody.items = it.sub.filter(i => i && i.hidden !== true); sbody.current = -1;
+                    sub.visible = false; sub.owner = it; sbody.items = it.sub.filter(i => i && i.hidden !== true); sbody.settle();
                     Os.placePopup(sub, 4, y, pop.width - 8, 24, true);
                     sub.visible = true;
                 }

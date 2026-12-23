@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Dialogs
 import QtWebEngine
 import Kit
+import "js/Topics.js" as Topics
 AppWindow {
     id: w
     required property var app
@@ -28,12 +29,12 @@ AppWindow {
     function indexOf(key) { for (let i = 0; i < model.count; i++) if (model.get(i).key === key) return i; return -1; }
     function add(url, o) {
         const key = ++serial, lazy = o.lazy ?? false;
-        const t = tabC.createObject(stack, { win: w, key, pinned: !!o.pinned, group: o.group ?? "", opened: !!o.opened, pending: lazy ? url : "", savedTitle: o.title ?? "", savedIcon: o.icon ?? "" });
+        const t = tabC.createObject(stack, { win: w, key, pinned: !!o.pinned, group: o.group ?? pages[o.after]?.group ?? "", opened: !!o.opened, pending: lazy ? url : "", savedTitle: o.title ?? "", savedIcon: o.icon ?? "" });
         if (url && !lazy) t.view.url = url;
         pages[key] = t; pagesChanged();
         const at = o.after ? indexOf(o.after) + 1 : model.count; model.insert(at, { key });
         if (!o.bg) { show(key); if (!url && !o.opened) Qt.callLater(() => addr.focusIt()); }
-        save(); return t;
+        save(); if (url) sortSoon(); return t;
     }
     function show(key) { if (!pages[key]) return; overview = false; const old = cur; curKey = key; if (old && old !== cur) old.active = false; cur.active = true; if (bar.on) bar.on = false; if (!addr.editing || !cur.blank) cur.view.forceActiveFocus(); strip.positionViewAtIndex(indexOf(key), ListView.Contain); save(); }
     function closeKey(key) {
@@ -42,6 +43,61 @@ AppWindow {
         if (model.count === 1) { if (secret || !t.url) return close(); const n = add("", {}); return closeKey(key); }
         if (key === curKey) show(model.get(i + 1 < model.count ? i + 1 : i - 1).key);
         model.remove(i); delete pages[key]; pagesChanged(); t.destroy(); save();
+    }
+    // ── tab groups: a colour with a name ──
+    property var groupNames: ({})
+    property var folded: ({})
+    property int order: 0                            // counts changes in the model, for the bindings below
+    Connections { target: w.model; function onRowsMoved() { w.order++; } function onRowsInserted() { w.order++; } function onRowsRemoved() { w.order++; } }
+    readonly property var heads: { w.order; const h = {}, seen = {}; for (const t of all()) if (t && t.group && !t.pinned && groupNames[t.group] && !seen[t.group]) { seen[t.group] = 1; h[t.key] = t.group; } return h; }      // first tab of a named group → its colour
+    function hiddenTab(t) { return !!t && !!t.group && !t.pinned && !!folded[t.group] && !!groupNames[t.group] && t !== cur; }
+    function groupName(g) { return groupNames[g] || g[0].toUpperCase() + g.slice(1); }
+    function nameGroup(g, n) { const o = Object.assign({}, groupNames); if (n) o[g] = n; else delete o[g]; groupNames = o; if (!n) fold(g, false); save(); }
+    function fold(g, on) { const o = Object.assign({}, folded); if (on) o[g] = true; else delete o[g]; folded = o; save(); }
+    function ungroup(g) { for (const t of all()) if (!g || t.group === g) { t.group = ""; t.hand = true; } if (g) nameGroup(g, ""); else { groupNames = {}; folded = {}; save(); } }
+    function groupMenu(g, it) {
+        const l = [{ text: folded[g] ? "Show Tabs" : "Hide Tabs", icon: folded[g] ? "unfold_more" : "unfold_less", action: () => fold(g, !folded[g]) }, { text: "Rename…", icon: "edit", action: () => gs.show(g) }, { text: "New Tab in Group", icon: "add", action: () => { const m = all().filter(t => t.group === g); add("", { after: m[m.length - 1].key, group: g }); } }, { sep: true },
+            { text: "Ungroup", icon: "layers_clear", action: () => ungroup(g) }, { text: "Close Group", icon: "close", danger: true, action: () => { for (const t of all()) if (t.group === g) closeKey(t.key); } }];
+        ctx.popupAt(it, l);
+    }
+    // after a tab was dragged: it joins the group it landed in, or leaves its own
+    function settle(key) {
+        const i = indexOf(key), l = all(), t = l[i]; if (!t || t.pinned) return;
+        const a = l[i - 1]?.pinned ? "" : l[i - 1]?.group ?? "", b = l[i + 1]?.group ?? "";
+        if (a && a === b) { if (t.group !== a) { t.group = a; t.hand = true; } } else if (t.group && a !== t.group && b !== t.group && l.some(x => x !== t && x.group === t.group)) { t.group = ""; t.hand = true; }
+        save();
+    }
+    // by topic: the well-known sites from a list, the others by their title
+    property var asked: ({})
+    property string sorted: ""
+    function topicOf(t) { return !t.host ? "" : Topics.site(t.host) || (secret ? "" : app.cfg.topics[t.host]) || asked[t.host + "\t" + t.title] || ""; }
+    function sortSoon() { if (cfg.autoGroup && !secret && model.count > 2) sorter.restart(); }
+    Timer { id: sorter; interval: 4000; onTriggered: w.sortTabs(true) }
+    function sortTabs(auto_) {
+        const l = all().filter(t => t && !t.pinned && t.url && !t.blank), free = l.filter(t => !t.group && !(auto_ && t.hand));
+        const sign = free.map(t => t.host + t.title).join("|") + Object.keys(groupNames).length;
+        if (auto_ && (sign === sorted || !free.length)) return;
+        sorted = sign;
+        const open_ = free.filter(t => t.host && !topicOf(t) && asked[t.host + "\t" + t.title] === undefined && !t.view.loading);
+        if (!open_.length) return place(l, auto_);
+        const rows = open_.map(t => t.host + "\t" + t.title.replace(/\s+/g, " "));
+        Os.topics(rows.join("\n") + "\n", (ok, out) => {
+            if (w.gone) return;
+            const r = out.split("\n"), a = Object.assign({}, asked), k = Object.assign({}, cfg.topics);
+            open_.forEach((t, i) => { const v = ok ? (r[i] ?? "").trim() : ""; a[rows[i]] = v; a[t.host + "\t" + t.title] = v; if (v && !secret) k[t.host] = v; });
+            asked = a; if (!secret) { const n = Object.keys(k); if (n.length > 500) delete k[n[0]]; cfg.put("topics", k); }
+            place(all().filter(t => t && !t.pinned && t.url && !t.blank), auto_);
+        });
+    }
+    function place(l, auto_) {
+        const p = Topics.plan(l.map(t => ({ key: t.key, topic: topicOf(t), site: Rip.site(t.host).replace(/^www\./, ""), group: t.group, hand: t.hand })).filter(t => t.group || !(auto_ && t.hand)), groupNames, auto_ ? 3 : 2);
+        if (!p.put.length) { if (!auto_) toast("No tabs to group: no two are about the same thing"); return; }
+        library.still();
+        groupNames = p.groups;
+        for (const [key, g] of p.put) if (pages[key]) { setGroup(pages[key], g); pages[key].hand = false; }
+        const n = new Set(p.put.map(x => x[1])).size;
+        if (!auto_) toast("Sorted " + p.put.length + (p.put.length === 1 ? " tab into " : " tabs into ") + n + (n === 1 ? " group" : " groups"));
+        strip.positionViewAtIndex(indexOf(curKey), ListView.Contain);
     }
     // ── split view: two tabs side by side ──
     property var pair: []                           // [left key, right key]
@@ -69,6 +125,7 @@ AppWindow {
             { text: "Screenshot of the Page", icon: "screenshot_region", keys: "⇧⌃S", on: page, run: () => shoot() }, { text: "Print or Save as PDF…", icon: "print", keys: "⌃P", on: page, run: () => printPage() },
             { text: "Copy Address", icon: "link", on: page, run: () => { Os.copyText(c.url); toast("Address copied"); } }, { text: "Add Bookmark…", icon: "star", keys: "⌃D", on: page, run: () => mark() },
             { text: "Put Other Tabs to Sleep", icon: "bedtime", on: model.count > 1, run: () => { let n = 0; for (const t of all()) if (!t.shown && t.nap()) n++; toast(n ? n + (n === 1 ? " tab is" : " tabs are") + " asleep and out of memory" : "Every other tab is in use or asleep already"); } },
+            { text: "Group Tabs by Topic", icon: "auto_awesome", on: model.count > 1, run: () => sortTabs(false) }, { text: "Ungroup All Tabs", icon: "layers_clear", on: Object.keys(groupNames).length > 0, run: () => ungroup("") },
             { text: "Close Other Tabs", icon: "tab_close", on: model.count > 1, run: () => { for (const x of all()) if (x !== c && !x.pinned) closeKey(x.key); } }, { text: "All Tabs", icon: "grid_view", keys: "⇧⌃A", run: () => { c.snap(); overview = true; } },
             { text: c?.view.audioMuted ? "Unmute Tab" : "Mute Tab", icon: "volume_off", keys: "⌃M", on: page, run: () => c.view.audioMuted = !c.view.audioMuted },
             { text: "Bookmarks", icon: "star", keys: "⌃B", run: () => library_("marks") }, { text: "History", icon: "history", keys: "⌃H", run: () => library_("history") }, { text: "Downloads", icon: "download", keys: "⌃J", run: () => library_("downloads") },
@@ -78,16 +135,16 @@ AppWindow {
     function step(d) { show(model.get((indexOf(curKey) + d + model.count) % model.count).key); }
     function reopen() { const l = app.closedTabs.slice(), t = l.pop(); if (t) { app.closedTabs = l; add(t.url, {}); } }
     function pin(t) { t.pinned = !t.pinned; const n = all().filter(x => x.pinned && x !== t).length; model.move(indexOf(t.key), n, 1); save(); }
-    function setGroup(t, g) { t.group = g; if (g) { const l = all(); let last = -1; l.forEach((x, i) => { if (x !== t && x.group === g) last = i; }); if (last >= 0) { const i = indexOf(t.key); model.move(i, i < last ? last : last + 1, 1); } } save(); }
+    function setGroup(t, g) { t.group = g; t.hand = true; if (g) { const l = all(); let last = -1; l.forEach((x, i) => { if (x !== t && x.group === g) last = i; }); if (last >= 0) { const i = indexOf(t.key); model.move(i, i < last ? last : last + 1, 1); } } save(); }
     function tabMenu(t) {
-        const groups = ["red", "orange", "yellow", "green", "blue", "purple"];
+        const groups = Topics.order;
         ctx.popup([{ text: "Open Beside This Tab", icon: "splitscreen_right", hidden: t === cur, action: () => split(t.key) }, { text: "Reload", icon: "refresh", action: () => t.reload(false) }, { text: "Duplicate", icon: "content_copy", action: () => add(t.url, { after: t.key }) }, { text: t.pinned ? "Unpin Tab" : "Pin Tab", icon: "keep", action: () => pin(t) }, { text: t.view.audioMuted ? "Unmute Tab" : "Mute Tab", icon: "volume_off", action: () => t.view.audioMuted = !t.view.audioMuted },
-            { text: "Group", icon: "palette", sub: groups.map(g => ({ text: g[0].toUpperCase() + g.slice(1), color: Theme.accents[g], checked: t.group === g, action: () => setGroup(t, t.group === g ? "" : g) })) }, { sep: true },
+            { text: "Group", icon: "palette", sub: groups.map(g => ({ text: groupName(g), color: Theme.accents[g], checked: t.group === g, action: () => { const on = t.group !== g; setGroup(t, on ? g : ""); if (on && !groupNames[g]) gs.show(g); } })) }, { text: "Group Tabs by Topic", icon: "auto_awesome", enabled: model.count > 1, action: () => sortTabs(false) }, { text: "Ungroup All Tabs", icon: "layers_clear", hidden: !Object.keys(groupNames).length, action: () => ungroup("") }, { sep: true },
             { text: "Move to New Window", icon: "select_window", enabled: model.count > 1 && !!t.url, action: () => { const u = t.url; closeKey(t.key); app.cfg.restore ? app.open([u], secret) : app.open([u], secret); } }, { text: "Copy Address", icon: "link", enabled: !!t.url, action: () => Os.copyText(t.url) }, { sep: true },
             { text: "Close Tab", icon: "close", shortcut: "⌃W", action: () => closeKey(t.key) }, { text: "Close Other Tabs", enabled: model.count > 1, action: () => { for (const x of all()) if (x !== t && !x.pinned) closeKey(x.key); } }, { text: "Close This Group", hidden: !t.group, action: () => { const g = t.group; for (const x of all()) if (x.group === g) closeKey(x.key); } }]);
     }
     function save() { if (!secret && !gone) keep.restart(); }
-    function saveNow() { Os.setSetting("session", all().filter(t => t.url).map(t => ({ url: t.url, title: t.title, icon: t.icon, pinned: t.pinned, group: t.group, on: t === cur }))); }
+    function saveNow() { Os.setSetting("groupNames", groupNames); Os.setSetting("groupsFolded", folded); Os.setSetting("session", all().filter(t => t.url).map(t => ({ url: t.url, title: t.title, icon: t.icon, pinned: t.pinned, group: t.group, on: t === cur }))); }
     Timer { id: keep; interval: 900; onTriggered: if (w.app.windows.find(x => !x.secret) === w) w.saveNow() }
     // ── actions ──
     function toast(m) { note.text = m; note.on = true; noteT.restart(); }
@@ -124,7 +181,7 @@ AppWindow {
         l.push({ sep: true }, { text: "Hide This Element…", icon: "ink_eraser", action: () => zap() }, { text: "Inspect", icon: "frame_inspect", action: () => { t.dev = true; Qt.callLater(() => v.triggerWebAction(M.InspectElement)); } });
         const p = v.mapToItem(null, r.position.x, r.position.y); ctx.show(l, p.x, p.y, 1, 1);
     }
-    function more(it) { ctx.popupAt(it, [{ text: "Commands…", icon: "bolt", shortcut: "⌃K", action: () => pal.show() }, { sep: true }, { text: halves ? "Leave Split View" : "Split View", icon: "splitscreen_right", shortcut: "⇧⌃E", action: () => split() }, { text: "Make a Depth Wallpaper…", icon: "layers", action: () => depthPick() }, { sep: true }, { text: "New Tab", icon: "add", shortcut: "⌃T", action: () => add("", {}) }, { text: "New Window", icon: "web_asset", shortcut: "⌃N", action: () => Os.command(["--new-window"], "/") }, { text: "New Private Window", icon: "domino_mask", shortcut: "⇧⌃N", action: () => Os.command(["--private"], "/") }, { text: "Reopen Closed Tab", icon: "undo", shortcut: "⇧⌃T", enabled: app.closedTabs.length > 0, action: () => reopen() }, { sep: true },
+    function more(it) { ctx.popupAt(it, [{ text: "Commands…", icon: "bolt", shortcut: "⌃K", action: () => pal.show() }, { sep: true }, { text: halves ? "Leave Split View" : "Split View", icon: "splitscreen_right", shortcut: "⇧⌃E", action: () => split() }, { text: "Group Tabs by Topic", icon: "auto_awesome", enabled: model.count > 1, action: () => sortTabs(false) }, { text: "Make a Depth Wallpaper…", icon: "layers", action: () => depthPick() }, { sep: true }, { text: "New Tab", icon: "add", shortcut: "⌃T", action: () => add("", {}) }, { text: "New Window", icon: "web_asset", shortcut: "⌃N", action: () => Os.command(["--new-window"], "/") }, { text: "New Private Window", icon: "domino_mask", shortcut: "⇧⌃N", action: () => Os.command(["--private"], "/") }, { text: "Reopen Closed Tab", icon: "undo", shortcut: "⇧⌃T", enabled: app.closedTabs.length > 0, action: () => reopen() }, { sep: true },
         { text: "Bookmarks", icon: "star", shortcut: "⌃B", action: () => library_("marks") }, { text: "History", icon: "history", shortcut: "⌃H", action: () => library_("history") }, { text: "Downloads", icon: "download", shortcut: "⌃J", action: () => library_("downloads") }, { sep: true }, { text: "Find in Page", icon: "search", shortcut: "⌃F", action: () => find() }, { text: "Zoom In", icon: "zoom_in", shortcut: "⌃+", action: () => zoom(1) }, { text: "Zoom Out", icon: "zoom_out", shortcut: "⌃−", action: () => zoom(-1) },
         { text: "Picture in Picture", icon: "picture_in_picture_alt", action: () => cur.pop() }, { text: "Screenshot", icon: "screenshot_region", shortcut: "⇧⌃S", action: () => shoot() }, { text: "Print or Save as PDF…", icon: "print", shortcut: "⌃P", action: () => printPage() }, { text: "Developer Tools", icon: "code", shortcut: "F12", action: () => cur.dev = !cur.dev }, { sep: true }, { text: "Settings…", icon: "settings", shortcut: "⌃,", action: () => prefs() }]); }
     function find() { bar.on = true; ff.input.forceActiveFocus(); ff.input.selectAll(); if (ff.text) cur.view.findText(ff.text); }
@@ -200,27 +257,49 @@ AppWindow {
                 id: strip
                 x: 8; width: parent.width - 16; height: 30; orientation: ListView.Horizontal; model: w.model; spacing: 4; clip: true; boundsBehavior: Flickable.StopAtBounds
                 readonly property int pins: { w.pages; let n = 0; for (let i = 0; i < w.model.count; i++) if (w.pages[w.model.get(i).key]?.pinned) n++; return n; }
-                readonly property real each: Math.max(96, Math.min(230, (width - pins * 42) / Math.max(1, count - pins) - 4))
+                readonly property int hid: { w.order; w.curKey; let n = 0; for (const t of w.all()) if (w.hiddenTab(t)) n++; return n; }
+                readonly property real chips: Object.keys(w.heads).reduce((n, k) => n + chip(w.heads[k]) + 4, 0)
+                function chip(g) { return Math.ceil(Math.min(130, fm.advanceWidth(w.groupName(g)) + (w.folded[g] ? 38 : 20))); }
+                FontMetrics { id: fm; font.family: Theme.font; font.pixelSize: 11; font.weight: Font.Bold }
+                readonly property real each: Math.max(96, Math.min(230, (width - pins * 42 - chips) / Math.max(1, count - pins - hid) - 4))
                 add: Transition { NumberAnimation { properties: "opacity,scale"; from: 0.4; to: 1; duration: Theme.med; easing.type: Easing.OutCubic } }
                 displaced: Transition { NumberAnimation { properties: "x"; duration: Theme.med; easing.type: Easing.OutCubic } NumberAnimation { properties: "opacity,scale"; to: 1; duration: 0 } }
-                delegate: Hover {
-                    id: tb
+                delegate: Item {
+                    id: cell
                     required property int key
                     required property int index
+                    readonly property string head: w.heads[key] ?? ""
+                    readonly property bool gone: w.hiddenTab(tb.p)
+                    width: (head ? strip.chip(head) + (gone ? 0 : 4) : 0) + (gone ? head ? 0 : -strip.spacing : tb.p?.pinned ? 38 : strip.each); height: 28
+                    Behavior on width { enabled: !Theme.still; NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } }
+                    Hover {              // the name of the group; a click hides or shows its tabs
+                        id: hd
+                        visible: cell.head !== ""; y: 3; width: visible ? strip.chip(cell.head) : 0; height: 22; radius: 11
+                        color: Qt.alpha(Theme.accents[cell.head] ?? "gray", hovered ? 0.95 : 0.8)
+                        Txt { x: 10; width: parent.width - 18 - (nn.visible ? 18 : 0); height: 22; text: cell.head ? w.groupName(cell.head) : ""; font.pixelSize: 11; font.weight: Font.Bold; color: ["yellow", "orange", "green"].includes(cell.head) ? "#1d1d1f" : "white" }
+                        Txt { id: nn; visible: !!w.folded[cell.head]; anchors { right: parent.right; rightMargin: 9 } height: 22; font.pixelSize: 11; font.weight: Font.Bold; opacity: 0.75; color: ["yellow", "orange", "green"].includes(cell.head) ? "#1d1d1f" : "white"; text: { w.order; return cell.head ? w.all().filter(t => t?.group === cell.head).length : ""; } }
+                        onClicked: w.fold(cell.head, !w.folded[cell.head]); onRightClicked: w.groupMenu(cell.head, hd)
+                    }
+                Hover {
+                    id: tb
+                    readonly property int key: cell.key
+                    readonly property int index: cell.index
                     readonly property var p: w.pages[key]
-                    width: p?.pinned ? 38 : strip.each; height: 28; active: w.curKey === key
+                    anchors { right: parent.right; left: parent.left; leftMargin: hd.width ? hd.width + 4 : 0 } visible: !cell.gone && width > 20; clip: cell.width < strip.each
+                    height: 28; active: w.curKey === key
                     activeColor: Theme.dark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.92)
-                    Behavior on width { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } }
                     tip: p?.pinned ? p.title : ""
                     onClicked: w.show(key); onMiddleClicked: w.closeKey(key); onRightClicked: w.tabMenu(p)
                     mouse.drag.target: ghost; mouse.drag.axis: Drag.XAxis; mouse.drag.threshold: 8
-                    Item { id: ghost; property real x0; onXChanged: if (tb.mouse.drag.active) { const i = strip.indexAt(tb.x + tb.mouse.mouseX, 10); if (i >= 0 && i !== tb.index && w.pages[w.model.get(i).key].pinned === tb.p.pinned) w.model.move(tb.index, i, 1); } }
+                    Item { id: ghost; property real x0; onXChanged: if (tb.mouse.drag.active) { const i = strip.indexAt(cell.x + tb.x + tb.mouse.mouseX, 10); if (i >= 0 && i !== tb.index && w.pages[w.model.get(i).key].pinned === tb.p.pinned) w.model.move(tb.index, i, 1); } }
+                    Connections { target: tb.mouse.drag; function onActiveChanged() { if (!tb.mouse.drag.active) w.settle(tb.key); } }
                     Rectangle { visible: !!tb.p?.group; x: 8; width: parent.width - 16; height: 2; radius: 1; anchors.bottom: parent.bottom; color: Theme.accents[tb.p?.group] ?? "transparent" }
                     Favicon { id: fi; x: tb.p?.pinned ? 11 : 9; anchors.verticalCenter: parent.verticalCenter; visible: !(tb.p?.view.loading ?? false); icon: tb.p?.icon ?? ""; host: tb.p?.host ?? ""; opacity: tb.p?.pending ? 0.5 : 1 }
                     Sym { id: ld; x: fi.x; anchors.verticalCenter: parent.verticalCenter; visible: !fi.visible; text: "progress_activity"; size: 16; color: Theme.accent; RotationAnimator on rotation { running: ld.visible; from: 0; to: 360; duration: 800; loops: Animation.Infinite } }
                     Txt { visible: !tb.p?.pinned; x: 32; height: 28; width: parent.width - 32 - (cl.visible ? 24 : 8) - (snd.visible ? 20 : 0); text: tb.p?.title ?? ""; font.pixelSize: 12; color: tb.active ? Theme.text : Theme.text2 }
                     Sym { id: snd; visible: !tb.p?.pinned && ((tb.p?.view.recentlyAudible ?? false) || (tb.p?.view.audioMuted ?? false)); anchors { right: parent.right; rightMargin: cl.visible ? 26 : 8; verticalCenter: parent.verticalCenter } size: 14; text: tb.p?.view.audioMuted ? "volume_off" : "volume_up"; color: Theme.text2; MouseArea { anchors.fill: parent; onClicked: tb.p.view.audioMuted = !tb.p.view.audioMuted } }
                     IconBtn { id: cl; visible: !tb.p?.pinned && (tb.hovered || hovered || tb.active); anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter } width: 20; height: 20; radius: 6; size: 13; icon: "close"; onClicked: w.closeKey(tb.key) }
+                }
                 }
             }
         }
@@ -286,7 +365,7 @@ AppWindow {
                         MouseArea { id: gm; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.LeftButton | Qt.MiddleButton; onClicked: m => m.button === Qt.MiddleButton ? w.closeKey(g.key) : w.show(g.key) }
                         Rectangle { visible: gm.containsMouse || xm.containsMouse; anchors { right: parent.right; top: parent.top; margins: 7 } width: 22; height: 22; radius: 11; color: Qt.rgba(0, 0, 0, 0.6); Sym { anchors.centerIn: parent; text: "close"; size: 14; color: "white" } MouseArea { id: xm; anchors.fill: parent; hoverEnabled: true; onClicked: w.closeKey(g.key) } }
                     }
-                    Row { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 } spacing: 6; Favicon { size: 14; icon: g.p?.icon ?? ""; host: g.p?.host ?? "" } Txt { width: Math.min(implicitWidth, gv.cellWidth - 60); text: g.p?.title ?? ""; font.pixelSize: 12 } }
+                    Row { anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 6 } spacing: 6; Rectangle { visible: !!g.p?.group; y: 5; width: 8; height: 8; radius: 4; color: Theme.accents[g.p?.group] ?? "transparent" } Favicon { size: 14; icon: g.p?.icon ?? ""; host: g.p?.host ?? "" } Txt { width: Math.min(implicitWidth, gv.cellWidth - 60); text: g.p?.title ?? ""; font.pixelSize: 12 } }
                 }
             }
         }
@@ -294,6 +373,11 @@ AppWindow {
     Rectangle { id: note; property string text; property bool on: false; z: 1500; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - (on ? 62 : -10); Behavior on y { NumberAnimation { duration: Theme.slow; easing.type: Easing.OutBack } } width: Math.min(w.width - 60, nt.implicitWidth + 32); height: 36; radius: 18; color: Theme.dark ? "#f0343438" : "#f0ffffff"; border.width: 1; border.color: Theme.separator; Txt { id: nt; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; leftPadding: 16; rightPadding: 16; text: note.text } Timer { id: noteT; interval: 3200; onTriggered: note.on = false } }
     DropArea { anchors { fill: parent; bottomMargin: parent.height - 90 } onDropped: d => { if (d.hasUrls) for (const u of d.urls) w.add(u, {}); else if (d.hasText) w.add(Rip.resolve(d.text, w.cfg.engine), {}); } }
     // ── sheets ──
+    Sheet { id: gs; property string g; w: 340; title: "Name This Group"; onDismissed: w.cur.view.forceActiveFocus()
+        function show(c) { g = c; gn.text = w.groupNames[c] ?? ""; open = true; gn.input.forceActiveFocus(); gn.input.selectAll(); }
+        function ok() { w.nameGroup(g, gn.text.trim() || w.groupName(g)); close(); }
+        Field { id: gn; width: parent.width; placeholder: "Name"; onAccepted: gs.ok(); onEscaped: gs.close() }
+        Row { anchors.right: parent.right; spacing: 8; Btn { text: "Cancel"; onClicked: gs.close() } Btn { text: "Save"; primary: true; onClicked: gs.ok() } } }
     Sheet { id: ms; property string url; property string icon; property bool had; w: 380; title: had ? "Edit Bookmark" : "Add Bookmark"; onDismissed: w.cur.view.forceActiveFocus()
         function ok() { Rip.bookmark(url, mt.text.trim() || url, icon, mf.text.trim()); close(); }
         Field { id: mt; width: parent.width; placeholder: "Name"; onAccepted: ms.ok(); onEscaped: ms.close() }
