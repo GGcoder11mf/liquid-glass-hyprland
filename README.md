@@ -75,6 +75,7 @@ Every glass surface is refracted by the **compositor**, not painted on:
 - Appearance: one slider from clear to tinted glass, and app icons in four looks (default, dark, clear, tinted) for every app (`shell/shaders/appicon.frag`).
 - Menu Bar: twelve items to switch on and drag into order (`shell/services/BarItems.qml`); menus with or without icons.
 - Files: right-click a folder › Customize Folder for a colour and a symbol or emoji, kept in the folder itself (`user.rice.folder`).
+- Every app reopens at the size it was closed with, also after a restart (`plugins/liquidglass/sizes.hpp`, stored in `~/.local/state/macos/window-sizes`).
 - A window that overlaps no other gets the focus when the pointer rests on it (Desktop & Dock).
 - Tune everything in **System Settings › Appearance › Liquid Glass**.
 

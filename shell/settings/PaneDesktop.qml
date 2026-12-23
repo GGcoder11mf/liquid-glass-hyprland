@@ -40,6 +40,7 @@ Column {
         SSlider { label: "Inactive window opacity"; key: "inactiveOpacity"; from: 0.5; to: 1; step: 0.01; fmt: v => Math.round(v * 100) + "%" }
         SToggle { label: "Dim inactive windows"; key: "dimInactive" }
         SToggle { label: "Focus follows mouse"; sub: "Off: click a window to focus it, like macOS"; key: "focusFollowsMouse" }
+        SToggle { label: "Reopen windows at their last size"; sub: "Every app opens as wide and as high as you closed it, also after a restart"; key: "keepSizes" }
         SToggle { label: "Focus windows that stand alone"; sub: "When no windows overlap, resting the pointer on one is enough; no click needed"; enabled: !Prefs.focusFollowsMouse; key: "focusAlone" }
         SToggle { label: "Drag windows to screen edges to tile"; sub: "Sides, corners and the top: the glass shows where the window will go"; key: "edgeTiling"; enabled: !Prefs.tiling }
         SToggle { label: "Offer windows for the other half"; sub: "After a window takes one side, pick one for the other"; key: "snapAssist"; enabled: Prefs.edgeTiling && !Prefs.tiling }

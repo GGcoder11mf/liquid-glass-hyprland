@@ -196,6 +196,9 @@ hl.on("window.open", function(w)
         nx, ny = nx + 26, ny + 26
         if nx + sw > ax + aw or ny + sh > ay + ah then nx, ny = ax + 20 + step * 6, ay + 20 + step * 6 end
     end
+    -- a window as high as the screen (it opens at the size it was closed with): its title bar stays under the menu bar
+    local bar = MAC.titlebars and MAC.bar_of and MAC.bar_of(w) or 0
+    if ny - bar < ay then ny = ay + bar; step = math.max(step, 1) end
     if step > 0 then hl.dispatch(hl.dsp.window.move({ x = math.floor(nx), y = math.floor(ny), window = "address:" .. w.address })) end
 end)
 

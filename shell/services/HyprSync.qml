@@ -13,7 +13,7 @@ Singleton {
 
     readonly property var hyprKeys: ["glassStyle", "glassTint", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur",
         "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows", "inactiveOpacity", "dimInactive", "gapsIn",
-        "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "glassButtons", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
+        "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "keepSizes", "glassButtons", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
         "titlebarCenter", "nightShift", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
         "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "dark"]
     readonly property var idleKeys: ["lockAfter", "screenOffAfter", "sleepAfter", "lockOnSleep"]
@@ -65,6 +65,7 @@ hl.config({
 pcall(hl.config, { plugin = { liquidglass = {
   clear_clarity = ${n(solid ? 0 : P.glassClarity + (Math.min(P.glassClarity, 0.4) - P.glassClarity) * P.glassTint)},
   focus_alone = ${P.focusAlone},
+  keep_sizes = ${P.keepSizes},
   panel_clarity = ${n(solid ? 0 : P.glassPanelClarity * (1 - P.glassTint))},
 } } })
 MAC.set_anim_speed(${n(P.animSpeed)}, ${P.reduceMotion})

@@ -52,6 +52,7 @@ Singleton {
     property bool animations: true
     property real animSpeed: 1.0             // 0.5 slow … 2 fast
     property bool focusFollowsMouse: false
+    property bool keepSizes: true               // windows open at the size they were closed with (plugins/liquidglass/sizes.hpp)
     property bool focusAlone: true              // …but a window that overlaps no other gets the focus when the pointer rests on it
     property bool snap: true
     property bool snapAssist: true           // … then offers the other windows for the other half
@@ -198,7 +199,7 @@ Singleton {
 
     readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassTint", "iconStyle", "iconTint", "barOrder", "barFocus", "menuIcons", "barAwake", "barDark", "barNight", "barCapture", "barLoad", "glassClarity", "glassRefraction", "glassBulb",
         "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
-        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "glassButtons", "clockOnDesktop", "snap", "edgeTiling", "snapAssist", "shelf",
+        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "keepSizes", "glassButtons", "clockOnDesktop", "snap", "edgeTiling", "snapAssist", "shelf",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",
         "dockLiquid", "dockAutohide", "minimizeEffect", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
         "menuBarBackground", "clock24h", "clockSeconds", "clockDate", "clockWeekday", "barMedia", "barSound", "barBluetooth",

@@ -346,7 +346,7 @@ static void onDragEnd() {
 //   macos-carry,shake,<x>,<y>   the pointer is shaken with something in hand: open the shelf (shell/modules/Shelf.qml)
 //   macos-carry,top,<x>,<y>     … or rests at the middle of the top edge
 //   macos-carry,end,<x>,<y>     let go
-static CHyprSignalListener g_mouseMove, g_button;
+static CHyprSignalListener g_mouseMove, g_button, g_sizeOpen, g_sizeClose, g_sizeExit;
 static bool                g_carry = false, g_carryTold = false;
 static double              g_turnX = 0;
 static int                 g_dir = 0, g_turns = 0;
@@ -536,6 +536,7 @@ static int luaFly(lua_State* L) {
 #include "cursor.hpp"
 #include "edges.hpp"
 #include "alone.hpp"
+#include "sizes.hpp"
 
 static CFunctionHook *g_nameHook = nullptr, *g_surfHook = nullptr;
 typedef void (*origName)(void*, const std::string&);
@@ -593,6 +594,12 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addConfigValueV2(PHANDLE, g_panelClarity);
     Alone::g_on = makeShared<Config::Values::CBoolValue>("plugin:liquidglass:focus_alone", "Focus a window that overlaps no other when the pointer rests on it", false);
     HyprlandAPI::addConfigValueV2(PHANDLE, Alone::g_on);
+    Sizes::g_on = makeShared<Config::Values::CBoolValue>("plugin:liquidglass:keep_sizes", "Windows open at the size they were closed with", true);
+    HyprlandAPI::addConfigValueV2(PHANDLE, Sizes::g_on);
+    Sizes::load();
+    g_sizeOpen  = Event::bus()->m_events.window.openEarly.listen([](PHLWINDOW w) { Sizes::opening(w); });
+    g_sizeClose = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) { Sizes::closing(w); });
+    g_sizeExit  = Event::bus()->m_events.exit.listen([] { Sizes::leaving(); });
     Alone::g_timer = makeShared<CEventLoopTimer>(std::nullopt, [](SP<CEventLoopTimer>, void*) { Alone::tick(); }, nullptr);
     g_pEventLoopManager->addTimer(Alone::g_timer);
 
@@ -632,13 +639,14 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); Alone::moved(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.9"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.0"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_dragMotion.reset();
     g_dragEnd.reset();
     g_mouseMove.reset();
+    g_sizeOpen.reset(); g_sizeClose.reset(); g_sizeExit.reset();
     g_button.reset();
     if (Morph::running() && Morph::g_finish) Morph::g_finish();
     Morph::stop();
