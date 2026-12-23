@@ -47,7 +47,7 @@ Scope {
         { key: "dm", text: "Toggle Dark Mode", icon: "contrast", run: () => Prefs.dark = !Prefs.dark },
         { key: "ns", text: "Toggle Night Shift", icon: "wb_twilight", run: () => Shell.setNightShift(!Prefs.nightShift) },
         { key: "tm", text: "Toggle Tiling Mode", icon: "grid_view", run: () => Shell.setTiling(!Prefs.tiling) },
-        { key: "dnd", text: "Toggle Do Not Disturb", icon: "dark_mode", run: () => Prefs.dnd = !Prefs.dnd },
+        { key: "dnd", text: "Toggle Do Not Disturb", icon: "dark_mode", run: () => Focus.set(Prefs.focus === "dnd" ? "" : "dnd", 0, "me") },
         { key: "mc", text: "Mission Control", icon: "view_quilt", run: () => Shell.toggleOverlay("mission") },
         { key: "lp", text: "Launchpad", icon: "apps", run: () => Shell.toggleOverlay("launchpad") },
         { key: "et", text: "Empty Trash…", icon: "delete", run: () => Shell.confirm("trash") },
@@ -63,7 +63,7 @@ Scope {
         { key: "cg", text: "Switch Clear and Tinted Glass", icon: "blur_on", run: () => Prefs.glassStyle = Prefs.glassStyle === "clear" ? "tinted" : "clear" },
         { key: "mu", text: "Mute or Unmute Sound", icon: "volume_off", run: () => Audio.toggleMute() },
         { key: "pp", text: "Play or Pause", icon: "play_pause", run: () => Media.toggle() }
-    ].concat(!Prefs.spotClip ? [] : [{ key: "cc", text: "Clear Clipboard History", icon: "delete_sweep", run: () => { clips = []; Quickshell.execDetached(["sh", "-c", 'cliphist wipe; [ -d "$1" ] && find "$1" -maxdepth 1 -type f -delete', "wipe", clipDir]); } }])
+    ].concat(Focus.modes.filter(m => m.id !== "dnd").map(m => ({ key: "", text: (Prefs.focus === m.id ? "Turn Off " : "Turn On ") + m.name + " Focus", icon: m.icon, run: () => Focus.set(Prefs.focus === m.id ? "" : m.id, 0, "me") }))).concat(!Prefs.spotClip ? [] : [{ key: "cc", text: "Clear Clipboard History", icon: "delete_sweep", run: () => { clips = []; Quickshell.execDetached(["sh", "-c", 'cliphist wipe; [ -d "$1" ] && find "$1" -maxdepth 1 -type f -delete', "wipe", clipDir]); } }])
 
     // every command in the menus of the app in front
     readonly property var commands: {

@@ -11,13 +11,14 @@ Item {
     property string icon: ""
     property color iconColor: Theme.accent
     property string image: ""
+    property bool line: y > 0                // the separator above
     default property alias trailing: tr.data
     width: parent ? parent.width : 0
     implicitHeight: Math.max(sub !== "" ? 50 : 38, tr.childrenRect.height + 14)
     opacity: enabled ? 1 : 0.45
 
     Rectangle {
-        visible: r.y > 0
+        visible: r.line
         x: 10; width: parent.width - 20; height: 1
         color: Theme.separator
     }

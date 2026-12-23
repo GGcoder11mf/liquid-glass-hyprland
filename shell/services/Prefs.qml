@@ -101,7 +101,19 @@ Singleton {
     property bool barWeather: false
 
     // ── Notifications ──
-    property bool dnd: false
+    property bool dnd: false                 // before services/Focus.qml
+    property string focus: ""                // the Focus that is on
+    property real focusUntil: 0
+    property string focusBy: "me"            // me | time | full
+    property string focusLast: "dnd"
+    property string focusSkip: ""
+    property var focusBack: []               // what to switch back afterwards
+    property var notifApps: []               // who has sent notifications
+    property var focusModes: [{"id": "dnd", "name": "Do Not Disturb", "icon": "dark_mode", "color": "#5e5ce6", "allow": [], "on": false, "days": [1, 2, 3, 4, 5], "full": false, "dark": false, "warm": false, "from": 540, "to": 1020},
+        {"id": "personal", "name": "Personal", "icon": "person", "color": "#bf5af2", "allow": [], "on": false, "days": [1, 2, 3, 4, 5], "full": false, "dark": false, "warm": false, "from": 1080, "to": 1320},
+        {"id": "work", "name": "Work", "icon": "work", "color": "#0a84ff", "allow": [], "on": false, "days": [1, 2, 3, 4, 5], "full": false, "dark": false, "warm": false, "from": 540, "to": 1020},
+        {"id": "sleep", "name": "Sleep", "icon": "bed", "color": "#30b0c7", "allow": [], "on": false, "days": [1, 2, 3, 4, 5, 6, 7], "full": false, "dark": false, "warm": true, "from": 1380, "to": 420},
+        {"id": "play", "name": "Gaming", "icon": "sports_esports", "color": "#30d158", "allow": [], "on": false, "days": [1, 2, 3, 4, 5], "full": false, "dark": false, "warm": false, "from": 540, "to": 1020}]
     property int bannerSeconds: 5
     property bool notifPreviews: true
 
@@ -242,7 +254,8 @@ Singleton {
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
         "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements",
         "contrast", "pointerSize", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys", "voiceRate",
-        "ambience", "ambienceSound", "ambienceVolume", "ambiencePause", "loginItems", "weekStart", "fahrenheit", "saver", "saverAfter", "saverClock"]
+        "ambience", "ambienceSound", "ambienceVolume", "ambiencePause", "loginItems", "weekStart", "fahrenheit", "saver", "saverAfter", "saverClock",
+        "focus", "focusUntil", "focusBy", "focusLast", "focusSkip", "focusBack", "notifApps", "focusModes"]
     property bool loaded: false
     readonly property var defaults: ({})
 

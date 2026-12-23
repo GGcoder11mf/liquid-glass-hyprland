@@ -108,7 +108,7 @@ Singleton {
         case "dark": return Prefs.dark;
         case "night": return Prefs.nightShift;
         case "glass": return Prefs.glassTint >= 0.5;
-        case "focus": return Prefs.dnd;
+        case "focus": return Focus.on;
         case "awake": return Prefs.caffeine;
         case "stage": return Prefs.stageManager;
         case "tiling": return Prefs.tiling;
@@ -126,7 +126,7 @@ Singleton {
         case "bluetooth": return !Bt.on ? "Off" : Bt.connected.length ? Bt.connected[0].name : "On";
         case "mic": return Audio.micMuted ? "Off" : "On";
         case "ambience": return Ambience.label(Prefs.ambienceSound);
-        case "focus": return Prefs.dnd ? "On" : "";
+        case "focus": return Focus.on ? Focus.mode.name : "";
         case "mute": case "dark": case "night": case "glass": case "awake": case "stage": case "tiling": return lit(id) ? "On" : "Off";
         case "capture": case "record": return Cap.recording ? "Stop" : "";
         case "timer": return lit(id) ? "Stop" : "5 minutes";
@@ -150,7 +150,7 @@ Singleton {
         case "night": Shell.setNightShift(!Prefs.nightShift); break;
         case "glass": Prefs.glassTint = Prefs.glassTint >= 0.5 ? 0 : 1; break;
         case "wallpaper": Wall.next(); break;
-        case "focus": Prefs.dnd = !Prefs.dnd; break;
+        case "focus": Focus.toggle(); break;
         case "awake": Prefs.caffeine = !Prefs.caffeine; break;
         case "lock": Shell.closeAll(); Shell.lock(); break;
         case "sleep": Shell.closeAll(); Shell.run("systemctl suspend"); break;
@@ -175,13 +175,13 @@ Singleton {
     }
     // the words of a wide one, or a right click
     function details(id: string): void {
-        const panel = { network: "network", wifi: "network", bluetooth: "bluetooth", mute: "sound", mic: "sound" }[id];
+        const panel = { network: "network", wifi: "network", bluetooth: "bluetooth", mute: "sound", mic: "sound", focus: "focus" }[id];
         if (panel) Shell.togglePopup(panel, -1);
         else if (id === "ambience") { Shell.closePopup(); Shell.openSettings("accessibility"); }
         else if (id === "timer") app("clock");
         else if (["dark", "glass"].includes(id)) { Shell.closePopup(); Shell.openSettings("appearance"); }
         else if (id === "wallpaper") { Shell.closePopup(); Shell.openSettings("wallpaper"); }
-        else if (["focus", "night", "awake", "tiling"].includes(id)) act(id);
+        else if (["night", "awake", "tiling"].includes(id)) act(id);
         else act(id);
     }
 }

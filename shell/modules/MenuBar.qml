@@ -28,7 +28,7 @@ Variants {
         readonly property bool menuFromBar: Shell.popup === "menu" && Shell.menuOwner.startsWith("bar:")
         // something of the menu bar is open: the pointer only has to pass over another item to open that one
         property real lastX: -1
-        readonly property bool sliding: menuFromBar || ["control", "notifs", "network", "bluetooth", "sound", "media"].includes(Shell.popup)
+        readonly property bool sliding: menuFromBar || ["control", "notifs", "network", "bluetooth", "sound", "media", "focus"].includes(Shell.popup)
         readonly property color ink: Theme.barText
         readonly property color pillActive: Theme.barDarkText ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.22)
 
@@ -199,14 +199,14 @@ Variants {
                         id: it
                         required property string modelData
                         readonly property string k: modelData
-                        readonly property bool lit: k === "focus" ? Prefs.dnd : k === "awake" ? Prefs.caffeine : k === "night" ? Prefs.nightShift : true
+                        readonly property bool lit: k === "focus" ? Focus.on : k === "awake" ? Prefs.caffeine : k === "night" ? Prefs.nightShift : true
                         ident: k
                         pad: 8
                         opacity: lit ? 1 : 0.45
                         Behavior on opacity { NumberAnimation { duration: 180 } }
                         visible: Prefs[BarItems.defs[k].key] && (k === "media" ? Media.player !== null && Media.playing && !(Prefs.island && Prefs.islandMedia)
                                : k === "weather" ? Weather.temp !== "--" : k === "bluetooth" ? Bt.available : true)
-                        symbol: k === "weather" ? Weather.currentIcon : k === "sound" ? Audio.icon : k === "network" ? Net.icon
+                        symbol: k === "weather" ? Weather.currentIcon : k === "sound" ? Audio.icon : k === "network" ? Net.icon : k === "focus" ? Focus.icon
                               : k === "bluetooth" ? (Bt.on ? (Bt.connected.length ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled") : BarItems.defs[k].icon
                         label: k === "weather" ? Weather.temp + "°" : k === "load" ? Math.round(Stats.cpu * 100) + "%" : ""
                         mark: k === "sound" && Shell.hudOn
@@ -214,12 +214,11 @@ Variants {
                             target: it.k === "sound" ? Shell : null
                             function onHud(kind: string): void { Shell.hudX = it.visible ? it.mapToItem(null, it.width / 2, 0).x : -1; }
                         }
-                        readonly property bool panel: ["media", "sound", "bluetooth", "network"].includes(k)
+                        readonly property bool panel: ["media", "sound", "bluetooth", "network", "focus"].includes(k)
                         onPressed: {
                             if (panel) Shell.togglePopup(k, mapToItem(null, width / 2, 0).x + bar.modelData.x);
                             else if (k === "weather") Shell.togglePopup("notifs", -1);
                             else if (k === "spotlight") Shell.toggleOverlay("spotlight");
-                            else if (k === "focus") Prefs.dnd = !Prefs.dnd;
                             else if (k === "awake") Prefs.caffeine = !Prefs.caffeine;
                             else if (k === "night") Shell.setNightShift(!Prefs.nightShift);
                             else if (k === "dark") Prefs.dark = !Prefs.dark;

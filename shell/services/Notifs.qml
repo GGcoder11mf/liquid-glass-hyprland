@@ -90,7 +90,10 @@ Singleton {
         onNotification: n => {
             n.tracked = true;
             const e = entryComp.createObject(root, { notification: n });
-            e.banner = !Prefs.dnd || e.critical;
+            const who = n.appName || n.desktopEntry || "";
+            if (who && !Prefs.notifApps.includes(who)) Prefs.notifApps = [who, ...Prefs.notifApps].slice(0, 60);
+            e.banner = e.critical || Focus.lets(n.appName ?? "", n.desktopEntry ?? "");
+            if (!e.banner) Focus.missed++;
             root.all = [e, ...root.all].slice(0, 100);
         }
     }

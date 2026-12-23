@@ -53,6 +53,45 @@ Scope {
         }
     }
 
+    // ── Focus ──
+    Popover {
+        id: fo
+        name: "focus"
+        anchorX: Shell.popupX
+        implicitWidth: 280
+        radius: Theme.radiusMenu + 2
+        property string more: ""
+        onShownChanged: if (shown) more = Prefs.focus
+        Column {
+            x: Theme.menuPad; y: Theme.menuPad
+            width: parent.width - 2 * Theme.menuPad
+            bottomPadding: Theme.menuPad
+            Header { title: "Focus" }
+            Repeater {
+                model: Focus.modes
+                Column {
+                    id: fr
+                    required property var modelData
+                    readonly property bool on: Prefs.focus === modelData.id
+                    width: parent.width
+                    Row2 {
+                        icon: fr.modelData.icon; active: fr.on; title: fr.modelData.name; subtitle: fr.on ? Focus.sub : Focus.plan(fr.modelData)
+                        onClicked: { if (fr.on) { Focus.set("", 0, "me"); fo.more = ""; } else { Focus.set(fr.modelData.id, 0, "me"); fo.more = fr.modelData.id; } }
+                    }
+                    Column {
+                        width: parent.width; visible: fr.on && fo.more === fr.modelData.id && Prefs.focusBy !== "time"
+                        Repeater {
+                            model: [{ t: "For 1 hour", w: "hour" }].concat(Focus.now.getHours() < 18 ? [{ t: "Until this evening", w: "evening" }] : []).concat([{ t: "Until tomorrow morning", w: "morning" }])
+                            Hover { required property var modelData; width: parent.width; height: 26; radius: 8; Txt { x: 42; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.t } onClicked: Focus.set(fr.modelData.id, Focus.later(modelData.w), "me") }
+                        }
+                    }
+                }
+            }
+            Sep {}
+            LinkRow { text: "Focus Settings…"; onClicked: Shell.openSettings("focus") }
+        }
+    }
+
     // ── Bluetooth ──
     Popover {
         name: "bluetooth"

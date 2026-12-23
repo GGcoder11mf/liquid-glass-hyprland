@@ -12,6 +12,7 @@ ShellRoot {
     settings.watchFiles: false
     readonly property string _sync: HyprSync.rice     // instantiate the Hyprland sync singleton
     readonly property bool _reminders: Reminders.loaded
+    readonly property bool _focus: Focus.on
     readonly property bool _login: LoginItems.ready
     readonly property bool _ambience: Ambience.wanted
     Shortcuts {}

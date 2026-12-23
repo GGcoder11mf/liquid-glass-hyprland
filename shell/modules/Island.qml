@@ -58,7 +58,7 @@ PanelWindow {
             if (kind === "mic") win.show({ icon: Audio.micMuted ? "mic_off" : "mic", title: "Microphone", sub: Audio.micMuted ? "Muted" : "On", tint: Audio.micMuted ? Theme.red : "white" }, 1600);
         }
     }
-    Connections { target: Prefs; enabled: Prefs.loaded; function onDndChanged(): void { win.show({ icon: "do_not_disturb_on", title: "Focus", sub: Prefs.dnd ? "On" : "Off", tint: "#a78bfa" }, 1800); } }
+    Connections { target: Focus; function onChanged(m: var, missed: int): void { win.show({ icon: m ? m.icon : "notifications_active", title: m ? m.name : "Focus Off", sub: m ? Focus.sub : missed > 0 ? missed + (missed === 1 ? " notification is waiting" : " notifications are waiting") : "", tint: m ? m.color : "#a78bfa" }, 2200); } }
     Connections {
         target: Media
         function onPlayingChanged(): void { win.lingering = !Media.playing; if (win.lingering) linger.restart(); }

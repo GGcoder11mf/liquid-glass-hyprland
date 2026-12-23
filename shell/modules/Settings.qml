@@ -14,7 +14,8 @@ Scope {
         { id: "network", title: "Network", sym: "lan", color: "#0a84ff", keys: "wifi ethernet internet vpn firewall ports security" },
         { id: "bluetooth", title: "Bluetooth", sym: "bluetooth", color: "#0a84ff", keys: "devices headphones pair" },
         { sep: true },
-        { id: "notifications", title: "Notifications", sym: "notifications", color: "#ff3b30", keys: "banners focus do not disturb dnd" },
+        { id: "notifications", title: "Notifications", sym: "notifications", color: "#ff3b30", keys: "banners previews" },
+        { id: "focus", title: "Focus", sym: "dark_mode", color: "#5e5ce6", keys: "do not disturb dnd work sleep gaming schedule silence" },
         { id: "sound", title: "Sound", sym: "volume_up", color: "#ff2d55", keys: "volume output input microphone speakers" },
         { sep: true },
         { id: "accessibility", title: "Accessibility", sym: "accessibility_new", color: "#0a84ff", keys: "background sounds rain ocean noise zoom magnify pointer cursor size contrast colour color filter blind invert grayscale sticky keys speak voice read aloud motion transparency" },
@@ -40,7 +41,7 @@ Scope {
     ]
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
-        desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, saver: paneSaver, clock: paneClock, spotlight: paneSpotlight,
+        desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, saver: paneSaver, focus: paneFocus, clock: paneClock, spotlight: paneSpotlight,
         lock: paneLock, defaults: paneDefaults, region: paneRegion, users: paneUsers, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
@@ -53,6 +54,7 @@ Scope {
     Component { id: paneWidgets; PaneWidgets {} }
     Component { id: paneApps; PaneApps {} }
     Component { id: paneDisplays; PaneDisplays {} }
+    Component { id: paneFocus; PaneFocus {} }
     Component { id: paneSaver; PaneSaver {} }
     Component { id: paneWallpaper; PaneWallpaper {} }
     Component { id: paneClock; PaneClock {} }
