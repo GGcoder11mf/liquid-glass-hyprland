@@ -50,7 +50,7 @@ rule({ fullscreen = true }, { idle_inhibit = "fullscreen" })
 -- Motion: glass panels (Control Center, popovers, Spotlight, ⌘Tab, alerts, HUD) grow in from 95 % while
 -- fading, like Tahoe's glass; menus flow out of their title; banners slide in from the right.
 hl.layer_rule({ match = { namespace = "^macos-glass.*$" }, blur = true, ignore_alpha = 0.02, animation = "popin 95%" })
-hl.layer_rule({ match = { namespace = "^macos-glass-(menu|submenu|control|notifs|network|bluetooth|sound|media|spotres|snap|snapassist|shelf|alert|capture|controls|hud|stack)(:.*)?$" }, no_anim = true })       -- they move by themselves (widgets/GlassHost.qml)
+hl.layer_rule({ match = { namespace = "^macos-glass-(menu|submenu|control|notifs|network|bluetooth|sound|media|spotres|snap|snapassist|shelf|alert|capture|controls|hud|stack|emoji|lookup)(:.*)?$" }, no_anim = true })       -- they move by themselves (widgets/GlassHost.qml)
 hl.layer_rule({ match = { namespace = "^macos-glass-banner(:.*)?$" }, animation = "slide right" })
 hl.layer_rule({ match = { namespace = "^macos-glass-(switcher|spotlight|spotmode).*$" }, animation = "popin 86%" })
 hl.layer_rule({ match = { namespace = "^macos-glass-(bar|dock|widget|widgetdrag)(:.*)?$" }, no_anim = true })

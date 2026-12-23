@@ -42,21 +42,24 @@ Column {
         SText { label: "Variant"; sub: "Optional XKB variant (e.g. dvorak, colemak)"; key: "kbVariant"; placeholder: "default" }
         SToggle { label: "Num Lock on at login"; key: "numlock" }
     }
+    Replacements {}
     Repeater {
         model: pane.groups
         Group {
+            id: sg
             required property var modelData
             title: "Shortcuts · " + modelData.title
             Repeater {
-                model: parent.modelData.items
+                model: sg.modelData.items
                 SRow {
+                    id: sr
                     required property var modelData
                     label: modelData.desc
                     Rectangle {
                         width: kl.implicitWidth + 14; height: 22; radius: 5
                         color: Theme.fill
                         border.width: 1; border.color: Theme.separator
-                        Txt { id: kl; anchors.centerIn: parent; text: parent.parent.modelData.keys; font.family: Theme.font; font.weight: Font.Medium; color: Theme.text }
+                        Txt { id: kl; anchors.centerIn: parent; text: sr.modelData.keys; font.family: Theme.font; font.weight: Font.Medium; color: Theme.text }
                     }
                 }
             }

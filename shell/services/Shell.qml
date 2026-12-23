@@ -153,7 +153,7 @@ Singleton {
     IpcHandler {
         target: "shell"
         function toggle(name: string): void {
-            if (["spotlight", "launchpad", "mission", "power", "switcher"].includes(name)) root.toggleOverlay(name);
+            if (["spotlight", "launchpad", "mission", "power", "switcher", "emoji", "lookup"].includes(name)) root.toggleOverlay(name);
             else root.togglePopup(name, -1);
         }
         function close(): void { root.closeAll(); }

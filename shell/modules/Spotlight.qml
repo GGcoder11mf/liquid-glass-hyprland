@@ -143,6 +143,8 @@ Scope {
         Apps.search(q, 6).forEach((e, i) => out.push(appRow(e, first(i, "Applications"))));
         if (Prefs.spotSystem) hits(actions, low).filter(a => a !== quick).slice(0, 4).forEach((a, i) => out.push(row(a, first(i, "Actions"))));
         if (low.length >= 2) hits(commands, low).slice(0, 3).forEach((a, i) => out.push(row(a, first(i, Menus.appName))));
+        const em = q.match(/^(?:emoji|:)\s*(.+?):?$/i), ems = em ? Emoji.search(em[1], 12) : low.length >= 3 ? Emoji.search(q, 40).filter(e => e[1].toLowerCase().split(/[\s:,-]+/).includes(low)).slice(0, 3) : [];
+        (em ? out.unshift.bind(out) : out.push.bind(out))(...ems.map((e, i) => { const s = Emoji.toned(e, Prefs.emojiTone); return { section: first(i, "Emoji & Symbols"), title: e[1][0].toUpperCase() + e[1].slice(1), sub: "", sym: "mood", glyph: s, run: () => { Emoji.use(s); Typer.insert(s); } }; }));
         if (Prefs.spotFiles) files.slice(0, 5).forEach((f, i) => out.push(fileRow(f, first(i, "Files"))));
         const engines = { duckduckgo: "https://duckduckgo.com/?q=", google: "https://www.google.com/search?q=", bing: "https://www.bing.com/search?q=",
             brave: "https://search.brave.com/search?q=", startpage: "https://www.startpage.com/do/search?q=" };
@@ -321,7 +323,8 @@ Scope {
                             Image { anchors.fill: parent; source: res.modelData.pic ?? ""; sourceSize: Qt.size(168, 104); fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
                         }
                         Rectangle { anchors.centerIn: parent; visible: !!res.modelData.tint; width: 22; height: 22; radius: 11; color: res.modelData.tint || "transparent"; border.width: 1; border.color: Qt.alpha(row.ink, 0.3) }
-                        Sym { anchors.centerIn: parent; visible: !res.modelData.icon && !res.modelData.pic && !res.modelData.tint; text: res.modelData.sym ?? ""; size: 22; color: row.ink }
+                        Text { anchors.centerIn: parent; visible: !!res.modelData.glyph; text: res.modelData.glyph ?? ""; font.pixelSize: 22; font.family: "Noto Color Emoji"; color: row.ink }
+                        Sym { anchors.centerIn: parent; visible: !res.modelData.glyph && !res.modelData.icon && !res.modelData.pic && !res.modelData.tint; text: res.modelData.sym ?? ""; size: 22; color: row.ink }
                     }
                     Txt {
                         id: t

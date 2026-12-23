@@ -1,7 +1,7 @@
 -- Real liquid glass for the shell's own surfaces: plugins/liquidglass.so gives every "macos-glass-*:rNN"
 -- layer a rounded lens (Hyprland only rounds windows), so the acrylic blur refracts along the exact
 -- capsule/continuous corner the shell draws. Rebuild with `make -C plugins/liquidglass` after a Hyprland update.
-local so = MAC.dir .. "/plugins/liquidglass.so"
+local so = os.getenv("MACOS_LIQUIDGLASS") or MAC.dir .. "/plugins/liquidglass.so"      -- (another path: only for tests)
 for _, p in ipairs(hl.get_loaded_plugins() or {}) do
     if p.name == "liquidglass" then MAC.liquidglass = true; return end
 end

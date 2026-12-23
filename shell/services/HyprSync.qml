@@ -81,6 +81,7 @@ if hl.plugin.hyprbars then
   pcall(hl.config, { plugin = { hyprbars = { glass_buttons = ${P.glassButtons} } } })
 end`;
         Quickshell.execDetached(["hyprctl", "eval", lua]);
+        Typer.sync();
     }
 
     function writeIdle(): void {

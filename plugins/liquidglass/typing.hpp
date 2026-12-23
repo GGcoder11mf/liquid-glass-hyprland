@@ -5,6 +5,8 @@
 #pragma once
 #include <hyprland/src/managers/input/InputManager.hpp>
 #include <hyprland/src/managers/input/TextInput.hpp>
+#include <hyprland/src/managers/input/InputMethodRelay.hpp>
+#include <hyprland/src/protocols/core/Compositor.hpp>
 #include <hyprland/src/protocols/TextInputV3.hpp>
 #include <hyprland/src/devices/IKeyboard.hpp>
 #include <hyprland/src/managers/SeatManager.hpp>
@@ -21,6 +23,27 @@ namespace Typing {
     struct SOpen { friend typename Tag::type reach(Tag) { return M; } };
     struct SV3 { using type = WP<CTextInputV3> CTextInput::*; friend type reach(SV3); };
     template struct SOpen<SV3, &CTextInput::m_v3Input>;
+
+    struct SAll { using type = std::vector<UP<CTextInput>> CInputMethodRelay::*; friend type reach(SAll); };
+    template struct SOpen<SAll, &CInputMethodRelay::m_textInputs>;
+
+    // Hyprland tells apps "your text field has the keyboard" only while an input method runs. Without one, this does it.
+    static WP<CWLSurfaceResource> g_focus;
+    static void focus(SP<CWLSurfaceResource> s) {
+        auto& relay = g_pInputManager->m_relay;
+        if (!relay.m_inputMethod.expired()) return;
+        g_focus = s;
+        for (const auto& t : relay.*reach(SAll{})) {
+            if (!t->isV3()) continue;
+            if (t->focusedSurface() && t->focusedSurface() != s) t->leave();
+            if (s && t->client() == s->client()) t->enter(s);
+        }
+    }
+    static void bye() {
+        auto& relay = g_pInputManager->m_relay;
+        if (!relay.m_inputMethod.expired()) return;
+        for (const auto& t : relay.*reach(SAll{})) if (t->isV3() && t->focusedSurface()) t->leave();
+    }
 
     static std::unordered_map<std::string, std::string> g_words;
     static std::string                                  g_before;     // the field's text at the last key: unchanged means the app is still behind
@@ -55,12 +78,14 @@ namespace Typing {
         if (g_words.empty() || e.state != WL_KEYBOARD_KEY_STATE_PRESSED) return;
         const auto k = g_pSeatManager->m_keyboard.lock();
         const auto f = field();
-        if (!k || !k->m_xkbSymState || !f || secret(f)) { g_before.clear(); return; }
+        if (!k || !k->m_xkbState || !f || secret(f)) { g_before.clear(); return; }
+        const auto sym = xkb_state_key_get_one_sym(k->m_xkbState, e.keycode + 8);
+        if (sym >= XKB_KEY_Shift_L && sym <= XKB_KEY_Hyper_R) return;
         const auto& s = f->m_current.surrounding;
         g_behind      = !s.text.empty() && s.text == g_before;
         g_before      = s.text;
         if (g_behind || s.cursor != s.anchor || s.cursor > s.text.size() || (k->getModifiers() & ~(Input::HL_MODIFIER_SHIFT | Input::HL_MODIFIER_CAPS | Input::HL_MODIFIER_MOD2))) return;
-        if (!ends(xkb_state_key_get_one_sym(k->m_xkbSymState, e.keycode + 8))) return;
+        if (!ends(sym)) return;
         size_t from = s.cursor;
         while (from > 0 && !std::isspace(static_cast<unsigned char>(s.text[from - 1])) && s.cursor - from < 64) from--;
         std::string word = s.text.substr(from, s.cursor - from);
@@ -69,8 +94,8 @@ namespace Typing {
         if (it == g_words.end() || word.empty()) return;
         f->deleteSurroundingText(word.size(), 0);
         f->commitString(it->second);
-        f->sendDone();                                                              // the key itself follows and lands behind it
-        g_before.clear();
+        f->sendDone();                                                              // the key itself follows and lands behind it. (g_before stays: until the app
+        // reports its new text, the old one must not be expanded a second time)
     }
     // "short\tlong\n…", with \\n and \\t inside
     static void set(const std::string& all) {

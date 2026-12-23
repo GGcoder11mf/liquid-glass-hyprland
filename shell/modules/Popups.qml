@@ -11,7 +11,7 @@ Scope {
     // ── catcher: everything below the menu bar; a click closes the popup ──
     PanelWindow {
         screen: Shell.screen
-        visible: Shell.popup !== "" || Shell.overlay === "spotlight"
+        visible: Shell.popup !== "" || ["spotlight", "emoji", "lookup"].includes(Shell.overlay)
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "macos-catcher"
         exclusionMode: ExclusionMode.Ignore

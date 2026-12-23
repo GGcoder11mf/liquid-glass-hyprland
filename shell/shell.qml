@@ -27,6 +27,7 @@ ShellRoot {
     Banners {}
     Hud {}
     Spotlight {}
+    EmojiPicker {}
     Launchpad {}
     MissionControl {}
     Switcher {}

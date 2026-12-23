@@ -199,6 +199,10 @@ Singleton {
     property bool islandEvents: true         // Bluetooth, volume, screenshots, Focus …
 
     // ── Misc ──
+    property var emojiRecent: ["😀", "❤️", "👍", "🎉", "🔥", "😂", "✨", "🙏", "👀"]
+    property string emojiTone: ""
+    property bool replaceText: true
+    property var replacements: [{ from: "omw", to: "On my way!" }]      // Typer.qml
     property bool spotClip: true             // Spotlight: clipboard history
     property bool spotMenus: true            // … and the commands in the menus of the app in front
     property bool caffeine: false
@@ -217,7 +221,7 @@ Singleton {
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
         "desktopClock", "deskIcons", "deskStacks", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
-        "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps"]
+        "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements"]
     property bool loaded: false
     readonly property var defaults: ({})
 

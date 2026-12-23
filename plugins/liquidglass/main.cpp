@@ -347,7 +347,7 @@ static void onDragEnd() {
 //   macos-carry,top,<x>,<y>     … or rests at the middle of the top edge
 //   macos-carry,end,<x>,<y>     let go
 static CHyprSignalListener g_mouseMove, g_button, g_sizeOpen, g_sizeClose, g_sizeExit;
-static CHyprSignalListener g_keys, g_opened;
+static CHyprSignalListener g_keys, g_opened, g_kbFocus, g_newField;
 static bool                g_carry = false, g_carryTold = false;
 static double              g_turnX = 0;
 static int                 g_dir = 0, g_turns = 0;
@@ -607,6 +607,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (std::string{__hyprland_api_get_hash()} != std::string{__hyprland_api_get_client_hash()})
         throw std::runtime_error("[liquidglass] version mismatch");
 
+    // first: when this fails (another copy is loaded) nothing else may stay behind, or the compositor would call code that is gone
+    g_pCtorHook = hookByName("CSurfacePassElement", "CSurfacePassElement::CSurfacePassElement(CSurfacePassElement::SRenderData const&)", (void*)&hkCtor);
+    if (!g_pCtorHook)
+        throw std::runtime_error("[liquidglass] could not hook CSurfacePassElement");
+
     g_clearClarity = makeShared<Config::Values::CFloatValue>("plugin:liquidglass:clear_clarity", "Lens clarity of ':clear' layers (bar, dock…)", 1.F,
                                                              Config::Values::SFloatValueOptions{.min = 0.F, .max = 1.F});
     g_panelClarity = makeShared<Config::Values::CFloatValue>("plugin:liquidglass:panel_clarity", "Lens clarity of ':panel' layers (menus, popovers…)", 0.F,
@@ -626,9 +631,6 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     Alone::g_timer = makeShared<CEventLoopTimer>(std::nullopt, [](SP<CEventLoopTimer>, void*) { Alone::tick(); }, nullptr);
     g_pEventLoopManager->addTimer(Alone::g_timer);
 
-    g_pCtorHook = hookByName("CSurfacePassElement", "CSurfacePassElement::CSurfacePassElement(CSurfacePassElement::SRenderData const&)", (void*)&hkCtor);
-    if (!g_pCtorHook)
-        throw std::runtime_error("[liquidglass] could not hook CSurfacePassElement");
     // optional: without it every surface simply uses the global clarity
     g_pFinishHook = hookByName("bindFinish", "CAcrylicBlurMaterial::bindFinish", (void*)&hkFinish);
 
@@ -655,6 +657,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "replacements", ::luaReplacements);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "insert", ::luaInsert);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "caret", ::luaCaret);
+    g_kbFocus = Event::bus()->m_events.input.keyboard.focus.listen([](SP<CWLSurfaceResource> s) { Typing::focus(s); });
+    Typing::focus(Desktop::focusState()->surface());
+    // Firefox makes its text field object only once it already has the keyboard
+    if (PROTO::textInputV3) g_newField = PROTO::textInputV3->m_events.newTextInput.listen([](WP<CTextInputV3>) { if (Typing::g_focus) Typing::focus(Typing::g_focus.lock()); });
     g_keys = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) { if (!info.cancelled) Typing::key(e); });
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "icons", ::luaIcons);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "from", ::luaFrom);
@@ -666,7 +672,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); Alone::moved(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.1"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.2"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -674,7 +680,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_dragEnd.reset();
     g_mouseMove.reset();
     g_sizeOpen.reset(); g_sizeClose.reset(); g_sizeExit.reset();
-    g_button.reset(); g_keys.reset(); g_opened.reset(); Requests::g_all.clear();
+    g_button.reset(); g_keys.reset(); g_opened.reset(); g_kbFocus.reset(); g_newField.reset(); Typing::bye(); Requests::g_all.clear();
     if (Morph::running() && Morph::g_finish) Morph::g_finish();
     Morph::stop();
     if (Morph::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Morph::g_timer);

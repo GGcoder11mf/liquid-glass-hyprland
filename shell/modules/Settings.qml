@@ -28,7 +28,7 @@ Scope {
         { id: "spotlight", title: "Spotlight", sym: "search", color: "#8e8e93", keys: "search engine calculator files" },
         { sep: true },
         { id: "lock", title: "Lock Screen", sym: "lock", color: "#1c1c1e", keys: "idle sleep screen saver display off" },
-        { id: "keyboard", title: "Keyboard", sym: "keyboard", color: "#8e8e93", keys: "shortcuts layout repeat" },
+        { id: "keyboard", title: "Keyboard", sym: "keyboard", color: "#8e8e93", keys: "text replacement shortcuts layout repeat" },
         { id: "mouse", title: "Mouse & Trackpad", sym: "mouse", color: "#8e8e93", keys: "pointer scrolling tap gestures" },
         { sep: true },
         { id: "general", title: "About", sym: "info", color: "#8e8e93", keys: "system computer info reset" }
