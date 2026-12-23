@@ -23,11 +23,11 @@ Item {
             required property int index
             required property string name
             required property bool selected
-            required property string icon
+            required property string look; required property string icon
             required property string thumb
             width: 82; height: 104
             Rectangle { x: 3; y: 8; width: 76; height: 88; radius: 8; color: d.selected ? (v.pane.focused ? Theme.accent : Theme.fillPress) : "transparent" }
-            FileIcon { x: 12; y: 13; width: 58; height: 58; icon: d.icon; thumb: d.thumb }
+            FileIcon { x: 12; y: 13; width: 58; height: 58; icon: d.icon; look: d.look; thumb: d.thumb }
             Txt { x: 7; y: 74; width: 68; text: d.name; font.pixelSize: 11; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle; color: d.selected && v.pane.focused ? Theme.accentInk : Theme.text }
         }
     }

@@ -19,6 +19,11 @@ QStringList readTags(const QByteArray& p) {
     const ssize_t n = lgetxattr(p.constData(), "user.xdg.tags", b, sizeof b);
     return n > 0 ? QString::fromUtf8(b, n).split(',', Qt::SkipEmptyParts) : QStringList();
 }
+QString readLook(const QByteArray& p) {
+    char b[128];
+    const ssize_t n = getxattr(p.constData(), "user.rice.folder", b, sizeof b);
+    return n > 0 ? QString::fromUtf8(b, n) : QString();
+}
 static QString classify(const QMimeType& t) {
     const QString n = t.name();
     if (n.startsWith("image/")) return "image";
@@ -106,5 +111,6 @@ bool statEntry(const QString& path, Entry& e, bool sniff) {
     e.atime = s.stx_atime.tv_sec;
     e.k = kindOf(path, e.name, e.dir, e.mode, sniff && S_ISREG(s.stx_mode));
     e.tags = readTags(p);
+    if (e.dir) e.look = readLook(p);
     return true;
 }

@@ -15,7 +15,7 @@ Item {
     signal closeSub()
 
     readonly property bool hasChecks: items.some(i => i.checked !== undefined)
-    readonly property bool hasIcons: items.some(i => i.icon || i.image)
+    readonly property bool hasIcons: items.some(i => (i.icon && Prefs.menuIcons) || i.image)
     readonly property real leftPad: 10 + (hasChecks ? 14 : 0) + (hasIcons ? 24 : 0)
     readonly property real contentW: {
         let w = 0;
@@ -114,12 +114,12 @@ Item {
                     color: row.hot ? Theme.accentInk : Theme.text
                 }
                 Item {
-                    visible: !!(modelData.icon || modelData.image)
+                    visible: !!((modelData.icon && Prefs.menuIcons) || modelData.image)
                     x: 10 + (root.hasChecks ? 14 : 0)
                     width: 16; height: 16
                     anchors.verticalCenter: parent.verticalCenter
                     Sym {
-                        visible: !!modelData.icon
+                        visible: !!modelData.icon && Prefs.menuIcons
                         anchors.centerIn: parent
                         size: 16; fill: 1
                         text: modelData.icon ?? ""

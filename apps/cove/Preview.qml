@@ -67,7 +67,7 @@ Item {
                 Component.onCompleted: if (p.play) play()
                 onSourceChanged: if (p.play) play()
             }
-            FileIcon { visible: !md.vid || mp.playbackState === MediaPlayer.StoppedState; anchors.centerIn: parent; anchors.verticalCenterOffset: -16; width: Math.min(parent.width, parent.height - 60, md.vid ? 2000 : 300); height: width; icon: p.st.icon ?? ""; thumb: p.st.thumb ?? ""; px: 512 }
+            FileIcon { visible: !md.vid || mp.playbackState === MediaPlayer.StoppedState; anchors.centerIn: parent; anchors.verticalCenterOffset: -16; width: Math.min(parent.width, parent.height - 60, md.vid ? 2000 : 300); height: width; icon: p.st.icon ?? ""; look: p.st.look ?? ""; thumb: p.st.thumb ?? ""; px: 512 }
             VideoOutput { id: vo; anchors { fill: parent; bottomMargin: 0 } visible: md.vid && mp.playbackState !== MediaPlayer.StoppedState }
             Rectangle {
                 anchors { bottom: parent.bottom; bottomMargin: 8; horizontalCenter: parent.horizontalCenter }

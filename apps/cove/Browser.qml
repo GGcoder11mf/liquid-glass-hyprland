@@ -37,6 +37,8 @@ AppWindow {
     function say(t) { toast.text = t; toast.on = true; toastT.restart(); }
     function ask(t, btn, fn, sub, danger) { askS.title = t; askS.sub = sub ?? ""; askS.btn = btn; askS.fn = fn; askS.danger = !!danger; askS.open = true; askB.forceActiveFocus(); }
     function info(l) { infoS.show(l); }
+    function customize(l) { lookS.show(l); }
+    signal looked
     function renameMany(l) { renS.show(l); }
     function sizes(p) { szS.show(p); }
     function openWith(l, mime) { owS.show(l, mime); }
@@ -113,7 +115,7 @@ AppWindow {
         Row {
             id: acts
             anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
-            Segmented { visible: w.width > 780; value: w.pane ? w.pane.view : ""; options: [{ value: "icons", icon: "grid_view", tip: "Icons" }, { value: "list", icon: "view_list", tip: "List" }, { value: "columns", icon: "view_column", tip: "Columns" }, { value: "gallery", icon: "view_carousel", tip: "Gallery" }]; onPicked: v => w.pane.setView(v) }
+            Segmented { anchors.verticalCenter: parent.verticalCenter; visible: w.width > 780; value: w.pane ? w.pane.view : ""; options: [{ value: "icons", icon: "grid_view", tip: "Icons" }, { value: "list", icon: "view_list", tip: "List" }, { value: "columns", icon: "view_column", tip: "Columns" }, { value: "gallery", icon: "view_carousel", tip: "Gallery" }]; onPicked: v => w.pane.setView(v) }
             Group {
                 IconBtn { id: vb; icon: w.width > 780 ? "sort" : "grid_view"; tip: "View options"; onClicked: w.menu.popupAt(vb, w.pane.viewMenu()) }
                 IconBtn { id: nb; icon: "add"; size: 21; enabled: !!w.pane && !w.pane.virt; tip: "New"; onClicked: w.menu.popupAt(nb, w.pane.newMenu()) }
@@ -122,6 +124,7 @@ AppWindow {
             }
             Field {
                 id: find
+                anchors.verticalCenter: parent.verticalCenter
                 width: input.activeFocus || text ? Math.min(230, w.width * 0.24) : 130; height: 28
                 Behavior on width { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } }
                 icon: "search"; placeholder: "Search"; clearable: true
@@ -231,6 +234,7 @@ AppWindow {
     QuickLook { id: ql; win: w }
     JobsPanel { win: w; z: 950; anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: foot.height + 14 } }
     InfoSheet { id: infoS; win: w }
+    CustomizeSheet { id: lookS; win: w }
     RenameSheet { id: renS; win: w }
     OpenWithSheet { id: owS; win: w }
     SettingsSheet { id: setS; win: w }

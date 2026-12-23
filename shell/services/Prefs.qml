@@ -22,6 +22,7 @@ Singleton {
     property string iconStyle: "default"     // default | dark | clear | tinted: app icons in the Dock and Launchpad
     property string iconTint: "accent"
     property var barOrder: []                // menu bar items, left to right (missing ones keep their usual place)
+    property bool menuIcons: true
     property bool barFocus: false
     property bool barAwake: false
     property bool barDark: false
@@ -195,7 +196,7 @@ Singleton {
     property bool caffeine: false
     property var launches: ({})
 
-    readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassTint", "iconStyle", "iconTint", "barOrder", "barFocus", "barAwake", "barDark", "barNight", "barCapture", "barLoad", "glassClarity", "glassRefraction", "glassBulb",
+    readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassTint", "iconStyle", "iconTint", "barOrder", "barFocus", "menuIcons", "barAwake", "barDark", "barNight", "barCapture", "barLoad", "glassClarity", "glassRefraction", "glassBulb",
         "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
         "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "glassButtons", "clockOnDesktop", "snap", "edgeTiling", "snapAssist", "shelf",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",

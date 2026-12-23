@@ -66,7 +66,7 @@ Item {
                             required property string path
                             required property bool isDir
                             required property bool selected
-                            required property string icon
+                            required property string look; required property string icon
                             required property string thumb
                             required property bool isLink
                             required property bool isHidden
@@ -74,7 +74,7 @@ Item {
                             readonly property bool hot: selected && c.index === v.active && v.pane.focused
                             width: l.width; height: 25
                             Rectangle { anchors { fill: parent; leftMargin: 6; rightMargin: 6 } radius: 6; color: d.selected ? (d.hot ? Theme.accent : Theme.fillPress) : ms.dropIndex === d.index ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) : "transparent" }
-                            FileIcon { x: 12; width: 17; height: 17; anchors.verticalCenter: parent.verticalCenter; icon: d.icon; thumb: v.pane.app.cfg.previews ? d.thumb : ""; link: d.isLink; dim: d.isHidden }
+                            FileIcon { x: 12; width: 17; height: 17; anchors.verticalCenter: parent.verticalCenter; icon: d.icon; look: d.look; thumb: v.pane.app.cfg.previews ? d.thumb : ""; link: d.isLink; dim: d.isHidden }
                             NameLabel { x: 35; width: parent.width - 35 - (d.isDir ? 26 : 12); height: parent.height; name: d.name; isDir: d.isDir; sel: d.selected; on: d.hot; tags: d.tags; dim: d.isHidden; cfgExt: v.pane.app.cfg.extensions; editing: v.pane.renaming === d.path; onRename: t => v.pane.commitRename(d.path, t); onCancel: v.pane.renaming = "" }
                             Sym { visible: d.isDir; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } text: "chevron_right"; size: 15; color: d.hot ? Theme.accentInk : Theme.text3 }
                         }

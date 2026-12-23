@@ -66,7 +66,7 @@ Item {
             required property string path
             required property bool isDir
             required property bool selected
-            required property string icon
+            required property string look; required property string icon
             required property string thumb
             required property bool isLink
             required property bool isHidden
@@ -81,7 +81,7 @@ Item {
             readonly property bool hot: selected && v.pane.focused
             readonly property color ink2: hot ? Qt.rgba(Theme.accentInk.r, Theme.accentInk.g, Theme.accentInk.b, 0.8) : Theme.text2
             Rectangle { anchors { fill: parent; leftMargin: 12; rightMargin: 12 } radius: 6; color: d.selected ? (d.hot ? Theme.accent : Theme.fillPress) : ms.dropIndex === d.index ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3) : d.index % 2 ? Theme.stripe : "transparent" }
-            FileIcon { x: 20; width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; icon: d.icon; thumb: v.pane.app.cfg.previews ? d.thumb : ""; link: d.isLink; dim: d.isHidden || Ops.cutPaths.includes(d.path) }
+            FileIcon { x: 20; width: 18; height: 18; anchors.verticalCenter: parent.verticalCenter; icon: d.icon; look: d.look; thumb: v.pane.app.cfg.previews ? d.thumb : ""; link: d.isLink; dim: d.isHidden || Ops.cutPaths.includes(d.path) }
             NameLabel {
                 x: 45; width: v.nameW - 45; height: parent.height
                 name: d.name; isDir: d.isDir; sel: d.selected; on: v.pane.focused; tags: d.tags; dim: d.isHidden; cfgExt: v.pane.app.cfg.extensions

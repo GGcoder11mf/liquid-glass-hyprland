@@ -192,52 +192,40 @@ Variants {
                         }
                     }
                 }
-                Pill {
-                    visible: Prefs.barMedia && Media.player !== null && Media.playing && !(Prefs.island && Prefs.islandMedia)
-                    ident: "media"
-                    symbol: "music_note"
-                    pad: 8
-                    onPressed: Shell.togglePopup("media", mapToItem(null, width / 2, 0).x + bar.modelData.x)
-                    onHovered: if (bar.sliding && !open) pressed()
-                }
-                Pill {
-                    visible: Prefs.barWeather && Weather.temp !== "--"
-                    ident: "weather"
-                    symbol: Weather.currentIcon
-                    label: Weather.temp + "°"
-                    pad: 8
-                    onPressed: Shell.togglePopup("notifs", -1)
-                }
-                Pill {
-                    visible: Prefs.barSound
-                    ident: "sound"
-                    symbol: Audio.icon
-                    pad: 8
-                    onPressed: Shell.togglePopup("sound", mapToItem(null, width / 2, 0).x + bar.modelData.x)
-                    onHovered: if (bar.sliding && !open) pressed()
-                }
-                Pill {
-                    visible: Prefs.barBluetooth && Bt.available
-                    ident: "bluetooth"
-                    symbol: Bt.on ? (Bt.connected.length ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled"
-                    pad: 8
-                    onPressed: Shell.togglePopup("bluetooth", mapToItem(null, width / 2, 0).x + bar.modelData.x)
-                    onHovered: if (bar.sliding && !open) pressed()
-                }
-                Pill {
-                    visible: Prefs.barNetwork
-                    ident: "network"
-                    symbol: Net.icon
-                    pad: 8
-                    onPressed: Shell.togglePopup("network", mapToItem(null, width / 2, 0).x + bar.modelData.x)
-                    onHovered: if (bar.sliding && !open) pressed()
-                }
-                Pill {
-                    visible: Prefs.barSpotlight
-                    ident: "spotlight"
-                    symbol: "search"
-                    pad: 8
-                    onPressed: Shell.toggleOverlay("spotlight")
+                Repeater {
+                    model: BarItems.order
+                    Pill {
+                        id: it
+                        required property string modelData
+                        readonly property string k: modelData
+                        readonly property bool lit: k === "focus" ? Prefs.dnd : k === "awake" ? Prefs.caffeine : k === "night" ? Prefs.nightShift : true
+                        ident: k
+                        pad: 8
+                        opacity: lit ? 1 : 0.45
+                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                        visible: Prefs[BarItems.defs[k].key] && (k === "media" ? Media.player !== null && Media.playing && !(Prefs.island && Prefs.islandMedia)
+                               : k === "weather" ? Weather.temp !== "--" : k === "bluetooth" ? Bt.available : true)
+                        symbol: k === "weather" ? Weather.currentIcon : k === "sound" ? Audio.icon : k === "network" ? Net.icon
+                              : k === "bluetooth" ? (Bt.on ? (Bt.connected.length ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled") : BarItems.defs[k].icon
+                        label: k === "weather" ? Weather.temp + "°" : k === "load" ? Math.round(Stats.cpu * 100) + "%" : ""
+                        readonly property bool panel: ["media", "sound", "bluetooth", "network"].includes(k)
+                        onPressed: {
+                            if (panel) Shell.togglePopup(k, mapToItem(null, width / 2, 0).x + bar.modelData.x);
+                            else if (k === "weather") Shell.togglePopup("notifs", -1);
+                            else if (k === "spotlight") Shell.toggleOverlay("spotlight");
+                            else if (k === "focus") Prefs.dnd = !Prefs.dnd;
+                            else if (k === "awake") Prefs.caffeine = !Prefs.caffeine;
+                            else if (k === "night") Shell.setNightShift(!Prefs.nightShift);
+                            else if (k === "dark") Prefs.dark = !Prefs.dark;
+                            else if (k === "capture") Cap.show("");
+                            else if (k === "load") Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-suite", "monitor"]);
+                        }
+                        onHovered: if (bar.sliding && !open && panel) pressed()
+                        // Stats only measures while somebody looks
+                        readonly property bool counts: k === "load" && visible
+                        onCountsChanged: Stats.users += counts ? 1 : -1
+                        Component.onDestruction: if (counts) Stats.users--
+                    }
                 }
                 Pill {
                     ident: "control"

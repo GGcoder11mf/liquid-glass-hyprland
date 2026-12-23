@@ -23,6 +23,7 @@ vec4 look(vec4 col, vec4 top, vec4 bot, vec2 uv, float d) {
         vec3 ink = l < 0.35 && sat < 0.25 ? vec3(0.92) - c : c;
         vec3 vivid = clamp(plate / max(max(plate.r, max(plate.g, plate.b)), 0.01), 0.0, 1.0);
         vec3 onDark = mix(c, mix(vivid, vec3(1.0), 0.12) * (0.55 + 0.45 * l), smoothstep(0.5, 0.9, l) * (1.0 - smoothstep(0.1, 0.3, sat)) * smoothstep(0.2, 0.4, psat));
+        onDark = mix(onDark, vivid, (1.0 - smoothstep(0.15, 0.4, l)) * smoothstep(0.2, 0.4, psat));     // dark drawing on a coloured plate
         vec3 o = mix(night, mix(onDark, ink, pale), g);
         return vec4(o + rim * 0.16, 1.0) * col.a;
     }

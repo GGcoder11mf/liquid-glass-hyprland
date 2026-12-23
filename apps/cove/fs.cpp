@@ -1,6 +1,7 @@
 #include "fs.h"
 #include "entry.h"
 #include "tags.h"
+#include <sys/xattr.h>
 #include "trash.h"
 #include <QCoreApplication>
 #include <QCryptographicHash>
@@ -156,7 +157,7 @@ QVariantMap Fs::stat(const QString& p) const {
     const group*  g = getgrgid(s.st_gid);
     return {{"name", e.name}, {"path", p}, {"isDir", e.dir}, {"size", double(e.size)}, {"disk", double(s.st_blocks) * 512}, {"mtime", QDateTime::fromSecsSinceEpoch(e.mtime)}, {"btime", QDateTime::fromSecsSinceEpoch(e.btime)}, {"atime", QDateTime::fromSecsSinceEpoch(e.atime)},
         {"mode", int(e.mode & 07777)}, {"owner", u ? QString::fromLocal8Bit(u->pw_name) : QString::number(s.st_uid)}, {"group", g ? QString::fromLocal8Bit(g->gr_name) : QString::number(s.st_gid)}, {"mine", s.st_uid == getuid()}, {"kind", e.k.kind}, {"comment", e.k.comment}, {"mime", e.k.mime},
-        {"icon", e.k.icon}, {"isLink", e.link}, {"target", e.link ? QFile::symLinkTarget(p) : QString()}, {"tags", e.tags}, {"thumb", !e.dir ? "image://thumb/" + QString::number(e.mtime) + "/" + QString::fromLatin1(QUrl::toPercentEncoding(p)) : QString()}};
+        {"icon", e.k.icon}, {"isLink", e.link}, {"target", e.link ? QFile::symLinkTarget(p) : QString()}, {"tags", e.tags}, {"look", e.look}, {"thumb", !e.dir ? "image://thumb/" + QString::number(e.mtime) + "/" + QString::fromLatin1(QUrl::toPercentEncoding(p)) : QString()}};
 }
 
 // ── opening ──
@@ -268,6 +269,16 @@ void Fs::eject(const QString& dev, const QJSValue& cb) {
 }
 void Fs::setTags(const QStringList& paths, const QString& tag, bool on) {
     for (const auto& p : paths) { QStringList t = readTags(QFile::encodeName(p)); t.removeAll(tag); if (on) t << tag; TagIndex::get()->set(p, t); }
+}
+bool Fs::setLook(const QStringList& paths, const QString& look) {
+    bool ok = true;
+    for (const auto& p : paths) {
+        const QByteArray f = QFile::encodeName(p), v = look.toUtf8();
+        if (look.isEmpty() || look == "|") removexattr(f.constData(), "user.rice.folder");
+        else if (setxattr(f.constData(), "user.rice.folder", v.constData(), v.size(), 0) != 0) ok = false;
+        emit TagIndex::get()->changed(p);
+    }
+    return ok;
 }
 void Fs::clearTags(const QStringList& paths) { for (const auto& p : paths) TagIndex::get()->set(p, {}); }
 

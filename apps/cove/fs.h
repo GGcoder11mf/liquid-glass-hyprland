@@ -34,6 +34,7 @@ class Fs : public QObject {
     Q_INVOKABLE void        mount(const QString& dev, const QJSValue& cb);             // cb(path, error)
     Q_INVOKABLE void        eject(const QString& dev, const QJSValue& cb);
     Q_INVOKABLE void        setTags(const QStringList& paths, const QString& tag, bool on);
+    Q_INVOKABLE bool        setLook(const QStringList& paths, const QString& look);
     Q_INVOKABLE void        clearTags(const QStringList& paths);
     // slow answers arrive in the callback
     Q_INVOKABLE void        folderSize(const QStringList& paths, const QJSValue& cb);  // cb(bytes, files, folders)

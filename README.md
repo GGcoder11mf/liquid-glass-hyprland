@@ -70,7 +70,12 @@ Every glass surface is refracted by the **compositor**, not painted on:
   still fly with their last picture.
 - The glass clock bends only what is behind it: the cut-out subject is removed first (`shaders/behind.frag`).
 - Folders and the Trash open in Cove (`scripts/files.sh`; Dolphin if Cove isn't installed).
-- Screenshots (⇧⌘3/4/5, Print) all land in `~/Pictures/Screenshots` (⌃ variants also copy).
+- Screenshots (⇧⌘3/4, Print) all land in `~/Pictures/Screenshots` (⌃ variants also copy).
+- **⇧⌘5** opens the capture toolbar: screen, window or area, as a picture or a recording (system audio, microphone, timer, click rings, pointer). ⌃⌘Esc or the time in the menu bar stops it. The thumbnail in the corner can be dragged out, marked up, swiped away or turned into a GIF. Recording needs `gpu-screen-recorder` (or `wf-recorder`).
+- Appearance: one slider from clear to tinted glass, and app icons in four looks (default, dark, clear, tinted) for every app (`shell/shaders/appicon.frag`).
+- Menu Bar: twelve items to switch on and drag into order (`shell/services/BarItems.qml`); menus with or without icons.
+- Files: right-click a folder › Customize Folder for a colour and a symbol or emoji, kept in the folder itself (`user.rice.folder`).
+- A window that overlaps no other gets the focus when the pointer rests on it (Desktop & Dock).
 - Tune everything in **System Settings › Appearance › Liquid Glass**.
 
 ## What's here

@@ -2,7 +2,8 @@ qt_add_executable(rice-cove main.cpp)
 qt_add_qml_module(rice-cove URI Cove VERSION 1.0
   SOURCES entry.cpp entry.h dirmodel.cpp dirmodel.h ops.cpp ops.h fs.cpp fs.h tags.cpp tags.h trash.cpp trash.h thumbs.cpp thumbs.h portal.cpp portal.h
   QML_FILES Root.qml Browser.qml Pane.qml IconView.qml RowsView.qml ColumnsView.qml GalleryView.qml ViewMouse.qml Preview.qml QuickLook.qml SidePreview.qml
-            Sidebar.qml PathBar.qml JobsPanel.qml InfoSheet.qml RenameSheet.qml OpenWithSheet.qml SettingsSheet.qml FileIcon.qml NameLabel.qml RenameGuard.qml Scroll.qml Picker.qml)
+            Sidebar.qml PathBar.qml JobsPanel.qml InfoSheet.qml CustomizeSheet.qml RenameSheet.qml OpenWithSheet.qml SettingsSheet.qml FileIcon.qml NameLabel.qml RenameGuard.qml Scroll.qml Picker.qml
+  RESOURCES folder.frag.qsb)
 target_include_directories(rice-cove PRIVATE .)
 target_link_libraries(rice-cove PRIVATE kit kitplugin Qt6::Concurrent Qt6::Svg Qt6::Multimedia Qt6::DBus)
 # optional: keeps a file dialog attached to the window that asked for it

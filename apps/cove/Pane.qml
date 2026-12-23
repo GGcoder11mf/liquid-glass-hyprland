@@ -201,6 +201,7 @@ FocusScope {
             e.kind === "image" && one ? { text: "Make Depth Wallpaper", icon: "layers", action: () => { Os.shell(["wall", "depth", e.path]); win.say("The clock will stand behind this picture in a few seconds"); } } : null,
             quickMenu(l),
             { text: "Tags", icon: "sell", sub: tagMenu(l) },
+            l.every(x => Fs.stat(x).isDir) ? { text: one ? "Customize Folder…" : "Customize Folders…", icon: "palette", action: () => win.customize(l) } : null,
             folder ? { text: app.cfg.favourites.includes(e.path) ? "Remove from Sidebar" : "Add to Sidebar", icon: "star", action: () => win.favourite(e.path) } : null,
             folder ? { text: "Open in Terminal", icon: "terminal", action: () => Fs.terminal(e.path) } : null,
             { sep: true }, { text: "Move to Trash", icon: "delete", shortcut: "Del", danger: true, action: () => trash() }];

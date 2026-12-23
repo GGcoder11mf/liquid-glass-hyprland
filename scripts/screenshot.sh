@@ -20,8 +20,8 @@ esac
 grim "${opt[@]}" "${geo[@]}" "$file" || exit 1
 if [ -n "$CAP_ROUND" ]; then
     read -r w h < <(magick identify -format '%w %h' "$file")
-    magick "$file" -alpha set \( -size "${w}x$h" xc:black -fill white -draw "roundrectangle 0,0 $((w-1)),$((h-1)) $CAP_ROUND,$CAP_ROUND" \) -compose CopyOpacity -composite \
-        \( +clone -background black -shadow 45x22+0+16 \) +swap -background none -layers merge +repage "$file.tmp.png" && mv "$file.tmp.png" "$file"
+    magick "$file" -alpha set \( -size "${w}x$h" xc:black -fill white -draw "roundrectangle 0,0 $((w-1)),$((h-1)) $CAP_ROUND,$CAP_ROUND" -alpha off \) -compose CopyOpacity -composite \
+        \( +clone -background black -shadow 45x22+0+16 \) +swap -compose over -background none -layers merge +repage "$file.tmp.png" && mv "$file.tmp.png" "$file"
 fi
 [ "$copy" = copy ] && wl-copy --type image/png < "$file"
 printf '%s\n' "$file" "$(date +%s%3N)" "$copy" > "${MACOS_STATE:-$HOME/.local/state/macos}/shot"       # the shell watches this

@@ -9,7 +9,7 @@ Item {
     signal openSub(var item, real y)
     signal closeSub
     readonly property bool hasChecks: items.some(i => i.checked !== undefined)
-    readonly property bool hasIcons: items.some(i => i.icon || i.image || i.color)
+    readonly property bool hasIcons: items.some(i => (i.icon && Theme.menuIcons) || i.image || i.color)
     readonly property real leftPad: 10 + (hasChecks ? 14 : 0) + (hasIcons ? 24 : 0)
     readonly property real contentW: {
         let w = 0;
@@ -42,7 +42,7 @@ Item {
                 Sym { visible: row.modelData.checked === true; x: 7; anchors.verticalCenter: parent.verticalCenter; size: 14; weight: 600; text: "check"; color: row.ink }
                 Item {
                     x: 10 + (root.hasChecks ? 14 : 0); width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
-                    Sym { visible: !!row.modelData.icon; anchors.centerIn: parent; size: 16; text: row.modelData.icon ?? ""; color: row.ink }
+                    Sym { visible: !!row.modelData.icon && Theme.menuIcons; anchors.centerIn: parent; size: 16; text: row.modelData.icon ?? ""; color: row.ink }
                     Image { visible: !!row.modelData.image; anchors.fill: parent; source: row.modelData.image ?? ""; sourceSize: Qt.size(32, 32); mipmap: true }
                     Rectangle { visible: !!row.modelData.color; anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: row.modelData.color ?? "transparent" }
                 }

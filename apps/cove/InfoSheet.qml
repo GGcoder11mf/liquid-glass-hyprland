@@ -20,7 +20,7 @@ Sheet {
     onDismissed: win.pane.focusView()
     Row {
         spacing: 14; width: parent.width
-        FileIcon { width: 64; height: 64; icon: s.one ? s.st.icon ?? "" : "folder-documents"; thumb: s.one ? s.st.thumb ?? "" : "" }
+        FileIcon { width: 64; height: 64; icon: s.one ? s.st.icon ?? "" : "folder-documents"; look: s.one ? s.st.look ?? "" : ""; thumb: s.one ? s.st.thumb ?? "" : "" }
         Column { width: parent.width - 78; anchors.verticalCenter: parent.verticalCenter; spacing: 3; Txt { width: parent.width; font.pixelSize: 16; font.weight: Font.Bold; wrapMode: Text.WrapAnywhere; maximumLineCount: 2; text: s.one ? s.st.name ?? "" : s.list.length + " items" } Txt { color: Theme.text2; text: s.bytes < 0 ? "Adding up…" : Os.bytes(s.bytes) + (s.inside ? " · " + s.inside : "") } }
     }
     component Line: Item { property string k; property string v; property bool copy: false; width: parent.width; height: v ? Math.max(23, lv.implicitHeight + 6) : 0; visible: v !== ""; Txt { text: parent.k; color: Theme.text2; font.pixelSize: 12; y: 4 } TextEdit { id: lv; readOnly: true; selectByMouse: true; x: 120; y: 4; width: parent.width - 120; text: parent.v; font.family: Theme.font; font.pixelSize: 12; color: Theme.text; selectionColor: Theme.accent; wrapMode: TextEdit.WrapAnywhere } }

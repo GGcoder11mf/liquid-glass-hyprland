@@ -26,7 +26,7 @@ Item {
             required property string path
             required property bool isDir
             required property bool selected
-            required property string icon
+            required property string look; required property string icon
             required property string thumb
             required property bool isLink
             required property bool isHidden
@@ -40,7 +40,7 @@ Item {
                 color: d.drop ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35) : Theme.fill
                 border.width: d.drop ? 2 : 0; border.color: Theme.accent
             }
-            FileIcon { width: v.s; height: v.s; anchors.horizontalCenter: parent.horizontalCenter; y: 5; icon: d.icon; thumb: v.pane.app.cfg.previews ? d.thumb : ""; link: d.isLink; dim: d.isHidden || Ops.cutPaths.includes(d.path) }
+            FileIcon { width: v.s; height: v.s; anchors.horizontalCenter: parent.horizontalCenter; y: 5; icon: d.icon; look: d.look; thumb: v.pane.app.cfg.previews ? d.thumb : ""; link: d.isLink; dim: d.isHidden || Ops.cutPaths.includes(d.path) }
             NameLabel {
                 width: d.width - 8; x: 4; y: v.s + 11
                 name: d.name; isDir: d.isDir; center: true; lines: 2; sel: d.selected; on: v.pane.focused; tags: d.tags; cfgExt: v.pane.app.cfg.extensions

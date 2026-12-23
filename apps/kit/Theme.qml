@@ -8,6 +8,7 @@ QtObject {
     readonly property bool solid: p.reduceTransparency ?? false
     readonly property bool still: p.reduceMotion ?? false
     readonly property bool flatButtons: !(p.glassButtons ?? true)
+    readonly property bool menuIcons: p.menuIcons ?? true
     readonly property bool buttonSymbols: !(p.titlebarIconsOnHover ?? true)
     readonly property string font: "Inter Variable"
     readonly property string display: "Inter Display"

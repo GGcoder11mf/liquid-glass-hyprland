@@ -37,7 +37,7 @@ class DirModel : public QAbstractListModel {
     Q_PROPERTY(double freeBytes READ freeBytes NOTIFY countChanged)
     Q_PROPERTY(bool writable READ writable NOTIFY countChanged)
   public:
-    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, MTime, KindR, Comment, Icon, Thumb, Hidden, Link, Broken, Tags, Selected, Section, Count, Orig, Mime, BTime };
+    enum Role { Name = Qt::UserRole + 1, Path, IsDir, Size, MTime, KindR, Comment, Icon, Thumb, Hidden, Link, Broken, Tags, Selected, Section, Count, Orig, Mime, BTime, Look };
     explicit DirModel(QObject* p = nullptr);
     ~DirModel() override;
     int                    rowCount(const QModelIndex& = {}) const override { return m_rows.size(); }

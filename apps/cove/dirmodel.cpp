@@ -27,8 +27,8 @@ DirModel::DirModel(QObject* p) : QAbstractListModel(p), m_gen(std::make_shared<s
     connect(TagIndex::get(), &TagIndex::changed, this, [this](const QString& path) {
         if (m_path.startsWith("tag:")) return m_again.start();
         for (auto* v : {&m_all, &m_rows})
-            for (auto& e : *v) if (e.path == path) e.tags = readTags(QFile::encodeName(path));
-        if (const int i = indexOf(path); i >= 0) emit dataChanged(index(i), index(i), {Tags});
+            for (auto& e : *v) if (e.path == path) { e.tags = readTags(QFile::encodeName(path)); if (e.dir) e.look = readLook(QFile::encodeName(path)); }
+        if (const int i = indexOf(path); i >= 0) emit dataChanged(index(i), index(i), {Tags, Look});
     });
 }
 DirModel::~DirModel() {
@@ -39,7 +39,7 @@ DirModel::~DirModel() {
 
 QHash<int, QByteArray> DirModel::roleNames() const {
     return {{Name, "name"}, {Path, "path"}, {IsDir, "isDir"}, {Size, "size"}, {MTime, "mtime"}, {KindR, "kind"}, {Comment, "comment"}, {Icon, "icon"}, {Thumb, "thumb"},
-        {Hidden, "isHidden"}, {Link, "isLink"}, {Broken, "broken"}, {Tags, "tags"}, {Selected, "selected"}, {Section, "section"}, {Count, "items"}, {Orig, "orig"}, {Mime, "mime"}, {BTime, "btime"}};
+        {Hidden, "isHidden"}, {Link, "isLink"}, {Broken, "broken"}, {Tags, "tags"}, {Selected, "selected"}, {Section, "section"}, {Count, "items"}, {Orig, "orig"}, {Mime, "mime"}, {BTime, "btime"}, {Look, "look"}};
 }
 static bool thumbable(const Entry& e) {
     return e.size > 0 && (e.k.kind == "image" || e.k.kind == "video" || e.k.kind == "pdf" || (e.k.kind == "audio" && e.size < 200'000'000)) && !e.broken;
@@ -63,6 +63,7 @@ QVariant DirModel::data(const QModelIndex& ix, int r) const {
         case Link: return e.link;
         case Broken: return e.broken;
         case Tags: return e.tags;
+        case Look: return e.look;
         case Selected: return m_sel.contains(e.path);
         case Section: return section(e, m_group);
         case Count: return e.count;

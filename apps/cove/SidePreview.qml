@@ -12,6 +12,7 @@ Item {
     // running through a folder with the arrow keys shouldn't open every file on the way
     onWantChanged: wait.restart()
     Timer { id: wait; interval: 90; onTriggered: s.path = s.want }
+    Connections { target: s.win; function onLooked() { s.path = ""; wait.restart(); } }
     onSelChanged: { bytes = -1; if (sel.length > 1) add.restart(); }
     Timer { id: add; interval: 200; onTriggered: { const l = s.sel; if (l.length > 1) Fs.folderSize(l, b => { if (s.sel === l || s.sel.length === l.length) s.bytes = b; }); } }
 
@@ -35,7 +36,7 @@ Item {
                 width: Math.min(150, parent.width * 0.6); height: width
                 x: (parent.width - width) / 2 + k * 16 - 14; y: parent.height * 0.28 - width / 2 - k * 10
                 rotation: [-4, 5, 12][k]
-                icon: st.icon ?? ""; thumb: st.isDir ? "" : st.thumb ?? ""; px: 256
+                icon: st.icon ?? ""; look: st.look ?? ""; thumb: st.isDir ? "" : st.thumb ?? ""; px: 256
             }
         }
         Column {
