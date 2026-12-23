@@ -197,7 +197,7 @@ FocusScope {
             { text: "New", icon: "add", enabled: !virt && dir.writable, sub: newMenu() },
             { text: "Paste", icon: "content_paste", shortcut: "⌃V", enabled: Ops.canPaste && !virt && dir.writable, action: () => paste() }, { sep: true },
             { text: "View", icon: "visibility", sub: viewMenu().filter(x => !x.sub) }, { text: "Sort By", icon: "sort", sub: sortMenu() }, { text: "Group By", icon: "splitscreen", sub: groupMenu() }, { sep: true },
-            { text: "Select All", icon: "select_all", shortcut: "⌃A", action: () => dir.selectAll() }, { text: "Open in Terminal", icon: "terminal", enabled: !virt, action: () => Fs.terminal(loc) }, { text: "Get Info", icon: "info", shortcut: "⌃I", enabled: !virt, action: () => win.info([loc]) }]);
+            { text: "Select All", icon: "select_all", shortcut: "⌃A", action: () => dir.selectAll() }, { text: "Open in Terminal", icon: "terminal", enabled: !virt, action: () => Fs.terminal(loc) }, { text: "Browse Backups…", icon: "history", enabled: !virt, action: () => Os.run(Os.home + "/.local/bin/rice-suite", ["timemachine", loc]) }, { text: "Get Info", icon: "info", shortcut: "⌃I", enabled: !virt, action: () => win.info([loc]) }]);
         const archive = one && e.kind === "archive";
         const items = apps => [
             { text: "Open", icon: folder ? "folder_open" : "open_in_new", action: () => openSelected() },
@@ -222,6 +222,7 @@ FocusScope {
             l.every(x => Fs.stat(x).isDir) ? { text: one ? "Customize Folder…" : "Customize Folders…", icon: "palette", action: () => win.customize(l) } : null,
             folder ? { text: app.cfg.favourites.includes(e.path) ? "Remove from Sidebar" : "Add to Sidebar", icon: "star", action: () => win.favourite(e.path) } : null,
             folder ? { text: "Open in Terminal", icon: "terminal", action: () => Fs.terminal(e.path) } : null,
+            one ? { text: "Browse Backups…", icon: "history", action: () => Os.run(Os.home + "/.local/bin/rice-suite", ["timemachine", e.path]) } : null,
             { sep: true }, { text: "Move to Trash", icon: "delete", shortcut: "Del", danger: true, action: () => trash() }];
         if (folder) return win.menu.popup(items([]));
         const at = win.menu.point(); Fs.appsFor(e.mime, r => win.menu.show(items(r.slice(0, 9)), at.x, at.y, 1, 1));

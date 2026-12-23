@@ -106,7 +106,8 @@ glass live. In-app shortcuts use ⌃ (Super belongs to the desktop).
 |---|---|
 | **Cove** (`rice-cove`) | File browser, shown as "Files": icons, list, columns and gallery; preview panel (⇧⌃P); tabs, split view, Quick Look, tags, search, batch rename, archives, Trash, undo for everything; Quick Actions (convert, rotate, remove background, text from pictures, PDF, MP3, GIF), what takes up space. Stays loaded, so windows open at once |
 | **Ripple** (`rice-ripple`) | Web browser (Chromium engine): glass toolbar, top or side tabs, tab overview, ad and tracker blocking (EasyList), reader, private windows, floating video, bookmarks, history, downloads, passwords in the system keyring, import, userscripts, split view (⇧⌃E), command palette (⌃K), hiding parts of a page, depth wallpaper maker |
-| Calculator, Calendar, Clock, Notes, Text Editor, Preview, Player, Voice Memos, Activity Monitor | `rice-suite <app>` |
+| Calculator, Calendar, Clock, Notes, Text Editor, Preview, Player, Voice Memos, Activity Monitor, Weather, Passwords | `rice-suite <app>` |
+| **Time Machine** | Hourly backups of the home folder to another disk (`scripts/backup.py`: plain files named by their SHA-256, readable without this program), and a window to go back in time; test with `scripts/backup-test.py [FOLDER]` |
 
 Google refuses to sign people in from browsers built on this engine; when it does, Ripple says so and offers to continue in Firefox.
 

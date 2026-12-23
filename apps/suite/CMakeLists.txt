@@ -5,7 +5,7 @@ qt_add_executable(rice-suite main.cpp calc.cpp calc.h suite.cpp suite.h textdoc.
 set(Q qml/Plotter.qml qml/Frame.qml qml/SideRow.qml qml/ScrollBar.qml qml/FilePicker.qml qml/Ask.qml qml/TabStrip.qml
       qml/Editor.qml qml/EditorTab.qml qml/Notes.qml qml/Calculator.qml qml/Converter.qml qml/Clock.qml qml/Ring.qml
       qml/Calendar.qml qml/EventSheet.qml qml/When.js qml/Preview.qml qml/PdfPane.qml qml/PdfPages.qml qml/Player.qml qml/Monitor.qml qml/Memos.qml qml/DrawPad.qml
-      qml/wx.js qml/Weather.qml qml/WxMapView.qml qml/WxDay.qml qml/Passwords.qml qml/PwDetail.qml qml/PwEdit.qml)
+      qml/wx.js qml/Weather.qml qml/WxMapView.qml qml/WxDay.qml qml/Passwords.qml qml/PwDetail.qml qml/PwEdit.qml qml/TimeMachine.qml qml/TmCard.qml)
 foreach(f ${Q})
   get_filename_component(n ${f} NAME)
   set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${n})

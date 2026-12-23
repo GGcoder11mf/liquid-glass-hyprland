@@ -39,11 +39,12 @@ Scope {
         { id: "mouse", title: "Mouse & Trackpad", sym: "mouse", color: "#8e8e93", keys: "pointer scrolling tap gestures" },
         { sep: true },
         { id: "update", title: "Software Update", sym: "deployed_code_update", color: "#8e8e93", keys: "system update upgrade packages pacman garuda version kernel" },
+        { id: "timemachine", title: "Time Machine", sym: "history", color: "#12a67c", keys: "backup back up restore disk snapshot lost deleted files" },
         { id: "general", title: "About", sym: "info", color: "#8e8e93", keys: "system computer info reset" }
     ]
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
-        desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, saver: paneSaver, focus: paneFocus, screentime: paneScreenTime, clock: paneClock, spotlight: paneSpotlight,
+        desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, saver: paneSaver, focus: paneFocus, screentime: paneScreenTime, timemachine: paneTimeMachine, clock: paneClock, spotlight: paneSpotlight,
         lock: paneLock, defaults: paneDefaults, region: paneRegion, users: paneUsers, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, update: paneUpdate, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
@@ -58,6 +59,7 @@ Scope {
     Component { id: paneDisplays; PaneDisplays {} }
     Component { id: paneFocus; PaneFocus {} }
     Component { id: paneScreenTime; PaneScreenTime {} }
+    Component { id: paneTimeMachine; PaneTimeMachine {} }
     Component { id: paneSaver; PaneSaver {} }
     Component { id: paneWallpaper; PaneWallpaper {} }
     Component { id: paneClock; PaneClock {} }

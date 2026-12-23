@@ -1,5 +1,7 @@
 #pragma once
 // Things every app in the suite needs: state folder, folders listing for the file picker, windows, icons.
+#include <QMimeDatabase>
+#include <QUrl>
 #include <QFileInfo>
 #include <QObject>
 #include <QQuickPaintedItem>
@@ -73,7 +75,12 @@ class IconProvider : public QQuickImageProvider {
     IconProvider() : QQuickImageProvider(Pixmap) {}
     QPixmap requestPixmap(const QString& id, QSize* s, const QSize& want) override {
         const QSize z = want.isValid() ? want : QSize(32, 32);
-        QPixmap p = QIcon::fromTheme(id, QIcon::fromTheme("application-x-executable")).pixmap(z);
+        QIcon ic = QIcon::fromTheme(id);
+        if (id.startsWith("file:")) {                                                   // the icon a file of this name has
+            const auto m = QMimeDatabase().mimeTypeForFile(QUrl::fromPercentEncoding(id.mid(5).toUtf8()), QMimeDatabase::MatchExtension);
+            ic = QIcon::fromTheme(m.iconName(), QIcon::fromTheme(m.genericIconName(), QIcon::fromTheme("text-x-generic")));
+        }
+        QPixmap p = (ic.isNull() ? QIcon::fromTheme("application-x-executable") : ic).pixmap(z);
         if (p.isNull()) { p = QPixmap(z); p.fill(Qt::transparent); }
         if (s) *s = p.size();
         return p;

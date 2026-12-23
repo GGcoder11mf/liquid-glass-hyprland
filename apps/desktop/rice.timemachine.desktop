@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Time Machine
+GenericName=Backup
+Comment=Go back to how your files were
+Exec=@BIN@/rice-suite timemachine
+Icon=rice.timemachine
+Terminal=false
+Categories=System;Archiving;Qt;
+Keywords=backup;restore;history;snapshot;deleted;lost;
+StartupWMClass=rice.timemachine

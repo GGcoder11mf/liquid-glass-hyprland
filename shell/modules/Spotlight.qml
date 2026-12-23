@@ -55,6 +55,7 @@ Scope {
         { key: "sr", text: Cap.recording ? "Stop Recording" : "Record the Screen", icon: Cap.recording ? "stop_circle" : "screen_record", run: () => { if (Cap.recording) Cap.stop(); else Cap.show("rec-screen"); } },
         { key: "pc", text: "Pick Colour", icon: "colorize", run: () => Shell.run("sleep 0.3; hyprpicker -a -f hex") },
         { key: "ks", text: "Keyboard Shortcuts", icon: "keyboard", run: () => Shell.openSettings("keyboard") },
+        { key: "tm", text: Backup.set ? "Back Up Now" : "Time Machine Settings", icon: "history", run: () => Backup.set ? Backup.start(true) : Shell.openSettings("timemachine") },
         { key: "ok", text: "On-Screen Keyboard", icon: "keyboard", run: () => Prefs.keyPanel = !Prefs.keyPanel },
         { key: "qn", text: "Quick Note", icon: "edit_note", run: () => Shell.run("\"$HOME/.local/bin/rice-suite\" notes --new") },
         { key: "ct", text: "Copy Text from Screen", icon: "text_fields", run: () => Shell.run("sleep 0.3; exec " + Menus.filesCmd.replace("files.sh", "ocr.sh")) },

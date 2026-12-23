@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QDir>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -20,7 +21,7 @@ static const App apps[] = {
     {"textedit", "Text Editor", "Editor", true}, {"notes", "Notes", "Notes", true},       {"calculator", "Calculator", "Calculator", true},
     {"clock", "Clock", "Clock", true},           {"calendar", "Calendar", "Calendar", true}, {"preview", "Preview", "Preview", false},
     {"player", "Player", "Player", true},        {"monitor", "Activity Monitor", "Monitor", true}, {"memos", "Voice Memos", "Memos", true},
-    {"weather", "Weather", "Weather", true}, {"passwords", "Passwords", "Passwords", true}, {"ring", "Alarm", "Ring", false},
+    {"weather", "Weather", "Weather", true}, {"passwords", "Passwords", "Passwords", true}, {"timemachine", "Time Machine", "TimeMachine", true}, {"ring", "Alarm", "Ring", false},
 };
 int main(int argc, char** argv) {
     QString id = QFileInfo(QString::fromLocal8Bit(argv[0])).fileName().mid(5);         // rice-notes → notes
@@ -65,6 +66,7 @@ int main(int argc, char** argv) {
     if (app->single) os->listen(id);
     Sys::argList() = args;
     QQmlApplicationEngine e;
+    QIcon::setThemeName(QDir(QDir::homePath() + "/.local/share/icons/WhiteSur").exists() ? "WhiteSur" : "breeze"); QIcon::setFallbackSearchPaths({"/usr/share/pixmaps"});
     e.addImageProvider("icon", new IconProvider);
     e.loadFromModule("Suite", app->qml);
     return e.rootObjects().isEmpty() ? 1 : a.exec();
