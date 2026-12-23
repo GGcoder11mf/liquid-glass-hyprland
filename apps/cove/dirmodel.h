@@ -67,6 +67,7 @@ class DirModel : public QAbstractListModel {
     void setContent(bool v) { if (v != m_content) { m_content = v; emit filterChanged(); if (m_path.startsWith("search:")) reload(); } }
 
     Q_INVOKABLE void        reload();
+    Q_INVOKABLE void        refresh();                                   // look again without clearing the list (searches)
     Q_INVOKABLE QVariantMap get(int i) const;
     Q_INVOKABLE int         indexOf(const QString& path) const;
     Q_INVOKABLE void        click(int i, bool toggle, bool range);
@@ -105,7 +106,7 @@ class DirModel : public QAbstractListModel {
     static QString section(const Entry&, const QString& group);
 
     QString m_path, m_error, m_sort = "name", m_group, m_filter;
-    bool    m_desc = false, m_first = true, m_hidden = false, m_loading = false, m_content = false, m_writable = true;
+    bool    m_desc = false, m_first = true, m_hidden = false, m_loading = false, m_quiet = false, m_content = false, m_writable = true;
     QStringList m_accept;
     bool    m_dirsOnly = false, m_single = false;
     double  m_free = -1;

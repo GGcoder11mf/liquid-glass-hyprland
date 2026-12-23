@@ -22,8 +22,10 @@ struct Entry {
     }
 };
 
-const Kind& kindOf(const QString& path, const QString& name, bool dir, uint mode, bool sniff);
+Kind        kindOf(const QString& path, const QString& name, bool dir, uint mode, bool sniff);      // a copy: the table moves when it grows, and several threads fill it
 bool        statEntry(const QString& path, Entry& e, bool sniff = true);
+bool        ofKind(const Kind& k, const QString& what);        // "image", "pdf" … or a word from its description
+QStringList suffixesOf(const QString& kind);              // every file ending of a kind ("image", or part of a description)
 QStringList readTags(const QByteArray& path);
 QString     readLook(const QByteArray& path);
 QString     ext(const QString& name);

@@ -11,13 +11,14 @@ Item {
         const r = [], sec = (k, t, l) => { if (!l.length) return; r.push({ head: k, text: t }); if (!folded[k]) r.push(...l); };
         r.push({ icon: "schedule", text: "Recents", path: "recents:" });
         sec("fav", "Favourites", Fs.places.map(p => ({ icon: p.icon, text: p.name, path: p.path, drop: true })).concat(app.cfg.favourites.filter(f => f).map(f => ({ icon: "folder", text: f.split("/").pop(), path: f, fav: true, drop: true }))));
+        sec("smart", "Smart Folders", app.cfg.smart.map(s => ({ icon: "folder_managed", text: s.name, path: s.path, smart: s })));
         sec("dev", "Locations", Fs.devices.map(d => ({ icon: d.icon, text: d.name, path: d.mount, dev: d, drop: !!d.mount })).concat(win.picker ? [] : [{ icon: Fs.trashFull ? "delete" : "delete", fill: Fs.trashFull, text: "Trash", path: "trash:", drop: true }]));
         sec("tag", "Tags", ["Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Grey"].map(t => ({ color: { Red: Theme.red, Orange: Theme.orange, Yellow: Theme.yellow, Green: Theme.green, Blue: Theme.accents.blue, Purple: Theme.accents.purple, Grey: Theme.accents.graphite }[t], text: t, path: "tag:" + t, tag: t, drop: true })));
         return r;
     }
     ListView {
         id: l
-        readonly property int sel: sb.rows.findIndex(r => r.path && r.path === sb.at)
+        readonly property int sel: sb.rows.findIndex(r => r.path && (r.path === sb.at || r.smart && r.smart.id === sb.win.pane?.smartId))
         layer.enabled: true
         layer.effect: SideLens {
             tint: Theme.fillPress; corner: 7; scroll: l.contentY - l.originY
@@ -72,6 +73,9 @@ Item {
             { text: "Open", icon: "folder_open", enabled: !!m.path, action: () => win.pane.go(m.path) }, { text: "Open in New Tab", icon: "tab", enabled: !!m.path, action: () => win.addTab(m.path) }, { text: "Open in New Window", icon: "select_window", enabled: !!m.path, action: () => app.open(m.path) },
             m.path === "trash:" ? { sep: true } : null, m.path === "trash:" ? { text: "Empty Trash…", icon: "delete_forever", danger: true, enabled: Fs.trashFull, action: () => win.emptyTrash() } : null,
             m.fav ? { sep: true } : null, m.fav ? { text: "Move Up", icon: "arrow_upward", enabled: app.cfg.favourites.indexOf(m.path) > 0, action: () => { const f = app.cfg.favourites.slice(), i = f.indexOf(m.path); f.splice(i - 1, 0, f.splice(i, 1)[0]); app.cfg.put("favourites", f); } } : null, m.fav ? { text: "Remove from Sidebar", icon: "star", action: () => win.favourite(m.path) } : null,
+            m.smart ? { sep: true } : null, m.smart ? { text: "Rename…", icon: "edit", action: () => { win.pane.go(m.path); win.pane.nameSmart(); } } : null,
+            m.smart ? { text: "Move Up", icon: "arrow_upward", enabled: app.cfg.smart.findIndex(s => s.id === m.smart.id) > 0, action: () => { const f = app.cfg.smart.slice(), i = f.findIndex(s => s.id === m.smart.id); f.splice(i - 1, 0, f.splice(i, 1)[0]); app.cfg.put("smart", f); } } : null,
+            m.smart ? { text: "Delete Smart Folder", icon: "delete", danger: true, action: () => app.cfg.put("smart", app.cfg.smart.filter(s => s.id !== m.smart.id)) } : null,
             m.dev && m.dev.eject && m.path ? { sep: true } : null, m.dev && m.dev.eject && m.path ? { text: "Eject", icon: "eject", action: () => eject(m.dev) } : null,
             m.path && m.path.startsWith("/") ? { sep: true } : null, m.path && m.path.startsWith("/") ? { text: "Get Info", icon: "info", action: () => win.info([m.path]) } : null]);
     }

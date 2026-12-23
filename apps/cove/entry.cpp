@@ -1,6 +1,7 @@
 #include "entry.h"
 #include <QDir>
 #include <QFile>
+#include <QSet>
 #include <QStandardPaths>
 #include <fcntl.h>
 #include <sys/xattr.h>
@@ -42,7 +43,7 @@ static QString classify(const QMimeType& t) {
     if (n.contains("json") || n.contains("xml") || n.contains("javascript") || n.contains("shellscript")) return "code";
     return "other";
 }
-const Kind& kindOf(const QString& path, const QString& name, bool dir, uint mode, bool sniff) {
+Kind kindOf(const QString& path, const QString& name, bool dir, uint mode, bool sniff) {
     static QMutex                m;
     static QMimeDatabase         db;
     static QHash<QString, Kind>  cache;
@@ -113,4 +114,20 @@ bool statEntry(const QString& path, Entry& e, bool sniff) {
     e.tags = readTags(p);
     if (e.dir) e.look = readLook(p);
     return true;
+}
+bool ofKind(const Kind& k, const QString& what) {
+    static const QStringList known{"folder", "image", "video", "audio", "pdf", "text", "code", "archive", "font", "app", "doc", "other"};
+    return known.contains(what) ? k.kind == what : k.comment.contains(what, Qt::CaseInsensitive);
+}
+QStringList suffixesOf(const QString& kind) {
+    static const QVector<QPair<QString, Kind>> all = [] {
+        QSet<QString> seen;
+        QVector<QPair<QString, Kind>> v;
+        for (const auto& t : QMimeDatabase().allMimeTypes())
+            for (const auto& x : t.suffixes()) if (const QString l = x.toLower(); !seen.contains(l)) { seen << l; v << qMakePair(l, kindOf({}, "x." + l, false, 0, false)); }
+        return v;
+    }();
+    QStringList r;
+    for (const auto& [x, k] : all) if (ofKind(k, kind)) r << x;
+    return r;
 }

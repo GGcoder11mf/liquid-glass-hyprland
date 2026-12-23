@@ -118,7 +118,7 @@ AppWindow {
             Segmented { anchors.verticalCenter: parent.verticalCenter; visible: w.width > 780; value: w.pane ? w.pane.view : ""; options: [{ value: "icons", icon: "grid_view", tip: "Icons" }, { value: "list", icon: "view_list", tip: "List" }, { value: "columns", icon: "view_column", tip: "Columns" }, { value: "gallery", icon: "view_carousel", tip: "Gallery" }]; onPicked: v => w.pane.setView(v) }
             Group {
                 IconBtn { id: vb; icon: w.width > 780 ? "sort" : "grid_view"; tip: "View options"; onClicked: w.menu.popupAt(vb, w.pane.viewMenu()) }
-                IconBtn { id: nb; icon: "add"; size: 21; enabled: !!w.pane && !w.pane.virt; tip: "New"; onClicked: w.menu.popupAt(nb, w.pane.newMenu()) }
+                IconBtn { id: nb; icon: "add"; size: 21; enabled: !!w.pane; tip: "New"; onClicked: w.menu.popupAt(nb, w.pane.newMenu()) }
                 IconBtn { visible: w.width > 700; icon: "right_panel_open"; active: w.previewOn; tip: "Preview (⇧⌃P)"; onClicked: w.togglePreview() }
                 IconBtn { id: mb; icon: "more_horiz"; tip: "More"; onClicked: w.menu.popupAt(mb, w.moreMenu()) }
             }
@@ -132,7 +132,8 @@ AppWindow {
                 onAccepted: { wait.stop(); w.pane.search(text.trim()); w.pane.focusView(); }
                 onEscaped: { w.pane.focusView(); }
                 Timer { id: wait; interval: 280; onTriggered: w.pane.search(find.text.trim()) }
-                Connections { target: w.pane; ignoreUnknownSignals: true; function onLocChanged() { if (!w.pane.loc.startsWith("search:") && !find.input.activeFocus) find.text = ""; } }
+                Connections { target: w.pane; ignoreUnknownSignals: true; function onQueryChanged() { if (!find.input.activeFocus) find.text = w.pane.query; } }
+                Connections { target: w; function onPaneChanged() { if (!find.input.activeFocus) find.text = w.pane?.query ?? ""; } }
             }
         }
     }
@@ -313,7 +314,7 @@ AppWindow {
         title: "Keyboard shortcuts"; w: 620
         readonly property var keys: [["Open", "↩"], ["Quick Look", "Space"], ["Rename", "F2"], ["Get Info", "⌃I"], ["Move to Trash", "Del"], ["Delete forever", "⇧Del"], ["Copy / Cut / Paste", "⌃C ⌃X ⌃V"], ["Copy path", "⇧⌃C"], ["Duplicate", "⌃D"], ["Undo / Redo", "⌃Z ⇧⌃Z"], ["New folder", "⇧⌃N"], ["Folder with selection", "⌃G"], ["Back / Forward", "⌥← ⌥→"], ["Parent folder", "⌥↑"], ["Go to folder", "⌃L or /"], ["Search", "⌃F"], ["New tab / window", "⌃T ⌃N"], ["Next tab", "⌃⇥"], ["Reopen closed tab", "⇧⌃T"], ["Split view", "⌃\\"], ["Other pane", "⇥"], ["Views", "⌃1 – ⌃4"], ["Icon size", "⌃+ ⌃−"], ["Hidden files", "⌃H"], ["Sidebar", "⌃B"], ["Preview beside the files", "⇧⌃P"], ["Select by pattern", "⌃S"]]
         Grid { columns: 2; columnSpacing: 28; Repeater { model: keyS.keys; Item { required property var modelData; width: 278; height: 25; Txt { text: parent.modelData[0]; height: 25 } Txt { anchors.right: parent.right; height: 25; text: parent.modelData[1]; color: Theme.text2 } Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.separator } } } }
-        Txt { width: parent.width; wrapMode: Text.Wrap; color: Theme.text2; font.pixelSize: 12; text: "Search understands kind:pdf, ext:png, size:>10mb, modified:week and tag:red. Hold ⌃ while dropping to copy instead of move." }
+        Txt { width: parent.width; wrapMode: Text.Wrap; color: Theme.text2; font.pixelSize: 12; text: "Search understands kind:pdf, ext:png, size:>10mb, modified:week, tag:red and in:contents. Hold ⌃ while dropping to copy instead of move." }
         onDismissed: w.pane.focusView()
     }
     Rectangle {

@@ -20,6 +20,7 @@ QtObject {
         property bool previews: Os.setting("previews", true)
         property bool extensions: Os.setting("extensions", true)
         property string startAt: Os.setting("startAt", Os.home)
+        property var smart: Os.setting("smart", [])              // smart folders: [{ id, name, path: "search:…" }]
         property var favourites: Os.setting("favourites", [])
         property var dirViews: Os.setting("dirViews", {})
         property var columns: Os.setting("columns", ["modified", "size", "kind"])

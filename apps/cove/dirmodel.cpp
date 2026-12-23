@@ -229,12 +229,14 @@ void DirModel::setPath(const QString& p0) {
     if (p.startsWith('/')) p = QDir::cleanPath(p);
     if (p == m_path) return;
     m_path = p;
+    m_quiet = false;
     m_filter.clear();
     emit filterChanged();
     emit pathChanged();
     start(true);
 }
 void DirModel::reload() { start(false); }
+void DirModel::refresh() { if (m_path.startsWith("search:") && !m_loading) { m_quiet = true; start(false); } }
 void DirModel::start(bool fresh) {
     const int g = ++*m_gen;
     if (m_proc) { m_proc->disconnect(this); m_proc->kill(); m_proc->deleteLater(); m_proc = nullptr; m_flush.stop(); }
@@ -340,7 +342,7 @@ void DirModel::watch() {
     m_wd = p.startsWith('/') ? inotify_add_watch(m_ifd, QFile::encodeName(p).constData(), IN_CREATE | IN_DELETE | IN_MOVE | IN_CLOSE_WRITE | IN_ATTRIB | IN_DELETE_SELF | IN_MOVE_SELF | IN_ONLYDIR) : -1;
 }
 
-// ── search: "invoice kind:pdf size:>1mb modified:week ext:pdf" ──
+// ── search: "invoice kind:pdf size:>1mb modified:week ext:pdf tag:red in:contents" ──
 static qint64 parseSize(QString s) {
     s = s.toLower();
     double k = 1;
@@ -348,31 +350,50 @@ static qint64 parseSize(QString s) {
     s.remove(QRegularExpression("[^0-9.]"));
     return qint64(s.toDouble() * k);
 }
+static int daysOf(const QString& t) { return t == "today" ? 0 : t == "yesterday" ? 1 : t == "week" ? 7 : t == "month" ? 31 : t == "year" ? 366 : -1; }
 void DirModel::startSearch() {
     const QString scope = m_path.mid(7).section('?', 0, 0), query = m_path.section('?', 1);
     m_terms.clear();
     QStringList words;
     for (const auto& w : query.split(' ', Qt::SkipEmptyParts)) {
         const int i = w.indexOf(':');
-        if (i > 0 && QStringList{"kind", "size", "ext", "modified", "tag"}.contains(w.left(i).toLower())) m_terms[w.left(i).toLower()] = w.mid(i + 1).toLower();
+        if (i > 0 && QStringList{"kind", "size", "ext", "modified", "tag", "in"}.contains(w.left(i).toLower())) m_terms[w.left(i).toLower()] = w.mid(i + 1).toLower();
         else words << w;
     }
     const QString text = words.join(' ');
     m_terms["text"] = text;
     m_all.clear();
     m_buf.clear();
-    if (text.isEmpty() && m_terms.size() == 1) { m_loading = false; apply({}, true); emit loadingChanged(); return; }
+    const bool quiet = m_quiet, content = (m_content || m_terms.value("in").toString().startsWith("content")) && !text.isEmpty();
+    m_terms["content"] = content;
+    if (text.isEmpty() && m_terms.size() - (m_terms.contains("in") ? 1 : 0) == 2) { m_loading = false; apply({}, true); emit loadingChanged(); return; }
+    if (m_terms.contains("tag") && !content) {                      // tagged files are known already
+        if (!quiet) apply({}, true);
+        const QString t = m_terms["tag"].toString(), in = scope == "/" ? scope : scope + "/";
+        QByteArray b;
+        for (const auto& p : TagIndex::get()->paths(t.left(1).toUpper() + t.mid(1)))
+            if (p.startsWith(in) && (text.isEmpty() || p.section('/', -1).contains(text, Qt::CaseInsensitive))) b += QFile::encodeName(p) + '\0';
+        m_buf = b;
+        const int g = *m_gen;
+        QTimer::singleShot(0, this, [this, g] { if (*m_gen == g) flushSearch(true); });
+        return;
+    }
     m_proc = new QProcess(this);
     QStringList a;
-    if (m_content && !text.isEmpty()) {
+    if (content) {
         a << "-l" << "-0" << "-i" << "-F" << "--no-messages" << "--max-filesize" << "20M";
         if (m_hidden) a << "--hidden";
         a << "-e" << text << "--" << scope;
         m_proc->setProgram("rg");
     } else {
-        a << "-0" << "-i" << "-a" << "-I" << "--max-results" << "5000" << "--exclude" << "/proc" << "--exclude" << "/sys";
+        a << "-0" << "-i" << "-a" << "-I" << "--exclude" << "/proc" << "--exclude" << "/sys";
         if (m_hidden) a << "-H";
         if (m_terms.contains("ext")) a << "-e" << m_terms["ext"].toString();
+        // the filters go to fd: it is much faster than looking at every file here
+        if (const QString k = m_terms.value("kind").toString(); k == "folder") a << "-t" << "d";
+        else if (!k.isEmpty()) { a << "-t" << "f" << "-t" << "l"; for (const auto& x : suffixesOf(k)) a << "-e" << x; }
+        if (const QString z = m_terms.value("size").toString(); !z.isEmpty()) a << "-S" << (z.startsWith('<') ? "-" : "+") + QString::number(parseSize(z)) + "b";
+        if (const int d = daysOf(m_terms.value("modified").toString()); d >= 0) a << "--changed-within" << QDate::currentDate().addDays(-d).toString("yyyy-MM-dd") + " 00:00:00";
         if (text.contains('*') || text.contains('?')) a << "-g"; else a << "-F";
         a << "--" << text << scope;
         m_proc->setProgram("fd");
@@ -382,7 +403,7 @@ void DirModel::startSearch() {
     connect(m_proc, &QProcess::readyReadStandardOutput, this, [this] { m_buf += m_proc->readAllStandardOutput(); if (!m_flush.isActive()) m_flush.start(); });
     connect(m_proc, &QProcess::finished, this, [this] { m_buf += m_proc->readAllStandardOutput(); m_proc->deleteLater(); m_proc = nullptr; m_flush.stop(); flushSearch(true); });
     connect(m_proc, &QProcess::errorOccurred, this, [this](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { m_loading = false; m_error = "Search tool not found"; emit loadingChanged(); } });
-    apply({}, true);
+    if (!quiet) apply({}, true);
     m_proc->start(QIODevice::ReadOnly);
 }
 void DirModel::flushSearch(bool done) {
@@ -397,7 +418,7 @@ void DirModel::flushSearch(bool done) {
             while (s.size() > 1 && s.endsWith('/')) s.chop(1);
             Entry e;
             if (!statEntry(s, e, false)) continue;
-            if (m_terms.contains("kind") && !e.k.kind.startsWith(m_terms["kind"].toString()) && !e.k.comment.contains(m_terms["kind"].toString(), Qt::CaseInsensitive)) continue;
+            if (m_terms.contains("kind") && !ofKind(e.k, m_terms["kind"].toString())) continue;
             if (m_terms.contains("ext") && ext(e.name) != "." + m_terms["ext"].toString()) continue;
             if (m_terms.contains("tag") && !e.tags.join(',').contains(m_terms["tag"].toString(), Qt::CaseInsensitive)) continue;
             if (m_terms.contains("size")) {
@@ -407,18 +428,19 @@ void DirModel::flushSearch(bool done) {
             }
             if (m_terms.contains("modified")) {
                 const QString t = m_terms["modified"].toString();
-                const qint64 d = QDateTime::fromSecsSinceEpoch(e.mtime).date().daysTo(today);
-                if (d > (t == "today" ? 0 : t == "yesterday" ? 1 : t == "week" ? 7 : t == "month" ? 31 : t == "year" ? 366 : 100000)) continue;
+                const int most = daysOf(t);
+                if (most >= 0 && QDateTime::fromSecsSinceEpoch(e.mtime).date().daysTo(today) > most) continue;
             }
             m_all << e;
         }
         const QString q = m_terms["text"].toString();
-        if (!q.isEmpty() && !m_content) {
+        if (!q.isEmpty() && !m_terms["content"].toBool()) {
             const auto score = [&](const Entry& e) { const int i = e.name.indexOf(q, 0, Qt::CaseInsensitive); return (i == 0 ? 0 : 1000) + (e.name.size() == q.size() ? -500 : 0) + e.path.count('/') * 10 + int(e.name.size()) / 4; };
             std::stable_sort(m_all.begin(), m_all.end(), [&](const Entry& a, const Entry& b) { return score(a) < score(b); });
         }
-        resort();
+        if (!m_quiet) resort();
     }
+    if (done && m_quiet) { m_quiet = false; resort(); }
     if (done) { m_loading = false; emit loadingChanged(); emit loaded(); }
 }
 

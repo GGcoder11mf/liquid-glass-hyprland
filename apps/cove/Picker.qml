@@ -158,7 +158,7 @@ AppWindow {
             onAccepted: { wait.stop(); view.search(text.trim()); view.focusView(); }
             onEscaped: view.focusView()
             Timer { id: wait; interval: 280; onTriggered: view.search(find.text.trim()) }
-            Connections { target: view; function onLocChanged() { if (!view.loc.startsWith("search:") && !find.input.activeFocus) find.text = ""; } }
+            Connections { target: view; function onQueryChanged() { if (!find.input.activeFocus) find.text = view.query; } }
         }
     }
     Item {

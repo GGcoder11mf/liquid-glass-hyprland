@@ -16,7 +16,24 @@ FocusScope {
     readonly property var dir: view === "columns" && ld.item ? ld.item.dir : mainDir
     readonly property bool trashView: loc === "trash:"
     readonly property bool virt: !loc.startsWith("/")
-    readonly property string title: loc === "trash:" ? "Trash" : loc === "recents:" ? "Recents" : loc.startsWith("tag:") ? loc.slice(4) : loc.startsWith("search:") ? "Searching “" + (loc.split("?").slice(1).join("?")) + "”" : loc === "/" ? "Computer" : loc.split("/").pop()
+    readonly property string title: loc === "trash:" ? "Trash" : loc === "recents:" ? "Recents" : loc.startsWith("tag:") ? loc.slice(4) : smart ? smart.name : searching ? (words ? "Searching “" + words + "”" : query ? "Search" : "New Smart Folder") : loc === "/" ? "Computer" : loc.split("/").pop()
+    // a search is a place: "search:FOLDER?words kind:pdf modified:week". A smart folder is a search with a name.
+    readonly property bool searching: loc.startsWith("search:")
+    readonly property string query: searching ? loc.split("?").slice(1).join("?") : ""
+    readonly property string words: query.split(" ").filter(x => x && !/^(kind|size|ext|modified|tag|in):/i.test(x)).join(" ")
+    property string smartId: ""
+    readonly property var smart: searching ? app.cfg.smart.find(s => s.id === smartId) ?? app.cfg.smart.find(s => s.path === loc) ?? null : null
+    property string home: ""                                    // where the search was started
+    function term(k) { return query.split(" ").find(x => x.startsWith(k + ":"))?.slice(k.length + 1) ?? ""; }
+    function setTerm(k, v) { const l = query.split(" ").filter(x => x && !x.startsWith(k + ":")); if (v) l.push(k + ":" + v); focusView(); jump("search:" + base + "?" + l.join(" ")); }
+    function setScope(d) { focusView(); jump("search:" + d + "?" + query); }
+    function nameSmart() { sbar.name(); }
+    function newSmart() { home = virt ? "" : loc; smartId = ""; go("search:" + Os.home + "?"); }
+    function saveSmart(name) {
+        const l = app.cfg.smart.slice(), i = smart ? l.findIndex(s => s.id === smart.id) : -1, id = i >= 0 ? smart.id : "s" + Date.now().toString(36);
+        const o = { id: id, name: name.trim() || smart?.name || "Smart Folder", path: loc };
+        i >= 0 ? l[i] = o : l.push(o); app.cfg.put("smart", l); smartId = id;
+    }
     readonly property string base: loc.startsWith("search:") ? loc.slice(7).split("?")[0] : virt ? Os.home : loc
     signal jumped
     function activeFocusOK() { return focused && !renaming; }
@@ -30,7 +47,7 @@ FocusScope {
         jump(path, select);
     }
     function jump(path, select) {
-        renaming = ""; loc = path;
+        renaming = ""; const sm = app.cfg.smart.find(s => s.path === path); if (sm) smartId = sm.id; else if (!path.startsWith("search:")) smartId = ""; loc = path;
         const o = app.cfg.dirViews[path];
         view = win.picker ? (path.startsWith("/") || win.pickView !== "columns" ? win.pickView : "list") : o?.view ?? (path.startsWith("search:") || path === "recents:" || path === "trash:" ? "list" : app.cfg.view === "columns" && !path.startsWith("/") ? "list" : app.cfg.view);
         mainDir.sortKey = o?.sort ?? (path === "trash:" ? "modified" : path.startsWith("/") ? app.cfg.sort : "name");
@@ -44,7 +61,7 @@ FocusScope {
     function back() { if (!past.length) return; const h = past[past.length - 1]; ahead = [{ loc: loc, at: "" }].concat(ahead); past = past.slice(0, -1); jump(h.loc, h.at ? [h.at] : [loc]); }
     function forward() { if (!ahead.length) return; const h = ahead[0]; past = past.concat([{ loc: loc, at: "" }]); ahead = ahead.slice(1); jump(h.loc, h.at ? [h.at] : []); }
     function up() { if (loc.startsWith("search:")) return go(base); if (virt || loc === "/") return; go(loc.replace(/\/[^/]*$/, "") || "/", [loc]); }
-    function search(q) { if (!q) { if (loc.startsWith("search:")) go(base); return; } const t = "search:" + base + "?" + q; loc.startsWith("search:") ? jump(t) : go(t); }
+    function search(q) { if (!q) { if (loc.startsWith("search:")) go(base); return; } if (!searching) home = virt ? "" : loc; const t = "search:" + base + "?" + q; loc.startsWith("search:") ? jump(t) : go(t); }
     function openTab(path) { win.addTab(path); }
     function setView(v) { if (v === "columns" && virt) return win.say("Columns only work inside folders."); view = v; remember("view", v); if (v === "columns") Qt.callLater(jumped); p.forceActiveFocus(); }
     // a view choice is remembered for this folder, and becomes the default for folders without their own
@@ -170,7 +187,7 @@ FocusScope {
             { text: "Hidden Files", checked: app.cfg.hidden, shortcut: "⌃H", action: () => toggleHidden() }, { text: "File Extensions", checked: app.cfg.extensions, action: () => app.cfg.put("extensions", !app.cfg.extensions) }, { text: "Preview Pictures on Icons", checked: app.cfg.previews, action: () => app.cfg.put("previews", !app.cfg.previews) }];
     }
     function tagMenu(l) { const all = l.map(x => Fs.stat(x).tags ?? []); return tagNames.map(t => { const on = all.every(a => a.includes(t)); return { text: t, color: tagColors[t], checked: on, action: () => Fs.setTags(l, t, !on) }; }).concat([{ sep: true }, { text: "Remove All Tags", enabled: all.some(a => a.length), action: () => Fs.clearTags(l) }]); }
-    function newMenu() { return [{ text: "Folder", icon: "create_new_folder", shortcut: "⇧⌃N", action: () => newFolder(false) }, { text: "Text File", icon: "note_add", action: () => newFile() }].concat(Fs.templates().length ? [{ sep: true }] : []).concat(Fs.templates().map(t => ({ text: t.split("/").pop(), icon: "draft", action: () => newFile(t) }))); }
+    function newMenu() { return [{ text: "Folder", icon: "create_new_folder", shortcut: "⇧⌃N", enabled: !virt, action: () => newFolder(false) }, { text: "Smart Folder", icon: "folder_managed", action: () => newSmart() }, { text: "Text File", icon: "note_add", enabled: !virt, action: () => newFile() }].concat(Fs.templates().length ? [{ sep: true }] : []).concat(Fs.templates().map(t => ({ text: t.split("/").pop(), icon: "draft", action: () => newFile(t) }))); }
     function contextMenu(i) {
         const l = sel, n = l.length, one = n === 1, e = i >= 0 ? dir.get(i) : null, folder = one && e?.isDir;
         if (win.picker) return win.menu.popup([e ? { text: "Quick Look", icon: "visibility", shortcut: "Space", action: () => win.quickLook() } : null, e && one ? { text: "Rename", icon: "edit", shortcut: "F2", action: () => beginRename() } : null, e && folder ? { text: app.cfg.favourites.includes(e.path) ? "Remove from Sidebar" : "Add to Sidebar", icon: "star", action: () => win.favourite(e.path) } : null, e ? { sep: true } : null,
@@ -236,10 +253,13 @@ FocusScope {
     Connections { target: Ops; function onCreated(paths) { if (p.win.pane === p) p.dir.selectPaths(paths.filter(x => (x.replace(/\/[^/]*$/, "") || "/") === p.dir.path)); } }
     Loader {
         id: ld
-        anchors.fill: parent
+        anchors { fill: parent; topMargin: sbar.height }
         sourceComponent: p.view === "list" ? rows : p.view === "columns" ? cols : p.view === "gallery" ? gal : icons
         opacity: status === Loader.Ready ? 1 : 0
     }
+    SearchBar { id: sbar; pane: p; width: parent.width }
+    Timer { id: stale; interval: 4000; running: p.searching && p.win.active }
+    Connections { target: p.win; function onActiveChanged() { if (p.win.active && p.searching && !stale.running) mainDir.refresh(); } }        // files may have changed meanwhile
     Component { id: icons; IconView { pane: p } }
     Component { id: rows; RowsView { pane: p } }
     Component { id: cols; ColumnsView { pane: p } }
@@ -247,7 +267,7 @@ FocusScope {
     Column {
         anchors.centerIn: parent; spacing: 8; visible: p.view !== "columns" && mainDir.count === 0 && !quiet.running
         Timer { id: quiet; interval: 160; running: mainDir.loading }
-        Sym { anchors.horizontalCenter: parent.horizontalCenter; size: 46; color: Theme.text3; text: mainDir.error ? "lock" : mainDir.loading ? "progress_activity" : p.loc.startsWith("search:") ? "search_off" : p.trashView ? "delete" : "folder_open"; rotation: mainDir.loading ? spin.a : 0; NumberAnimation { id: spin; property real a; target: spin; property: "a"; running: mainDir.loading && !quiet.running; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.text2; text: mainDir.error ? mainDir.error : mainDir.loading ? "Looking…" : p.loc.startsWith("search:") ? "Nothing found" : p.trashView ? "The Trash is empty" : p.loc === "recents:" ? "No recent files" : p.loc.startsWith("tag:") ? "Nothing has this tag yet" : "This folder is empty" }
+        Sym { anchors.horizontalCenter: parent.horizontalCenter; size: 46; color: Theme.text3; text: mainDir.error ? "lock" : mainDir.loading ? "progress_activity" : p.searching ? (p.query ? "search_off" : "folder_managed") : p.trashView ? "delete" : "folder_open"; rotation: mainDir.loading ? spin.a : 0; NumberAnimation { id: spin; property real a; target: spin; property: "a"; running: mainDir.loading && !quiet.running; from: 0; to: 360; duration: 900; loops: Animation.Infinite } }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; color: Theme.text2; text: mainDir.error ? mainDir.error : mainDir.loading ? "Looking…" : p.searching ? (p.query ? "Nothing found" : "Choose what belongs in it, or type in the search field") : p.trashView ? "The Trash is empty" : p.loc === "recents:" ? "No recent files" : p.loc.startsWith("tag:") ? "Nothing has this tag yet" : "This folder is empty" }
     }
 }
