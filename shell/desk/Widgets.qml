@@ -21,7 +21,7 @@ Scope {
             readonly property var d: Prefs.widgetData[modelData] ?? { type: "clock", size: "s", x: 24, y: 54 }
             readonly property bool dragging: Desk.dragId === modelData
             screen: Quickshell.screens[0]
-            visible: Shell.lockT < 0.98 && Windows.ground && !Windows.fullscreen && (!Stage.busy || Shell.widgetEdit)      // see Windows.ground
+            visible: !Shell.away && Windows.ground && !Windows.fullscreen && (!Stage.busy || Shell.widgetEdit)      // see Windows.ground
             WlrLayershell.layer: WlrLayer.Bottom
             WlrLayershell.namespace: "macos-glass-widget" + root.look
             // Hyprland only keeps a drag on its surface while something has keyboard focus: on an empty desktop, take it

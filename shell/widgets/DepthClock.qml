@@ -85,7 +85,8 @@ Item {
     readonly property real wantY: free ? Prefs.clockDY * height - blockH / 2 : tuckY
     // on the lock screen a clock standing where the controls are moves up
     readonly property bool central: blockX < width / 2 + 210 * u && blockX + blockW > width / 2 - 210 * u && !info.full
-    readonly property real blockY: Math.round(wantY - (central ? lock * Math.max(0, Math.min(wantY - topY, wantY + blockH - height * 0.585)) : 0))
+    readonly property real blockAt: wantY - (central ? lock * Math.max(0, Math.min(wantY - topY, wantY + blockH - height * 0.585)) : 0)
+    readonly property real blockY: lock > 0 && lock < 1 ? blockAt : Math.round(blockAt)      // in whole pixels only when it stands still
 
     // The scenery is always solid. Only a clock dragged almost completely behind it makes it see-through.
     property real frontT: !Wall.layered || !(blockH > 1) ? 1 : Wall.cover(box.x / width, blockY / height, box.width / width, blockH / height, width / height)[0] > 0.86 ? 0.35 : 1

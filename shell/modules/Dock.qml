@@ -241,7 +241,7 @@ Variants {
         PanelWindow {
             id: vis
             screen: dock.modelData
-            visible: !dock.fullscreen && dock.hideT < 0.999 && Shell.lockT < 0.999
+            visible: !dock.fullscreen && dock.hideT < 0.999 && !Shell.away
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "macos-glass-dock:in:f34:clear"
             exclusiveZone: Prefs.dockAutohide ? 0 : dock.dockH + dock.bottomGap
