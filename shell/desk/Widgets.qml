@@ -9,8 +9,9 @@ import qs.widgets
 // ghost on a full-screen surface follows the pointer.
 Scope {
     id: root
-    readonly property string look: Prefs.widgetStyle === "tinted" ? ":r26:c12" : ":r26:c99"
-    readonly property color tint: Prefs.widgetStyle === "tinted" ? Theme.glassThick : Qt.rgba(1, 1, 1, 0.025)
+    // Clear / Tinted, Clarity and Reduce Transparency from System Settings › Appearance, like everything else made of glass
+    readonly property string look: Desk.clear ? ":r26:clear" : ":r26:panel"
+    readonly property color tint: !Desk.clear ? Theme.glassThick : Qt.rgba(1, 1, 1, 0.025)
 
     Variants {
         model: Prefs.widgets ? Prefs.widgetOrder.filter(id => Prefs.widgetData[id]) : []

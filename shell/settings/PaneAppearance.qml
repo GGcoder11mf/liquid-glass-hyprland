@@ -78,7 +78,7 @@ Column {
             segmented: true
             options: [{ value: "clear", label: "Clear" }, { value: "tinted", label: "Tinted" }]
         }
-        SSlider { label: "Clarity"; sub: "Menu bar, Dock, Spotlight field and HUD: how sharp the backdrop looks through them"; key: "glassClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
+        SSlider { label: "Clarity"; sub: "Menu bar, Dock, widgets, Spotlight field and HUD: how sharp the backdrop looks through them"; key: "glassClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Panel clarity"; sub: "Menus, Control Centre, notifications, Spotlight results"; key: "glassPanelClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Window clarity"; sub: "Translucent windows such as terminals and System Settings"; key: "glassWindowClarity"; from: 0; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Refraction"; sub: "How far light bends at the edge"; key: "glassRefraction"; from: 0; to: 60; step: 1; fmt: v => Math.round(v) + " px" }

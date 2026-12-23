@@ -51,6 +51,6 @@ void main() {
     float in2 = 0.0;
     for (int i = 0; i < 16; i++) { float t = float(i) * 0.392699; in2 += texture(glyph, uv + vec2(cos(t), sin(t)) * px * (1.2 + 1.0 * step(0.5, fract(float(i) * 0.5)))).a; }
     edge *= smoothstep(0.45, 0.98, in2 / 16.0);
-    col += rim * edge * slope * (0.95 * pow(lit, 1.3) + 0.50 * pow(back2, 1.6) + 0.12);
+    col += rim * edge * slope * (0.95 * pow(lit, 1.3) + 0.22 * pow(back2, 1.8) + 0.03);
     fragColor = vec4(min(col, 1.0) * a, a) * qt_Opacity;
 }

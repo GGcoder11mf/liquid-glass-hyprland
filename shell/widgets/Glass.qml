@@ -9,10 +9,10 @@ Item {
     id: root
     property real radius: Theme.radiusPanel
     property color tint: Theme.glass
-    property real rim: Theme.rimStrength
+    property real rim: 0                     // rim, highlight and dark outline come from the compositor's lens (acrylicfinish.frag); a second one here doubles them
     property real sheen: Theme.clear ? 0.5 : 1
-    property real bevel: Math.min(Theme.clear ? 8 : 16, radius * 0.6)     // the compositor draws the real lens; this is only a highlight
-    property real outline: Theme.outline
+    property real bevel: 0
+    property real outline: 0
     property real shadowAlpha: 0             // > 0 only when the surface has room around the glass; keep < 0.2
     property real shadowBlur: 22
     property real shadowY: 6

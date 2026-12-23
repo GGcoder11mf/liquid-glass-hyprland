@@ -270,23 +270,25 @@ vec4 applyAcrylic(vec4 blurred) {
         }
     }
 
-    // light
-    const vec2 L   = vec2(-0.6, 0.8);                       // from the top-left (GL y is up)
-    float facing   = dot(outward, L);
-    float luma     = clamp(lgLuma(col) / max(acrylicLuminanceScale, 0.001), 0.0, 1.0);
-    float rimLine  = 1.0 - smoothstep(0.0, 1.6, depth);                       // 1–1.5 px specular edge
-    float rimSoft  = (1.0 - smoothstep(0.0, bezel * 0.35, depth));            // glow inside the rim
-    // Apple's rim: a crisp bright line lit from the top-left (≈ -60°) and, through the glass, from the
-    // opposite edge; a soft inner glow under the lit edges; a Fresnel sheen on the steep bezel
-    float lit      = pow(max(facing, 0.0), 1.2) + 0.6 * pow(max(-facing, 0.0), 1.4);
-    float fresnel  = pow(1.0 - clamp(N.z, 0.0, 1.0), 2.0);
-    float highlight = rimLine * (0.22 + 0.78 * lit)
-                    + rimSoft * 0.12 * lit
-                    + fresnel * 0.14;
-    highlight *= effect * mix(1.0, 0.45, luma);                               // softer on bright backdrops
-    // the far side of the bezel is a touch darker (light leaves the glass there)
-    float shade = (1.0 - t) * 0.07 * max(-facing, 0.0) * effect;
+    // light: ONE lamp, top-left (gl_FragCoord.y runs down here). The bright line is strongest in the lit corner and
+    // dies out along the edges; where the light leaves again, bottom-right, there is a faint glint. Everything else
+    // gets no white at all: an even glow around the whole pane reads as plastic. A one-pixel dark line outside it
+    // cuts the glass out of its background.
+    const vec2 L    = vec2(-0.6, -0.8);
+    float luma      = clamp(lgLuma(col) / max(acrylicLuminanceScale, 0.001), 0.0, 1.0);
+    bool  darkGlass = lgLuma(acrylicTint.rgb) / max(acrylicLuminanceScale, 0.001) < 0.3;
+    float along     = dot(position / halfSize, L) / 1.4;                       // 1 lit corner … -1 opposite corner
+    float facing    = dot(outward, L);
+    float key       = smoothstep(-0.05, 1.0, along) * smoothstep(0.0, 0.5, facing);
+    float exitGlint = smoothstep(0.30, 1.0, -along) * smoothstep(0.0, 0.5, -facing);
+    float px        = -sdf;                                                    // px in from the outline
+    float hairline  = 1.0 - smoothstep(0.7, 1.5, px);
+    float line      = smoothstep(0.7, 1.5, px) * (1.0 - smoothstep(1.7, 2.7, px));
+    float glow      = (1.0 - smoothstep(1.5, bezel * 0.30, px)) * smoothstep(0.7, 1.5, px);
+    float highlight = (line * (0.035 + 0.62 * key + 0.20 * exitGlint) + glow * 0.035 * key) * effect * mix(1.0, 0.55, luma);
+    float shade     = (1.0 - t) * 0.06 * max(-facing, 0.0) * effect;           // the far side of the bezel is a touch darker
     col = col * (1.0 - shade) + vec3(acrylicLuminanceScale) * highlight;
+    col *= 1.0 - hairline * (darkGlass ? 0.62 : 0.34) * effect;
 
     vec4 glass = fromLinear(vec4(max(col, vec3(0.0)) * outA, outA), acrylicTransferFunction);
     return mix(plain, glass, shape);

@@ -10,7 +10,7 @@ Singleton {
     readonly property int gap: 20
     // Clear widgets are untinted glass with white content in both appearances (like iOS / macOS "Clear");
     // tinted ones follow light / dark.
-    readonly property bool clear: Prefs.widgetStyle !== "tinted"
+    readonly property bool clear: Theme.clear && !Prefs.reduceTransparency
     readonly property bool lightInk: clear || Theme.dark
     readonly property color ink: clear ? "#ffffff" : Theme.text
     readonly property color ink2: clear ? Qt.rgba(1, 1, 1, 0.78) : Theme.text2

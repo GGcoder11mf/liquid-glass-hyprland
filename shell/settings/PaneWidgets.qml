@@ -7,7 +7,6 @@ Column {
     Group {
         title: "Widgets"
         SToggle { label: "Show widgets on the desktop"; key: "widgets" }
-        SChoice { label: "Style"; key: "widgetStyle"; segmented: true; options: [{ value: "clear", label: "Clear" }, { value: "tinted", label: "Tinted" }] }
         SRow { label: "Add, move or remove"; sub: "Or right-click the desktop"; SButton { text: "Edit Widgets…"; primary: true; onClicked: { Shell.settingsOpen = false; Prefs.widgets = true; Shell.widgetEdit = true; } } }
         SRow { label: "Reset widgets"; SButton { text: "Defaults"; onClicked: { Prefs.widgetOrder = []; Prefs.reset(["widgetData", "widgetOrder"]); } } }
     }

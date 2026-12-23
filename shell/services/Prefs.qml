@@ -145,7 +145,6 @@ Singleton {
 
     // ── Widgets: `widgetOrder` lists ids, `widgetData[id]` = { type, size, x, y, cfg } ──
     property bool widgets: true
-    property string widgetStyle: "clear"     // clear tinted
     property var widgetOrder: ["w1", "w2", "w3", "w4"]
     property var widgetData: ({
         w1: { type: "weather", size: "m", x: 24, y: 54 },
@@ -181,7 +180,7 @@ Singleton {
         "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "spotClip", "spotMenus", "searchEngine",
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
         "desktopClock", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
-        "widgets", "widgetStyle", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents"]
+        "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents"]
     property bool loaded: false
     readonly property var defaults: ({})
 
