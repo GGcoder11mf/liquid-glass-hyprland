@@ -40,8 +40,10 @@ Item {
         id: banner
         FontRow {
             f: me; secs: false
-            px: me.areaW * 0.92 / (0.62 * (text.length - 1) + 0.36) / me.sx * Math.min(1.08, me.em / (236 * me.areaW / 1920))
-            Behavior on px { enabled: me.motion; NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
+            // before the screen's width is known: 0 / 0 is not a number, and a row sized with that never settles
+            readonly property bool known: me.areaW > 0 && me.em > 0 && me.sx > 0
+            px: known ? me.areaW * 0.92 / (0.62 * Math.max(1, text.length - 1) + 0.36) / me.sx * Math.min(1.08, me.em / (236 * me.areaW / 1920)) : 1
+            Behavior on px { enabled: me.motion && known; NumberAnimation { duration: 600; easing.type: Easing.OutCubic } }
         }
     }
     Component {

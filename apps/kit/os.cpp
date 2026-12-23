@@ -1,4 +1,6 @@
 #include "os.h"
+#include <QWindow>
+#include <QMouseEvent>
 #include <QClipboard>
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -31,7 +33,13 @@ Os* Os::create(QQmlEngine*, QJSEngine*) {
     return o;
 }
 
+bool Os::eventFilter(QObject* o, QEvent* e) {
+    if (e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseMove)
+        if (const auto* w = qobject_cast<QWindow*>(o); w && w->type() != Qt::Popup) m_at = static_cast<QMouseEvent*>(e)->position();
+    return false;
+}
 Os::Os(QObject* parent) : QObject(parent) {
+    if (qApp) qApp->installEventFilter(this);
     QString dir = qEnvironmentVariable("MACOS_STATE");
     if (dir.isEmpty()) dir = QDir::homePath() + "/.local/state/macos";
     m_file = dir + "/prefs.json";

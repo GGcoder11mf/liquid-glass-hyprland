@@ -8,6 +8,7 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include "watchdog.h"
 #include <QTimer>
 #include <QUrl>
 #include <QtQml/qqmlextensionplugin.h>
@@ -75,6 +76,7 @@ int main(int argc, char** argv) {
         malloc_trim(0);
     });
     QObject::connect(&app, &QGuiApplication::lastWindowClosed, &tidy, qOverload<>(&QTimer::start));
+    Watchdog::start(daemon);
     FilePortal::instance()->start();                                               // file dialogs of other apps
     emit Os::instance()->command(args, QDir::currentPath());
     return app.exec();

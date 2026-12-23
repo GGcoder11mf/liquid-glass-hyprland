@@ -1,4 +1,5 @@
 #include "ops.h"
+#include "watchdog.h"
 #include "entry.h"
 #include "tags.h"
 #include "trash.h"
@@ -129,7 +130,9 @@ template <class F> Job* Ops::start(const QString& title, const QString& icon, F&
     auto* t = new QTimer(j);
     connect(t, &QTimer::timeout, j, &Job::sample);
     t->start(200);
+    Watchdog::jobs++;
     pool.start([this, j, t, work = std::forward<F>(work)] {
+        struct Leave { ~Leave() { Watchdog::jobs--; } } leave;
         work(j);
         QMetaObject::invokeMethod(this, [this, j, t] {
             t->stop();

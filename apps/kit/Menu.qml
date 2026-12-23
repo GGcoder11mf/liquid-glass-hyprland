@@ -8,10 +8,9 @@ Item {
     readonly property bool open: pop.visible
     property var keep: null                 // focus goes back here
     signal closed
-    HoverHandler { id: hh; parent: root.parent }      // on the window itself: on this item it would keep every hover from what is underneath
     anchors.fill: parent
-    function point() { return Qt.point(hh.point.position.x, hh.point.position.y); }
-    function popup(items) { show(items, hh.point.position.x, hh.point.position.y, 1, 1); }
+    function point() { return Os.pointer(); }
+    function popup(items) { const p = Os.pointer(); show(items, p.x, p.y, 1, 1); }
     function popupAt(item, items) { const p = item.mapToItem(null, 0, 0); show(items, p.x, p.y, item.width, item.height + 5); }
     function show(items, x, y, w, h) {
         const v = items.filter(i => i && i.hidden !== true);

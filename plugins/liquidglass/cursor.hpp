@@ -1,7 +1,7 @@
 // ── 6. the pointer: one drop that changes shape, instead of pictures that swap ──
 // Every cursor of the theme is a light silhouette with dark ink in it. Both are turned into distance fields (how far
 // is this point from the outline?), and in-between shapes come from blending the fields, so an arrow flows into a
-// resize handle, an I-beam or a hand. The hotspot never moves. The last frame is the theme's own cursor again.
+// resize handle, an I-beam or a hand. The hotspot never moves, and the shapes do not slide. The last frame is the theme's own cursor again.
 #pragma once
 #include <hyprland/src/pointer/PointerManager.hpp>
 #include <hyprland/src/pointer/cursor/CursorManager.hpp>
@@ -10,6 +10,7 @@
 #include <hyprland/src/managers/eventLoop/EventLoopTimer.hpp>
 #include <hyprland/src/protocols/core/Seat.hpp>
 #include <hyprland/src/render/Renderer.hpp>
+#include <hyprland/src/state/MonitorState.hpp>
 #include <array>
 #include <cstring>
 #include <memory>
@@ -24,7 +25,7 @@ namespace Morph {
         float                             scale = 1;
         std::vector<float>                body, ink;             // signed distance in px, negative inside
         std::vector<std::array<float, 4>> px;                    // premultiplied r g b a
-        float                             cx = 0, cy = 0;        // centre of mass
+        float                             hx = 0, hy = 0;        // the hotspot in the theme's own picture
     };
     using PShape = std::shared_ptr<SShape>;
 
@@ -117,13 +118,11 @@ namespace Morph {
                 body[i]           = solid;
                 ink[i]            = solid * std::clamp((0.75F - light) / 0.5F, 0.F, 1.F);
                 mass += solid;
-                s->cx += solid * (X - s->r);
-                s->cy += solid * (Y - s->r);
             }
         if (mass < 6)
             return nullptr;                                      // an empty picture: the cursor is hidden
-        s->cx /= mass;
-        s->cy /= mass;
+        s->hx = std::round(hot.x);
+        s->hy = std::round(hot.y);
         s->body = field(body, n);
         s->ink  = field(ink, n);
         if (g_cache.size() > 64)
@@ -181,24 +180,36 @@ namespace Morph {
         return x * x * (3 - 2 * x);
     }
 
+    // The screen's pointer plane keeps its old place until it is told again, now with the new hotspot
+    static void settle() {
+        for (const auto& m : State::monitorState()->monitors()) {
+            if (!m->m_enabled || !m->m_output || m->m_transform != WL_OUTPUT_TRANSFORM_NORMAL) continue;
+            const auto p = Pointer::mgr()->position() - m->m_position;
+            if (p.x < 0 || p.y < 0 || p.x >= m->m_size.x || p.y >= m->m_size.y) continue;
+            m->m_output->moveCursor(p * m->m_scale, true);
+        }
+    }
     static void draw(float t) {
         const auto &A = *g_a, &B = *g_b;
         const float e = 1 - std::pow(1 - t, 2.3F), q = A.scale / B.scale;     // q: px of A per px of B
         const int   n = B.n, r = B.r;
-        const float ax = A.cx / q, ay = A.cy / q;                            // centre of A in px of B
-        const float mx = ax + (B.cx - ax) * e, my = ay + (B.cy - ay) * e;
+        // Both shapes stay where they belong around the hotspot: the old one melts towards it, the new one grows out of it.
+        // Sliding one onto the other looked as if the pointer itself moved.
+        // The picture is cut so that its hotspot is hardly further in than in the theme's pictures: should the screen show
+        // the new picture one refresh before the new place, nothing jumps.
+        const int   ox = std::clamp(r - (int)std::ceil(std::max(A.hx / q, B.hx)) - 2, 0, r), oy = std::clamp(r - (int)std::ceil(std::max(A.hy / q, B.hy)) - 2, 0, r);
         const float drop = 1.5F * B.scale * std::sin(M_PI * e);              // it draws together like a drop half way
         const float wa = 1 - smooth(0, 0.22F, e), wb = smooth(0.90F, 1, e);
         std::vector<uint8_t> out(n * n * 4);
         auto body = [&](float x, float y) {
-            return (at(A.body, A.n, (x - mx + ax) * q + A.r, (y - my + ay) * q + A.r) / q) * (1 - e) + at(B.body, n, x - mx + B.cx + r, y - my + B.cy + r) * e - drop;
+            return (at(A.body, A.n, x * q + A.r, y * q + A.r) / q) * (1 - e) + at(B.body, n, x + r, y + r) * e - drop;
         };
         for (int j = 0; j < n; ++j)
             for (int i = 0; i < n; ++i) {
-                const float x = i - r, y = j - r;
+                const float x = i + ox - r, y = j + oy - r;
                 const float s = body(x, y);
                 if (s > 5 * B.scale && wa <= 0 && wb <= 0) continue;
-                const float axp = (x - mx + ax) * q + A.r, ayp = (y - my + ay) * q + A.r, bxp = x - mx + B.cx + r, byp = y - my + B.cy + r;
+                const float axp = x * q + A.r, ayp = y * q + A.r, bxp = x + r, byp = y + r;
                 const float k   = (at(A.ink, A.n, axp, ayp) / q) * (1 - e) + at(B.ink, n, bxp, byp) * e - drop;
                 const float cs = std::clamp(0.5F - s, 0.F, 1.F), ck = std::min(cs, std::clamp(0.5F - k, 0.F, 1.F));
                 const float sh = 0.30F * (1 - smooth(-1.F, 2.6F * B.scale, body(x, y - B.scale))) * (1 - cs);
@@ -210,8 +221,9 @@ namespace Morph {
                 auto     b8 = [&](float v) { return (uint8_t)std::lround(std::clamp(v, 0.F, std::min(1.F, c[3])) * 255); };
                 p[0] = b8(c[2]); p[1] = b8(c[1]); p[2] = b8(c[0]); p[3] = (uint8_t)std::lround(std::clamp(c[3], 0.F, 1.F) * 255);
             }
-        g_frame = makeShared<Pointer::Cursor::CCursorBuffer>(out.data(), Vector2D{(double)n, (double)n}, Vector2D{(double)r, (double)r});
-        Pointer::mgr()->setCursorBuffer(g_frame, Vector2D{r / B.scale, r / B.scale}, B.scale);
+        g_frame = makeShared<Pointer::Cursor::CCursorBuffer>(out.data(), Vector2D{(double)n, (double)n}, Vector2D{(double)(r - ox), (double)(r - oy)});
+        Pointer::mgr()->setCursorBuffer(g_frame, Vector2D{(r - ox) / B.scale, (r - oy) / B.scale}, B.scale);
+        settle();
     }
 
     static void stop() {
@@ -232,6 +244,7 @@ namespace Morph {
             const auto done = g_finish;
             stop();
             if (done) done();
+            settle();
             return;
         }
         draw(t);

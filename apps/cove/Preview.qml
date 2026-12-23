@@ -37,7 +37,7 @@ Item {
             sourceComponent: p.kind === "image" ? (p.st.mime === "image/gif" ? gif : image) : p.kind === "video" || p.kind === "audio" ? media : p.textual ? text : p.kind === "archive" ? archive : p.kind === "font" ? font : plain
         }
     }
-    Component { id: gif; AnimatedImage { source: "file://" + encodeURI(p.path).replace(/#/g, "%23").replace(/\?/g, "%3F"); fillMode: Image.PreserveAspectFit; asynchronous: true; autoTransform: true } }
+    Component { id: gif; AnimatedImage { source: "file://" + encodeURI(p.path).replace(/#/g, "%23").replace(/\?/g, "%3F"); fillMode: Image.PreserveAspectFit; asynchronous: true; autoTransform: true; cache: false; playing: visible && Window.window?.visible === true } }
     Component {
         id: image
         Item {

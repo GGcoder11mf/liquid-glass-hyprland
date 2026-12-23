@@ -3,6 +3,7 @@
 // single instance with commands, clipboard, opening files.
 #include <QJSValue>
 #include <QObject>
+#include <QPointF>
 #include <QVariantMap>
 #include <QFileSystemWatcher>
 #include <QLocalServer>
@@ -33,6 +34,7 @@ class Os : public QObject {
     Q_INVOKABLE void zoom();
     Q_INVOKABLE void fullscreen();
     Q_INVOKABLE void placePopup(QObject* window, int x, int y, int w = 1, int h = 1, bool beside = false);
+    Q_INVOKABLE QPointF pointer() const { return m_at; }     // in the window that got the last pointer event
     Q_INVOKABLE void shell(const QStringList& ipc);          // qs ipc call … of the desktop shell
     static QByteArray hypr(const QByteArray& cmd);           // hyprctl over its socket (no process)
 
@@ -55,7 +57,11 @@ class Os : public QObject {
     void prefsChanged();
     void command(const QStringList& args, const QString& cwd);
 
+  protected:
+    bool eventFilter(QObject* o, QEvent* e) override;
+
   private:
+    QPointF m_at;
     void load();
     QVariantMap        m_prefs;
     QFileSystemWatcher m_watch;
