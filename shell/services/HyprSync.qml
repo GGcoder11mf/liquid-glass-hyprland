@@ -29,8 +29,8 @@ Singleton {
         if (P.nightShift) {
             const w = Math.round(P.nightShiftWarmth * 100);
             shader = `${state}/nightshift-${w}.glsl`;
-            nsFile.path = shader;
-            nsFile.setText(`#version 300 es
+            if (nsDone !== shader) nsFile.path = shader;
+            if (nsDone !== shader) nsFile.setText(`#version 300 es
 precision highp float;
 in vec2 v_texcoord;
 uniform sampler2D tex;
@@ -40,6 +40,7 @@ void main() {
     fragColor = vec4(c.r, c.g * ${n(1 - 0.32 * w / 100)}, c.b * ${n(1 - 0.66 * w / 100)}, c.a);
 }
 `);
+            if (nsDone !== shader) shader = "";      // onSaved comes back here
         }
         const lua = `
 hl.config({
@@ -129,7 +130,14 @@ $realname = ${Sys.userName || Quickshell.env("USER")}
     // MACOS_TEST=1 (a nested test compositor): no idle daemon — its "loginctl lock-session" would lock the real session too
     Timer { id: idleRestart; interval: 300; onTriggered: idle.running = Quickshell.env("MACOS_TEST") !== "1" }
 
-    FileView { id: nsFile; printErrors: false }
+    // Hyprland is told about the shader only once the file is really there; otherwise it shows a red error bar
+    property string nsDone: ""
+    FileView {
+        id: nsFile
+        printErrors: false; preload: false
+        onSaved: { root.nsDone = path; root.apply(); }
+        onSaveFailed: console.warn("Night Shift: could not write " + path)
+    }
     FileView { id: idleFile; path: root.rice + "/generated/hypridle.conf"; printErrors: false }
     // hypridle belongs to the shell: it restarts with the new timeouts whenever they change
     Process {
