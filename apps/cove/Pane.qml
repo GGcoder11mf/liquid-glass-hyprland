@@ -185,6 +185,7 @@ FocusScope {
         const items = apps => [
             { text: "Open", icon: folder ? "folder_open" : "open_in_new", action: () => openSelected() },
             folder ? { text: "Open in New Tab", icon: "tab", action: () => win.addTab(e.path) } : null,
+            folder ? { text: "Add to Dock", icon: "dock_to_bottom", action: () => Os.shell(["shell", "stack", e.path]) } : null,
             folder ? { text: "Open in New Window", icon: "select_window", action: () => app.open(e.path) } : null,
             !folder ? { text: "Open With", icon: "apps", sub: apps.map(a => ({ text: a.name + (a.isDefault ? " (default)" : ""), image: a.icon ? "image://icon/" + encodeURIComponent(a.icon) : "", action: () => Fs.openWith(a.id, l) })).concat(apps.length ? [{ sep: true }] : []).concat([{ text: "Other…", action: () => win.openWith(l, e.mime) }]) } : null,
             loc.startsWith("search:") || loc.includes(":") ? { text: "Show in Folder", icon: "folder_open", action: () => go(e.path.replace(/\/[^/]*$/, "") || "/", [e.path]) } : null,

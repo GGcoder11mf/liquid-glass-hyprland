@@ -18,6 +18,8 @@ ShellRoot {
     MenuBar {}
     Dock {}
     GenieLayer {}
+    StageStrip {}
+    StackView {}
     Popups {}
     StatusMenus {}
     ControlCenter {}

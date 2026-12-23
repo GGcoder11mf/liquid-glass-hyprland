@@ -32,6 +32,7 @@ Singleton {
         record:    { g: 4, name: "Screen Recording", icon: "screen_record",     s: small },
         text:      { g: 4, name: "Copy Text",        icon: "text_fields",       s: small },
         colour:    { g: 4, name: "Pick a Colour",    icon: "colorize",          s: small },
+        stage:     { g: 5, name: "Stage Manager",    icon: "view_sidebar",      s: small },
         tiling:    { g: 5, name: "Tiling",           icon: "grid_view",         s: small },
         left:      { g: 5, name: "Tile Left",        icon: "splitscreen_left",  s: small },
         right:     { g: 5, name: "Tile Right",       icon: "splitscreen_right", s: small },
@@ -107,6 +108,7 @@ Singleton {
         case "glass": return Prefs.glassTint >= 0.5;
         case "focus": return Prefs.dnd;
         case "awake": return Prefs.caffeine;
+        case "stage": return Prefs.stageManager;
         case "tiling": return Prefs.tiling;
         case "capture": case "record": return Cap.recording;
         case "timer": return Shell.timerEnd > 0;
@@ -122,7 +124,7 @@ Singleton {
         case "bluetooth": return !Bt.on ? "Off" : Bt.connected.length ? Bt.connected[0].name : "On";
         case "mic": return Audio.micMuted ? "Off" : "On";
         case "focus": return Prefs.dnd ? "On" : "";
-        case "mute": case "dark": case "night": case "glass": case "awake": case "tiling": return lit(id) ? "On" : "Off";
+        case "mute": case "dark": case "night": case "glass": case "awake": case "stage": case "tiling": return lit(id) ? "On" : "Off";
         case "capture": case "record": return Cap.recording ? "Stop" : "";
         case "timer": return lit(id) ? "Stop" : "5 minutes";
         }
@@ -153,6 +155,7 @@ Singleton {
         case "record": Shell.closeAll(); if (Cap.recording) Cap.stop(); else Cap.show("rec-screen"); break;
         case "text": later("exec " + Menus.filesCmd.replace("files.sh", "ocr.sh")); break;
         case "colour": later("hyprpicker -a -f hex"); break;
+        case "stage": if (!Prefs.stageManager && Prefs.tiling) Shell.setTiling(false); Prefs.stageManager = !Prefs.stageManager; break;
         case "tiling": Shell.setTiling(!Prefs.tiling); break;
         case "left": case "right": case "fill": tile(id); break;
         case "mission": Shell.toggleOverlay("mission"); break;

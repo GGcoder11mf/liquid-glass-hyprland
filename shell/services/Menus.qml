@@ -147,6 +147,7 @@ Singleton {
         { text: "Enter Full Screen", shortcut: "⌃⌘F", enabled: win !== null, action: () => Windows.windowOp("fullscreen") },
         ...own("View"),
         { sep: true },
+        { text: "Stage Manager", icon: "view_sidebar", checked: Prefs.stageManager, action: () => { if (!Prefs.stageManager) Prefs.tiling = false; Prefs.stageManager = !Prefs.stageManager; } },
         { text: "Tiling Mode", checked: Prefs.tiling, action: () => Shell.setTiling(!Prefs.tiling) },
         { text: "Show Dock", checked: !Prefs.dockAutohide, action: () => Prefs.dockAutohide = !Prefs.dockAutohide },
         { sep: true },

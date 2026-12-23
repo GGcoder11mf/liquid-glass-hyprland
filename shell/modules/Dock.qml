@@ -46,6 +46,7 @@ Variants {
             const out = pinned.map(id => ({ kind: "app", id: id, pinned: true }));
             for (const id of extra) out.push({ kind: "app", id: id, pinned: false });
             out.push({ kind: "sep", id: "sep" });
+            for (const p of Stacks.list) out.push({ kind: "stack", id: p });
             for (const w of Windows.minimized) out.push({ kind: "min", id: Apps.idOf(Windows.cls(w)), win: w });
             out.push({ kind: "trash", id: "trash" });
             return out;
@@ -166,7 +167,16 @@ Variants {
             const it = items[i];
             const running = it.kind === "app" && Windows.isRunning(it.id);
             let m = [];
-            if (it.kind === "trash") {
+            if (it.kind === "stack") {
+                const mode = Stacks.modeOf(Prefs.dockStacks.find(s => Stacks.pathOf(s) === it.id) ?? "");
+                m = [{ header: "View Content as" },
+                     { text: "Fan", icon: "network_wifi", checked: mode === "fan", action: () => Stacks.setMode(it.id, "fan") },
+                     { text: "Grid", icon: "grid_view", checked: mode === "grid", action: () => Stacks.setMode(it.id, "grid") },
+                     { text: "Automatic", icon: "auto_awesome", checked: mode === "auto", action: () => Stacks.setMode(it.id, "auto") },
+                     { sep: true },
+                     { text: "Remove from Dock", icon: "remove_circle", action: () => Stacks.remove(it.id) },
+                     { text: "Open “" + Stacks.name(it.id) + "”", icon: "folder_open", action: () => Menus.open(Stacks.full(it.id)) }];
+            } else if (it.kind === "trash") {
                 m = [{ text: "Open", action: () => Menus.open("trash:///") },
                      { sep: true },
                      { text: "Empty Trash", enabled: Trash.full, action: () => Shell.confirm("trash") }];
@@ -191,13 +201,15 @@ Variants {
                     m.push({ text: "Quit", action: () => Windows.quitApp(it.id) });
                 } else {
                     m.push({ text: "Open", action: () => Apps.launchId(it.id) });
+                    if (Stacks.background.includes(it.id)) m.push({ text: "Stop Running in Background", icon: "cancel", action: () => Stacks.stop(it.id) });
                 }
             }
             const L = layout;
-            Shell.openMenu("dock:" + it.id, m, modelData.x + L.xs[i] + L.sizes[i] / 2, modelData.height - dockH - bottomGap - 8, true);
+            Shell.openMenu("dock:" + it.id, Menus.dress(m), modelData.x + L.xs[i] + L.sizes[i] / 2, modelData.height - dockH - bottomGap - 8, true);
         }
         function activate(i: int): void {
             const it = items[i];
+            if (it.kind === "stack") { const L = layout, s = L.sizes[i]; Stacks.toggle(it.id, Qt.rect(L.xs[i] + (s - size) / 2, modelData.height - bottomGap - pad - size, size, size)); return; }
             Shell.closeAll();
             if (it.kind === "trash") Menus.open("trash:///");
             else if (it.kind === "min") Windows.restore(it.win);
@@ -333,9 +345,41 @@ Variants {
 
                         // drawn once at full magnification, then only scaled by the GPU. (IconImage would render the SVG
                         // again for every size, which made the Dock drop to 20 fps under the pointer.)
+                        Item {                      // a folder: the newest three on a pile, or an arrow while it is open
+                            id: pile
+                            visible: cell.modelData.kind === "stack"
+                            width: dock.maxSize; height: dock.maxSize
+                            transformOrigin: Item.TopLeft; scale: cell.s / dock.maxSize
+                            readonly property var fs: visible ? (Stacks.files[cell.modelData.id] ?? []).slice(0, 3) : []
+                            readonly property bool open: visible && Stacks.open === cell.modelData.id
+                            property real o: open ? 1 : 0
+                            Behavior on o { NumberAnimation { duration: 180 } }
+                            IconImage { visible: pile.visible && !pile.fs.length; opacity: 1 - pile.o; anchors.centerIn: parent; implicitSize: pile.width * 0.94; source: Quickshell.iconPath("folder"); mipmap: true }
+                            Repeater {
+                                model: pile.fs.slice().reverse()
+                                Item {
+                                    required property var modelData
+                                    required property int index
+                                    readonly property int back: pile.fs.length - 1 - index
+                                    width: pile.width * (0.86 - back * 0.07); height: pile.height * 0.70
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    y: pile.height * (0.24 - back * 0.115); opacity: 1 - pile.o
+                                    ClippingRectangle {
+                                        visible: modelData.pic; anchors.fill: parent; radius: pile.width * 0.06; color: "#888"
+                                        Image { anchors.fill: parent; source: modelData.pic ? modelData.url : ""; sourceSize: Qt.size(128, 128); fillMode: Image.PreserveAspectCrop; asynchronous: true; mipmap: true }
+                                    }
+                                    IconImage { visible: !modelData.pic; anchors.centerIn: parent; implicitSize: parent.height; source: modelData.pic ? "" : Stacks.icon(modelData); mipmap: true }
+                                }
+                            }
+                            Rectangle {
+                                anchors.fill: parent; anchors.margins: pile.width * 0.05; radius: width * 0.235; opacity: pile.o; visible: opacity > 0
+                                color: Theme.dark ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(0, 0, 0, 0.32)
+                                Sym { anchors.centerIn: parent; text: "keyboard_arrow_down"; size: pile.width * 0.6; weight: 600; color: "white" }
+                            }
+                        }
                         AppIcon {
-                            visible: cell.modelData.kind !== "min"
-                            source: Apps.icon(cell.modelData.id)
+                            visible: cell.modelData.kind !== "min" && cell.modelData.kind !== "stack"
+                            source: cell.modelData.kind === "stack" ? "" : Apps.icon(cell.modelData.id)
                             size: dock.maxSize; res: dock.maxSize
                             keep: true
                             transformOrigin: Item.TopLeft
@@ -384,11 +428,12 @@ Variants {
                     }
 
                     Rectangle {                     // running indicator
-                        visible: cell.running && Prefs.dockIndicators
+                        readonly property bool quiet: !cell.running && cell.modelData.kind === "app" && Stacks.background.includes(cell.modelData.id)     // no window, but not gone
+                        visible: (cell.running || quiet) && Prefs.dockIndicators
                         width: 4; height: 4; radius: 2
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: cell.height + dock.pad - 7.5
-                        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.78) : Qt.rgba(0, 0, 0, 0.62)
+                        color: quiet ? Qt.rgba(0.55, 0.55, 0.57, 0.85) : Theme.dark ? Qt.rgba(1, 1, 1, 0.78) : Qt.rgba(0, 0, 0, 0.62)
                     }
                 }
             }
@@ -466,6 +511,16 @@ Variants {
                 onCanceled: { dock.pressIndex = -1; dock.dragIndex = -1; }
             }
 
+            // files dropped on a folder, the Trash or an app
+            DropArea {
+                anchors.fill: parent
+                keys: ["text/uri-list"]
+                onEntered: d => { dock.mouseX = d.x; dock.hovered = true; }
+                onPositionChanged: d => dock.mouseX = d.x
+                onExited: dock.hovered = false
+                onDropped: d => { const it = dock.items[dock.hoverIndex]; dock.hovered = false; if (it && Stacks.drop(it, d.urls)) d.accept(Qt.CopyAction); }
+            }
+
             // name label: one label that glides from icon to icon. Its place is always "where the icon is now" plus a
             // leftover offset that a critically damped spring takes to zero: it keeps its speed when the next icon comes
             // before it has arrived (fast sweeps), and it never trails behind the magnified icon once it is there.
@@ -473,7 +528,7 @@ Variants {
                 id: tip
                 readonly property int idx: dock.hoverIndex
                 // stays up between icons (divider, edges) as long as the pointer is on the Dock
-                readonly property bool show: (idx >= 0 || shownIdx >= 0) && dock.hovered && !dock.menuOpen && dock.dragIndex < 0 && dock.pressIndex < 0
+                readonly property bool show: (idx >= 0 || shownIdx >= 0) && dock.hovered && !dock.menuOpen && dock.dragIndex < 0 && dock.pressIndex < 0 && Stacks.open === ""
                 property int shownIdx: -1
                 property string oldText: ""
                 property bool gliding: false
@@ -505,7 +560,7 @@ Variants {
 
                 function nameOf(i: int): string {
                     const it = dock.items[i];
-                    return !it ? "" : it.kind === "min" ? (it.win?.title ?? "") : Apps.name(it.id);
+                    return !it ? "" : it.kind === "min" ? (it.win?.title ?? "") : it.kind === "stack" ? Stacks.name(it.id) : Apps.name(it.id);
                 }
                 onIdxChanged: {
                     if (idx < 0 || idx === shownIdx) return;

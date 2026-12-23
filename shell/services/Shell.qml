@@ -153,6 +153,7 @@ Singleton {
         function event(icon: string, title: string, sub: string): void { root.islandEvent(icon, title, sub, "transparent"); }
         function progress(id: string, icon: string, title: string, value: real, note: string): void { root.progress(id, icon, title, value, note); }
         function endprogress(id: string): void { root.endTask(id); }
+        function stack(path: string): void { Stacks.add(path); }
         function timer(sec: real, name: string): void { root.startTimer(sec, name); }
         function clock(edit: bool): void { root.closeAll(); root.clockEdit = edit; }
         function controls(edit: bool): void { if (root.popup !== "control") root.togglePopup("control", -1); root.ccEdit = edit; }

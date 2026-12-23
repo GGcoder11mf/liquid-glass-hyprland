@@ -45,6 +45,7 @@ Singleton {
 
     // ── Windows ──
     property bool tiling: false
+    property bool stageManager: false        // one app at a time, the others wait at the left edge (Stage.qml)
     property int rounding: 16
     property bool borders: true
     property bool shadows: true
@@ -76,6 +77,7 @@ Singleton {
     property bool dockAutohide: false
     property string minimizeEffect: "genie"  // genie, off
     property bool dockShowRecents: true
+    property var dockStacks: ["~/Downloads"] // folders beside the Trash (Stacks.qml)
     property bool dockIndicators: true
     property bool dockBounce: true
     property var dockPinned: ["rice.cove", "org.kde.dolphin", "launchpad", "rice.ripple", "zen", "foot", "code-oss", "spotify", "discord", "com.obsproject.Studio", "steam", "settings"]
@@ -201,10 +203,10 @@ Singleton {
     property var launches: ({})
 
     readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassTint", "iconStyle", "iconTint", "barOrder", "ccItems", "hiddenApps", "barFocus", "menuIcons", "barAwake", "barDark", "barNight", "barCapture", "barLoad", "glassClarity", "glassRefraction", "glassBulb",
-        "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
+        "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "stageManager", "rounding", "borders", "shadows",
         "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "keepSizes", "glassButtons", "clockOnDesktop", "snap", "edgeTiling", "snapAssist", "shelf",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",
-        "dockLiquid", "dockAutohide", "minimizeEffect", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
+        "dockLiquid", "dockAutohide", "minimizeEffect", "dockShowRecents", "dockStacks", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
         "menuBarBackground", "clock24h", "clockSeconds", "clockDate", "clockWeekday", "barMedia", "barSound", "barBluetooth",
         "barNetwork", "barSpotlight", "barTray", "barWeather", "dnd", "bannerSeconds", "notifPreviews", "nightShift",
         "nightShiftAuto", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",

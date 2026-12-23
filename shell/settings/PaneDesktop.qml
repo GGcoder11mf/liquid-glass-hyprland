@@ -26,6 +26,7 @@ Column {
 
     Group {
         title: "Windows"
+        SToggle { label: "Stage Manager"; sub: "One app in the middle, the others wait at the left edge. Shift-click one to put it beside"; key: "stageManager"; enabled: !Prefs.tiling }
         SToggle { label: "Tiling"; sub: "Arrange windows side by side automatically instead of floating them"; key: "tiling" }
         SToggle { label: "Title bars"; sub: "Traffic-light title bars on apps without their own"; key: "titlebars" }
         SSlider { label: "Title bar height"; enabled: Prefs.titlebars; key: "titlebarHeight"; from: 24; to: 44; step: 1; fmt: v => Math.round(v) + " px" }

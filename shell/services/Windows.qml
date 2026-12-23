@@ -61,7 +61,10 @@ Singleton {
         if (isSpecial(t)) restore(t);
         else Hyprland.dispatch(`hl.dsp.focus({ window = "${sel(t)}" })`);
     }
-    function restore(t: var): void { if (t && !Genie.restore(t)) bring(t); }
+    function restore(t: var): void {
+        if (t && wsName(t) === "special:stage") { if (Stage.homeOf(t) !== Stage.ws) goWorkspace(Stage.homeOf(t)); Qt.callLater(() => Stage.show(Stage.stageOf(t.address, cls(t)))); return; }
+        if (t && !Genie.restore(t)) bring(t);
+    }
     function bring(t: var): void {
         const ws = Hyprland.focusedWorkspace?.id ?? 1;
         Hyprland.dispatch(`hl.dsp.window.move({ window = "${sel(t)}", workspace = ${ws}, follow = true })`);
