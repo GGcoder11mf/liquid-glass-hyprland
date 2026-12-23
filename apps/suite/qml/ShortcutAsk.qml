@@ -10,7 +10,7 @@ AppWindow {
     width: long_ ? 560 : 400
     minimumWidth: 300; minimumHeight: 100
     // as large as what it says, then fixed: so it floats in the middle
-    function fit(): void { head.forceLayout(); const h = o.kind === "list" ? head.height + 84 + Math.min(10, (o.list ?? []).length) * 34 : Math.min(520, Math.max(130, head.height + (o.kind === "text" ? 122 : 84))); minimumWidth = maximumWidth = width; height = h; minimumHeight = maximumHeight = h; visible = true; }
+    function fit(): void { const up = who.implicitHeight + 4 + Math.min(360, tt.implicitHeight), h = o.kind === "list" ? up + 84 + Math.min(10, (o.list ?? []).length) * 34 : Math.min(520, Math.max(130, up + (o.kind === "text" ? 122 : 84))); minimumWidth = maximumWidth = width; height = h; minimumHeight = maximumHeight = h; visible = true; }
     property int at: 0
     function yes(): void { Sys.answer(JSON.stringify({ v: o.kind === "text" ? f.text : o.kind === "list" ? String(o.list[at] ?? "") : "ok" })); }
     function no(): void { Sys.answer(""); }
@@ -28,8 +28,8 @@ AppWindow {
     }
     Column {
         id: head
-        x: 72; y: 18; width: parent.width - 92; spacing: 4
-        Txt { width: parent.width; text: w.o.name ?? ""; color: Theme.text2; font.pixelSize: 12 }
+        x: 72; y: 18; width: w.width - 92; spacing: 4
+        Txt { id: who; width: parent.width; text: w.o.name ?? ""; color: Theme.text2; font.pixelSize: 12 }
         Flickable {
             width: parent.width; height: Math.min(360, tt.implicitHeight); contentHeight: tt.implicitHeight; clip: true; boundsBehavior: Flickable.StopAtBounds
             TextEdit { id: tt; width: parent.width; readOnly: true; selectByMouse: w.o.kind === "show"; wrapMode: TextEdit.Wrap; textFormat: TextEdit.PlainText; text: w.o.title || (w.o.kind === "show" ? "Nothing" : ""); color: Theme.text; selectionColor: Theme.accent; font.family: Theme.font; font.pixelSize: w.long_ ? 13 : 15; font.weight: w.long_ ? Font.Normal : Font.DemiBold }

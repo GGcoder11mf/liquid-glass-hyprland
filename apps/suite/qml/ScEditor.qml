@@ -174,7 +174,7 @@ Item {
     Sheet {
         id: look
         w: 372; title: "Colour and Symbol"
-        Row { spacing: 9; Repeater { model: ed.win.colors; Rectangle { required property string modelData; width: 25; height: 25; radius: 13; color: modelData; border.width: ed.sc.color === modelData ? 3 : 0; border.color: Theme.text; MouseArea { anchors.fill: parent; onClicked: { ed.sc = Object.assign({}, ed.sc, { color: parent.modelData }); ed.flush(); } } } } }
+        Row { spacing: 5.7; Repeater { model: ed.win.colors; Rectangle { required property string modelData; width: 25; height: 25; radius: 13; color: modelData; border.width: ed.sc.color === modelData ? 3 : 0; border.color: Theme.text; MouseArea { anchors.fill: parent; onClicked: { ed.sc = Object.assign({}, ed.sc, { color: parent.modelData }); ed.flush(); } } } } }
         Grid { columns: 8; spacing: 4; Repeater { model: ed.win.symbols; Hover { required property string modelData; width: 38; height: 36; radius: 9; active: ed.sc.icon === modelData; activeColor: ed.sc.color ?? Theme.accent; onClicked: { ed.sc = Object.assign({}, ed.sc, { icon: modelData }); ed.flush(); } Sym { anchors.centerIn: parent; text: parent.modelData; size: 21; fill: 1; color: parent.active ? "white" : Theme.text } } } }
         Btn { anchors.right: parent.right; text: "Done"; primary: true; onClicked: look.open = false }
     }
