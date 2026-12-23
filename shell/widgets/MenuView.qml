@@ -16,7 +16,7 @@ Item {
 
     readonly property bool hasChecks: items.some(i => i.checked !== undefined)
     readonly property bool hasIcons: items.some(i => (i.icon && Prefs.menuIcons) || i.image)
-    readonly property real leftPad: 10 + (hasChecks ? 14 : 0) + (hasIcons ? 24 : 0)
+    readonly property real leftPad: 11 + (hasChecks ? 14 : 0) + (hasIcons ? 25 : 0)
     readonly property real contentW: {
         let w = 0;
         for (const it of items) {
@@ -85,7 +85,7 @@ Item {
 
                 Rectangle {
                     visible: row.sep
-                    x: 10; width: parent.width - 20
+                    x: 11; width: parent.width - 22
                     anchors.verticalCenter: parent.verticalCenter
                     height: 1
                     color: Theme.separator
@@ -93,7 +93,7 @@ Item {
                 Rectangle {
                     visible: row.hot
                     anchors.fill: parent
-                    radius: 6
+                    radius: Theme.radiusMenu - Theme.menuPad
                     color: Theme.accent
                 }
                 Txt {
@@ -115,13 +115,13 @@ Item {
                 }
                 Item {
                     visible: !!((modelData.icon && Prefs.menuIcons) || modelData.image)
-                    x: 10 + (root.hasChecks ? 14 : 0)
+                    x: 12 + (root.hasChecks ? 14 : 0)
                     width: 16; height: 16
                     anchors.verticalCenter: parent.verticalCenter
                     Sym {
                         visible: !!modelData.icon && Prefs.menuIcons
                         anchors.centerIn: parent
-                        size: 16; fill: 1
+                        size: 17
                         text: modelData.icon ?? ""
                         color: row.hot ? Theme.accentInk : row.enabled ? Theme.text : Theme.text3
                     }
@@ -147,7 +147,7 @@ Item {
                     id: shortTxt
                     visible: !!modelData.shortcut
                     anchors.right: parent.right
-                    anchors.rightMargin: 10
+                    anchors.rightMargin: 11
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.shortcut ?? ""
                     color: row.hot ? Theme.accentInk : Theme.text3

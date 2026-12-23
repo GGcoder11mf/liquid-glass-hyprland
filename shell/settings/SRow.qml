@@ -13,17 +13,17 @@ Item {
     property string image: ""
     default property alias trailing: tr.data
     width: parent ? parent.width : 0
-    implicitHeight: Math.max(sub !== "" ? 50 : 40, tr.childrenRect.height + 14)
+    implicitHeight: Math.max(sub !== "" ? 50 : 38, tr.childrenRect.height + 14)
     opacity: enabled ? 1 : 0.45
 
     Rectangle {
         visible: r.y > 0
-        x: 12; width: parent.width - 24; height: 1
+        x: 10; width: parent.width - 20; height: 1
         color: Theme.separator
     }
     Row {
         id: lead
-        x: 12
+        x: 10
         anchors.verticalCenter: parent.verticalCenter
         spacing: 10
         Rectangle {
@@ -49,7 +49,7 @@ Item {
     Item {
         id: tr
         anchors.right: parent.right
-        anchors.rightMargin: 12
+        anchors.rightMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         width: childrenRect.width
         height: childrenRect.height

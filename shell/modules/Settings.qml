@@ -83,9 +83,9 @@ Scope {
             // ── sidebar: floating inset glass ──
             Rectangle {
                 id: side
-                x: 7; y: 7
-                width: 233; height: parent.height - 14
-                radius: 12
+                x: 8; y: 8
+                width: 233; height: parent.height - 16
+                radius: Theme.radiusWindow - 8
                 color: "transparent"
                 ControlGlass { knobR_: Qt.rect(0, 0, side.width, side.height); radius: side.radius; color: Theme.side; rim: 1.15 }
 
@@ -93,7 +93,7 @@ Scope {
 
                 // traffic lights
                 Lights {
-                    x: 14; y: 14; z: 2
+                    x: 11; y: 11; z: 2
                     active: win.active ?? true
                     onHit: i => { if (i === 0) Shell.settingsOpen = false; else if (i === 1) Shell.hypr("MAC.minimize()"); else Shell.hypr("MAC.zoom()"); }
                 }
@@ -101,13 +101,13 @@ Scope {
                 // search
                 Rectangle {
                     id: search
-                    x: 10; y: 40
-                    width: parent.width - 20; height: 28; radius: 8
+                    x: 10; y: 42
+                    width: parent.width - 20; height: 28; radius: 14
                     color: Theme.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.05)
-                    Sym { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "search"; size: 16; color: Theme.text2 }
+                    Sym { x: 9; anchors.verticalCenter: parent.verticalCenter; text: "search"; size: 16; color: Theme.text2 }
                     TextInput {
                         id: q
-                        x: 30; width: parent.width - 38
+                        x: 31; width: parent.width - 42
                         anchors.verticalCenter: parent.verticalCenter
                         font.family: Theme.font; font.pixelSize: Theme.textMd
                         color: Theme.text
@@ -246,10 +246,10 @@ Scope {
             color: Theme.dark ? Qt.rgba(0.11, 0.11, 0.125, 0.9) : Qt.rgba(0.96, 0.96, 0.97, 0.92)
             onVisibleChanged: if (!visible) Shell.aboutOpen = false
             Row {
-                x: 14; y: 14; spacing: 8; z: 2
+                x: 12; y: 12; spacing: 9; z: 2
                 Lights { onHit: i => { if (i === 0) Shell.aboutOpen = false; } }
-                Rectangle { width: 12; height: 12; radius: 6; color: Theme.dark ? "#4a4a4e" : "#d0d0d4" }
-                Rectangle { width: 12; height: 12; radius: 6; color: Theme.dark ? "#4a4a4e" : "#d0d0d4" }
+                Rectangle { width: 14; height: 14; radius: 7; color: Theme.dark ? "#4a4a4e" : "#d0d0d4" }
+                Rectangle { width: 14; height: 14; radius: 7; color: Theme.dark ? "#4a4a4e" : "#d0d0d4" }
             }
             MouseArea { width: parent.width; height: 40; onPressed: parent.startSystemMove() }
             Column {

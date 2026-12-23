@@ -6,7 +6,7 @@ Item {
     id: root
     property bool checked: false
     signal toggled(bool value)
-    implicitWidth: 38; implicitHeight: 20
+    implicitWidth: 36; implicitHeight: 16
     property real pos: checked ? 1 : 0
     // it lifts off as a drop of glass, travels, and only then settles: half a second in all, enough to see the glass
     readonly property bool up: ma.pressed || slide.running
@@ -18,10 +18,10 @@ Item {
     opacity: enabled ? 1 : 0.4
     ControlGlass {
         readonly property real kw: 22 + 15 * root.held
-        readonly property real kh: 16 + 11 * root.held
+        readonly property real kh: 13 + 13 * root.held
         pad: 12
         trackR: Qt.rect(0, 0, root.width, root.height)
-        knobR_: Qt.rect(13 + (root.width - 26) * root.pos - kw / 2, (root.height - kh) / 2, kw, kh)
+        knobR_: Qt.rect(12.5 + (root.width - 25) * root.pos - kw / 2, (root.height - kh) / 2, kw, kh)
         colorOff: root.blend(Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.14), Theme.accent, Math.max(0, Math.min(1, root.pos)))
         fillTo: -100
         glass: root.held; rim: 0; shadow: 0.22

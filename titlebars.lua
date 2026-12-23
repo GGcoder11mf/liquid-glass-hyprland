@@ -29,8 +29,8 @@ hl.config({
             bar_text_align             = "center",
             bar_title_enabled          = true,
             bar_buttons_alignment      = "left",
-            bar_padding                = 14,
-            bar_button_padding         = 8,
+            bar_padding                = 10,
+            bar_button_padding         = 9,
             bar_part_of_window         = true,
             bar_precedence_over_border = true,
             icon_on_hover              = true,
@@ -42,7 +42,7 @@ hl.config({
 
 -- traffic lights; with left alignment the first button added is the leftmost: close, minimise, zoom
 local function btn(bg, icon, action)
-    hl.plugin.hyprbars.add_button({ bg_color = bg, fg_color = "rgba(00000099)", size = 12, icon = icon, action = action })
+    hl.plugin.hyprbars.add_button({ bg_color = bg, fg_color = "rgba(00000099)", size = 14, icon = icon, action = action })
 end
 if not MAC.bars_added then
     btn("rgb(ff5f57)", "×", [[hyprctl dispatch 'hl.dsp.window.close()']])

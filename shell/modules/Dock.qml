@@ -28,12 +28,12 @@ Variants {
         // ── metrics ──
         readonly property int size: Prefs.dockSize
         readonly property int maxSize: Prefs.dockMagnify ? Math.max(size, Prefs.dockMagnifySize) : size
-        readonly property int pad: Math.round(size * 0.16)
-        readonly property int spacing: Math.round(size * 0.1)
+        readonly property int pad: Math.round(size * 0.235)
+        readonly property int spacing: Math.round(size * 0.18)
         readonly property int dockH: size + 2 * pad
         readonly property int bottomGap: 6
         readonly property int sepW: Math.round(size * 0.32)
-        readonly property real radius: Math.round(dockH * 0.42)
+        readonly property real radius: Math.round(dockH * 0.34)
         readonly property real reach: size * 2.7                       // magnification reaches ~2.7 icons each side
         readonly property int stripH: Math.max(maxSize, Math.round(size * 1.45)) + pad + bottomGap + 4
         readonly property int uiH: stripH + 140                        // + tooltip / drag-to-remove room
@@ -231,7 +231,7 @@ Variants {
             screen: dock.modelData
             visible: !dock.fullscreen && dock.hideT < 0.999 && Shell.lockT < 0.999
             WlrLayershell.layer: WlrLayer.Top
-            WlrLayershell.namespace: "macos-glass-dock:in:f42:clear"
+            WlrLayershell.namespace: "macos-glass-dock:in:f34:clear"
             exclusiveZone: Prefs.dockAutohide ? 0 : dock.dockH + dock.bottomGap
             anchors { bottom: true; left: true; right: true }
             implicitHeight: dock.stripH
@@ -387,7 +387,7 @@ Variants {
                         visible: cell.running && Prefs.dockIndicators
                         width: 4; height: 4; radius: 2
                         anchors.horizontalCenter: parent.horizontalCenter
-                        y: cell.height + dock.pad * 0.5 - 2
+                        y: cell.height + dock.pad - 7.5
                         color: Theme.dark ? Qt.rgba(1, 1, 1, 0.78) : Qt.rgba(0, 0, 0, 0.62)
                     }
                 }

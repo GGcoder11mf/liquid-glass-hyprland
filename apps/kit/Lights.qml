@@ -2,7 +2,7 @@ import QtQuick
 // Window buttons (shell/shaders/light.frag)
 Row {
     id: r
-    spacing: 8
+    spacing: 9
     property var win
     property bool active: win ? win.active : true
     property bool flat: Theme.flatButtons
@@ -18,7 +18,7 @@ Row {
             id: l
             required property color modelData
             required property int index
-            width: 12; height: 12
+            width: 14; height: 14
             property real grow: 1
             property point lean: Qt.point(0, 0)
             // it swells under the finger, follows a little, and springs back when let go
@@ -27,9 +27,9 @@ Row {
             z: grow > 1.01 ? 1 : 0
             ShaderEffect {
                 anchors.centerIn: parent
-                width: 28; height: 28
+                width: 32; height: 32
                 readonly property real box: width
-                readonly property real size: 12 * l.grow
+                readonly property real size: 14 * l.grow
                 readonly property real kind: l.index + 1
                 readonly property real ink: r.hot || r.symbols ? 1 : 0
                 readonly property bool lit: r.active || r.hot

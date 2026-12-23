@@ -11,14 +11,14 @@ Rectangle {
     signal accepted
     signal escaped
     implicitWidth: 200; implicitHeight: 28
-    radius: 8
+    radius: height / 2                      // capsules, as in macOS 26
     color: t.activeFocus ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.85)) : Theme.fill
     border.width: t.activeFocus ? 2 : 0
     border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65)
-    Sym { id: ic; visible: f.icon !== ""; x: 7; anchors.verticalCenter: parent.verticalCenter; text: f.icon; size: 16; color: Theme.text2 }
+    Sym { id: ic; visible: f.icon !== ""; x: 9; anchors.verticalCenter: parent.verticalCenter; text: f.icon; size: 16; color: Theme.text2 }
     TextInput {
         id: t
-        anchors { fill: parent; leftMargin: f.icon ? 27 : 9; rightMargin: clr.visible ? 26 : 9 }
+        anchors { fill: parent; leftMargin: f.icon ? 30 : 12; rightMargin: clr.visible ? 28 : 12 }
         verticalAlignment: TextInput.AlignVCenter
         font.family: Theme.font; font.pixelSize: Theme.md
         color: Theme.text; selectionColor: Theme.accent; selectedTextColor: Theme.accentInk
@@ -30,5 +30,5 @@ Rectangle {
         HoverHandler { cursorShape: Qt.IBeamCursor }
         Txt { anchors.fill: parent; visible: t.text === "" && !t.preeditText; text: f.placeholder; color: Theme.text3 }
     }
-    Sym { id: clr; visible: f.clearable && t.text !== ""; anchors { right: parent.right; rightMargin: 7; verticalCenter: parent.verticalCenter } text: "cancel"; fill: 1; size: 15; color: Theme.text2; MouseArea { anchors.fill: parent; onClicked: { t.text = ""; t.forceActiveFocus(); } } }
+    Sym { id: clr; visible: f.clearable && t.text !== ""; anchors { right: parent.right; rightMargin: 9; verticalCenter: parent.verticalCenter } text: "cancel"; fill: 1; size: 15; color: Theme.text2; MouseArea { anchors.fill: parent; onClicked: { t.text = ""; t.forceActiveFocus(); } } }
 }

@@ -5,7 +5,7 @@ Rectangle {
     property color tint: Theme.window
     color: tint
     Rectangle {
-        visible: parent.side > 1; x: 7; y: 7; width: parent.side - 7; height: parent.height - 14; radius: 12
+        visible: parent.side > 1; x: 8; y: 8; width: parent.side - 8; height: parent.height - 16; radius: 18
         id: panel; color: "transparent"
         ControlGlass { knobR_: Qt.rect(0, 0, panel.width, panel.height); radius: panel.radius; color: Theme.side; rim: 1.15 }
     }

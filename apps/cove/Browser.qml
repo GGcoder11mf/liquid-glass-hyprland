@@ -79,11 +79,11 @@ AppWindow {
     Item { width: w.sbw; height: parent.height; clip: true; visible: w.sbw > 0; Behavior on width { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } } Sidebar { win: w; width: w.sideW; height: parent.height } }
     MouseArea { visible: w.bar; x: w.sbw - 3; width: 6; y: 52; height: parent.height - y; z: 20; cursorShape: Qt.SplitHCursor; onPositionChanged: e => w.sideW = Math.max(150, Math.min(340, mapToItem(null, e.x, 0).x)); onReleased: Os.setSetting("sideW", w.sideW) }
     Bar { win: w; width: parent.width; height: 52 }
-    Lights { win: w; x: 18; y: 20 }
+    Lights { win: w; x: 19; y: 19 }
 
     Item {
         id: tool
-        anchors { left: parent.left; leftMargin: Math.max(w.sbw, 84) + 8; right: parent.right; rightMargin: 12; top: parent.top }
+        anchors { left: parent.left; leftMargin: Math.max(w.sbw, 88) + 8; right: parent.right; rightMargin: 12; top: parent.top }
         height: 52
         Group {
             id: nav

@@ -17,7 +17,7 @@ AppWindow {
     Rectangle { id: panel; visible: !w.plain; x: w.side; width: parent.width - x; height: parent.height; color: "transparent" }     // only Player paints it (black behind video)
     Bar { win: w; width: parent.width; height: w.barH; visible: w.lights }
     Item { id: body; anchors.fill: parent }
-    Lights { visible: w.lights; win: w; x: 18; y: Math.round((w.barH - 12) / 2) }
+    Lights { visible: w.lights; win: w; x: 19; y: Math.round((w.barH - 14) / 2) }
     Menu { id: menu }
     FilePicker { id: picker; asker: ask }
     Ask { id: ask }

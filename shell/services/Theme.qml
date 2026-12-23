@@ -73,7 +73,11 @@ Singleton {
     readonly property int barHeight: 30
     readonly property int barPad: 10           // menu bar side padding
     readonly property int gap: 8               // gap between a panel and the menu bar / screen edge
-    readonly property int radiusMenu: 12
+    // measured on Apple's own 2x pictures of macOS 26
+    readonly property int radiusMenu: 13
+    readonly property int radiusWindow: 26      // windows with a toolbar; the sidebar sits 8 inside it, so 18
+    readonly property int light: 14             // window buttons: size, and the gap between them
+    readonly property int lightGap: 9
     readonly property int radiusPanel: 22
     readonly property int radiusTile: 16
     readonly property int radiusControl: 8

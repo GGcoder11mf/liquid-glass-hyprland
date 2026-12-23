@@ -220,7 +220,17 @@ Singleton {
 
     // titles shown after the bold app name
     readonly property var titles: finder ? ["File", "Edit", "View", "Go", "Window", "Help"] : ["File", "Edit", "View", "Window", "Help"]
-    function items(title: string): var {
+    // every menu entry has its symbol, as on macOS 26
+    readonly property var symbols: ({ "System Settings…": "settings", "Settings…": "settings", "Software Update…": "deployed_code_update", "Force Quit…": "dangerous", "Sleep": "bedtime", "Restart…": "restart_alt", "Shut Down…": "power_settings_new",
+        "Lock Screen": "lock", "Log Out": "account_circle", "About": "info", "About This Computer": "computer", "Empty Trash…": "delete_sweep", "Hide": "visibility_off", "Hide Others": "filter_none", "Show All": "visibility", "Quit": "cancel",
+        "New Finder Window": "add_to_photos", "New Window": "add_to_photos", "New Terminal Here": "terminal", "Close Window": "close", "Undo": "undo", "Redo": "redo", "Cut": "content_cut", "Copy": "content_copy", "Paste": "content_paste",
+        "Select All": "select_all", "Find": "search", "Enter Full Screen": "open_in_full", "Tiling Mode": "grid_view", "Show Dock": "dock_to_bottom", "Mission Control": "view_carousel", "Launchpad": "apps", "Minimize": "remove_circle", "Zoom": "add_circle",
+        "Fill": "fullscreen", "Center": "center_focus_weak", "Move & Resize": "splitscreen_left", "Move to Desktop": "desktop_windows", "Keep on All Desktops": "push_pin", "Float Window": "picture_in_picture", "Bring All to Front": "flip_to_front",
+        "Keyboard Shortcuts": "keyboard", "Open": "open_in_new", "Keep in Dock": "dock_to_bottom", "Rename…": "edit", "Show All Windows": "select_window" })
+    function sym(t: string): var { return symbols[t] ?? symbols[["Log Out ", "About ", "Hide ", "Quit "].find(p => t.startsWith(p))?.trim() ?? ""]; }
+    function dress(l: var): var { return l.map(i => i.sep || i.icon || !i.text ? i : Object.assign({}, i, { icon: sym(i.text) })); }
+    function items(title: string): var { return dress(raw(title)); }
+    function raw(title: string): var {
         switch (title) {
         case "apple": return apple;
         case "app": return appMenu;

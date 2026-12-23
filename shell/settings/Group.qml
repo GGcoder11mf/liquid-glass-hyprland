@@ -12,7 +12,7 @@ Column {
     spacing: 6
     Txt {
         visible: g.title !== ""
-        leftPadding: 4
+        leftPadding: 10; topPadding: 12; bottomPadding: 3
         text: g.title
         font.weight: Font.DemiBold
     }
@@ -28,7 +28,7 @@ Column {
     Txt {
         visible: g.footer !== ""
         width: g.width
-        leftPadding: 4
+        leftPadding: 10
         text: g.footer
         wrapMode: Text.Wrap
         color: Theme.text2

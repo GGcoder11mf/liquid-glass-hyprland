@@ -28,6 +28,10 @@ end
 rule({ class = "^(org.quickshell)$", title = "^(System Settings)$" }, { float = true, center = true, size = "860 600", border_size = 0 })
 rule({ class = "^(org.quickshell)$", title = "^(About This Computer)$" }, { float = true, center = true, size = "300 420", border_size = 0 })
 
+-- Windows with a toolbar have rounder corners than plain ones (26 and 16, as on macOS 26)
+rule({ class = "^(rice\\..*)$" }, { rounding = 26 })
+rule({ class = "^(org.quickshell)$", title = "^(System Settings|About This Computer)$" }, { rounding = 26 })
+
 -- Picture-in-picture: small, pinned, bottom-right
 rule({ title = "^(Picture[- ]in[- ][Pp]icture)$" }, {
     float = true, pin = true, keep_aspect_ratio = true,

@@ -21,7 +21,7 @@ Item {
     }
     function close() { sub.visible = false; pop.visible = false; }
     function fire(it) { close(); if (it.action) Qt.callLater(it.action); }
-    component Face: Rectangle { anchors.fill: parent; radius: 12; color: Theme.popup; border.width: 1; border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12) }
+    component Face: Rectangle { anchors.fill: parent; radius: 13; color: Theme.popup; border.width: 1; border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12) }
     MouseArea { anchors.fill: parent; enabled: pop.visible; hoverEnabled: enabled; acceptedButtons: Qt.AllButtons; onPressed: root.close(); onWheel: w => w.accepted = true }      // a click elsewhere only closes the menu
     Window {
         id: pop

@@ -168,7 +168,7 @@ AppWindow {
         id: top_
         width: parent.width; height: w.full ? 0 : 52; visible: !w.full; z: 40
         Bar { anchors.fill: parent; win: w }
-        Lights { x: 18; anchors.verticalCenter: parent.verticalCenter; win: w }
+        Lights { x: 19; anchors.verticalCenter: parent.verticalCenter; win: w }
         Row {
             id: nav; x: 88; anchors.verticalCenter: parent.verticalCenter; spacing: 2
             IconBtn { icon: "dock_to_right"; active: w.side; tip: "Sidebar"; onClicked: w.side = !w.side }
