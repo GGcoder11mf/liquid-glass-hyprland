@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Player
+GenericName=Media Player
+Comment=Play music and videos
+Exec=@BIN@/rice-suite player %F
+Icon=rice.player
+Terminal=false
+Categories=AudioVideo;Audio;Video;Player;Qt;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;video/3gpp;video/x-flv;video/x-ms-wmv;video/mp2t;audio/mpeg;audio/flac;audio/x-flac;audio/mp4;audio/aac;audio/ogg;audio/opus;audio/x-opus+ogg;audio/x-vorbis+ogg;audio/wav;audio/x-wav;audio/vnd.wave;audio/x-ms-wma;audio/x-aiff;audio/x-mpegurl;application/vnd.apple.mpegurl;
+Keywords=video;music;movie;song;quicktime;
+StartupWMClass=rice.player

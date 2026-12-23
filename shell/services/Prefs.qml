@@ -1,0 +1,250 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// User preferences, persisted to ~/.local/state/macos/prefs.json (written 400 ms after any change).
+// Everything System Settings / Control Center can change lives here; HyprSync pushes the
+// compositor-side ones into Hyprland live.
+Singleton {
+    id: root
+    // MACOS_STATE: a separate state folder (used by test sessions)
+    readonly property string stateDir: Quickshell.env("MACOS_STATE") || Quickshell.env("HOME") + "/.local/state/macos"
+
+    // ── Appearance ──
+    property bool dark: true
+    property bool autoDark: false            // dark from 19:00 to 07:00
+    property string accent: "blue"          // blue purple pink red orange yellow green graphite
+    property string glassStyle: "clear"     // clear = see-through refracting glass · tinted = more opaque
+    property real glassClarity: 1.0          // 0 frosted … 1 crystal clear (core of the lens)
+    property real glassRefraction: 46        // glass thickness, px: how far the rim bends light
+    property real glassBulb: 34              // max width of the curved edge, px
+    property real glassAberration: 0.06      // chromatic fringe (bezel only)
+    property real glassPanelClarity: 0.25     // clarity of text-heavy panels (menus, popovers, results)
+    property real glassWindowClarity: 1.0    // clarity of translucent windows (terminals, Settings)
+    property int glassBlur: 3                // frost strength (Liquid Glass frosts lightly; legibility comes from adaptivity)
+    property bool reduceTransparency: false
+    property bool reduceMotion: false
+
+    // ── Windows ──
+    property bool tiling: false
+    property int rounding: 16
+    property bool borders: true
+    property bool shadows: true
+    property real inactiveOpacity: 1.0
+    property bool dimInactive: false
+    property int gapsIn: 5
+    property int gapsOut: 10
+    property bool animations: true
+    property real animSpeed: 1.0             // 0.5 slow … 2 fast
+    property bool focusFollowsMouse: false
+    property bool snap: true
+    property bool titlebars: true
+    property int titlebarHeight: 32
+    property bool titlebarIconsOnHover: true
+    property bool titlebarCenter: true
+
+    // ── Desktop & Dock ──
+    property int dockSize: 52
+    property bool dockMagnify: true
+    property int dockMagnifySize: 82
+    property bool dockLiquid: true           // the glass itself swells around the magnified icons
+    property bool dockAutohide: false
+    property bool dockShowRecents: true
+    property bool dockIndicators: true
+    property bool dockBounce: true
+    property var dockPinned: ["rice.cove", "org.kde.dolphin", "launchpad", "rice.ripple", "zen", "foot", "code-oss", "spotify", "discord", "com.obsproject.Studio", "steam", "settings"]
+    property string hotTL: "none"            // none mission launchpad notifs control desktop lock sleep spotlight
+    property string hotTR: "none"
+    property string hotBL: "none"
+    property string hotBR: "none"
+
+    // ── Menu bar ──
+    property bool menuBarBackground: false
+    property bool clock24h: false
+    property bool clockSeconds: false
+    property bool clockDate: true
+    property bool clockWeekday: true
+    property bool barMedia: true
+    property bool barSound: true
+    property bool barBluetooth: true
+    property bool barNetwork: true
+    property bool barSpotlight: true
+    property bool barTray: true
+    property bool barWeather: false
+
+    // ── Notifications ──
+    property bool dnd: false
+    property int bannerSeconds: 5
+    property bool notifPreviews: true
+
+    // ── Displays ──
+    property bool nightShift: false
+    property bool nightShiftAuto: false      // 19:00 – 07:00
+    property real nightShiftWarmth: 0.5
+
+    // ── Keyboard / pointer ──
+    property string kbLayout: "us"
+    property string kbVariant: ""
+    property int repeatRate: 35
+    property int repeatDelay: 250
+    property bool numlock: false
+    property real mouseSensitivity: 0
+    property bool mouseAccel: true
+    property bool mouseNatural: false
+    property bool tpNatural: true
+    property bool tapToClick: true
+    property real tpScroll: 0.3
+    property real mouseScroll: 1.0
+
+    // ── Lock Screen ──
+    property int lockAfter: 5                // minutes idle, 0 = never
+    property int screenOffAfter: 10
+    property int sleepAfter: 0
+    property bool lockOnSleep: true
+
+    // ── Spotlight ──
+    property bool spotFiles: true
+    property bool spotCalc: true
+    property bool spotSystem: true
+    property bool spotWeb: true
+    property string searchEngine: "duckduckgo"
+
+    // ── Wallpaper ──
+    property string wallpaper: ""           // "" = Glass Hills (drawn live) · picture · video · .heic / folder (dynamic)
+    property string wallpaperDark: ""       // optional second picture used in dark mode
+    property string hillsMode: "time"       // Glass Hills follows: time | appearance
+    property int wallRotate: 0               // minutes between pictures, 0 = off
+    property bool wallTimeTint: false        // warm / dim still pictures with the time of day
+    property string wallFit: "fill"          // fill fit center stretch
+
+    // ── Clock on the wallpaper (desktop + lock screen) ──
+    property bool desktopClock: true
+    property bool depthEffect: true          // the subject of the picture stands in front of the clock
+    property string clockStyle: "glass"      // glass solid tinted
+    property string clockFace: "classic"     // services/Clocks.qml lists them
+    property string clockColor: "auto"       // auto white black, or an accent colour (Solid and Tinted)
+    property real clockWide: 1.0             // width of the digits
+    property bool clockShowSecs: false       // seconds on the wallpaper clock (the menu bar has its own)
+    property bool clockShowDate: true
+    property string clockPos: "auto"         // auto, or tl t tr l c r bl b br
+    property real clockDX: 0                 // fine position, in fractions of the screen
+    property real clockDY: 0
+    property string clockFont: "Inter Display"
+    property int clockWeight: 650
+    property real clockSize: 1.0
+    property real clockStretch: 1.0
+    property string lockEngine: "shell"      // shell = this lock screen · hyprlock
+    property string lockNotifs: "count"      // count apps off
+    property bool lockMedia: true
+
+    // ── Widgets: `widgetOrder` lists ids, `widgetData[id]` = { type, size, x, y, cfg } ──
+    property bool widgets: true
+    property string widgetStyle: "clear"     // clear tinted
+    property var widgetOrder: ["w1", "w2", "w3", "w4"]
+    property var widgetData: ({
+        w1: { type: "weather", size: "m", x: 24, y: 54 },
+        w2: { type: "calendar", size: "s", x: 24, y: 234 },
+        w3: { type: "system", size: "s", x: 204, y: 234 },
+        w4: { type: "music", size: "m", x: 24, y: 414 }
+    })
+
+    // ── Apps ──
+    property bool iosNames: true             // Files, Safari, Photos … instead of Thunar, Zen, Gwenview
+    property var appNames: ({})              // your own names: { desktopId: "Name" }
+
+    // ── Dynamic Island ──
+    property bool island: true
+    property bool islandMedia: true
+    property bool islandEvents: true         // Bluetooth, volume, screenshots, Focus …
+
+    // ── Misc ──
+    property bool caffeine: false
+    property var launches: ({})
+
+    readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassClarity", "glassRefraction", "glassBulb",
+        "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
+        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "snap",
+        "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",
+        "dockLiquid", "dockAutohide", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
+        "menuBarBackground", "clock24h", "clockSeconds", "clockDate", "clockWeekday", "barMedia", "barSound", "barBluetooth",
+        "barNetwork", "barSpotlight", "barTray", "barWeather", "dnd", "bannerSeconds", "notifPreviews", "nightShift",
+        "nightShiftAuto", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
+        "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "lockAfter",
+        "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "searchEngine",
+        "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
+        "desktopClock", "depthEffect", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
+        "widgets", "widgetStyle", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents"]
+    property bool loaded: false
+    readonly property var defaults: ({})
+
+    function pin(id: string): void { if (!dockPinned.includes(id)) dockPinned = [...dockPinned, id]; }
+    function unpin(id: string): void { dockPinned = dockPinned.filter(x => x !== id); }
+    function movePinned(id: string, to: int): void {
+        const a = dockPinned.filter(x => x !== id);
+        a.splice(Math.max(0, Math.min(a.length, to)), 0, id);
+        dockPinned = a;
+    }
+    function noteLaunch(id: string): void {
+        const l = Object.assign({}, launches);
+        l[id] = (l[id] ?? 0) + 1;
+        launches = l;
+    }
+    function reset(keys: var): void {
+        for (const k of keys) if (k in defaults) root[k] = defaults[k];
+    }
+
+    Component.onCompleted: {
+        for (const k of _keys) {
+            const v = root[k];
+            defaults[k] = Array.isArray(v) ? [...v] : (typeof v === "object" ? Object.assign({}, v) : v);
+            root[k + "Changed"].connect(() => { if (root.loaded) save.restart(); });
+        }
+    }
+
+    // time-based appearance
+    Timer {
+        interval: 60000; running: root.autoDark || root.nightShiftAuto; repeat: true; triggeredOnStart: true
+        onTriggered: {
+            const h = new Date().getHours();
+            const night = h >= 19 || h < 7;
+            if (root.autoDark && root.dark !== night) root.dark = night;
+            if (root.nightShiftAuto && root.nightShift !== night) root.nightShift = night;
+        }
+    }
+
+    FileView {
+        id: file
+        path: root.stateDir + "/prefs.json"
+        printErrors: false
+        onLoaded: {
+            try {
+                const j = JSON.parse(text());
+                // schema 3 (clear Liquid Glass): the old frosted-glass values are replaced by the new defaults once
+                const reset = (j.schema ?? 0) < 3 ? ["glassBlur", "glassBulb", "glassRefraction", "glassAberration", "glassClarity", "glassPanelClarity", "glassWindowClarity"] : [];
+                for (const k of root._keys) if (k in j && !reset.includes(k)) root[k] = j[k];
+                if ((j.schema ?? 0) < 3) root.dockPinned = root.dockPinned.map(x => x === "thunar" ? "org.kde.dolphin" : x);
+                if ((j.schema ?? 0) < 4) {                 // Cove and Ripple join the Dock once; unpin them like any other app
+                    const d = root.dockPinned.slice();
+                    if (!d.includes("rice.cove")) d.unshift("rice.cove");
+                    if (!d.includes("rice.ripple")) d.splice(d.includes("launchpad") ? d.indexOf("launchpad") + 1 : 1, 0, "rice.ripple");
+                    root.dockPinned = d;
+                }
+                if ((j.schema ?? 0) < 4) save.restart();
+            } catch (e) {}
+            root.loaded = true;
+        }
+        onLoadFailed: root.loaded = true
+    }
+    Timer {
+        id: save
+        interval: 400
+        onTriggered: {
+            const o = {};
+            for (const k of root._keys) o[k] = root[k];
+            o.schema = 4;
+            Quickshell.execDetached(["mkdir", "-p", root.stateDir]);
+            file.setText(JSON.stringify(o, null, 2) + "\n");
+        }
+    }
+}

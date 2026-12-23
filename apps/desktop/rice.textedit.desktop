@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+GenericName=Text Editor
+Comment=Edit text and code
+Exec=@BIN@/rice-suite textedit %F
+Icon=rice.textedit
+Terminal=false
+Categories=Utility;TextEditor;Qt;
+MimeType=text/plain;text/markdown;text/x-python;text/x-csrc;text/x-chdr;text/x-c++src;text/x-c++hdr;text/x-java;text/x-lua;text/x-makefile;text/x-log;text/csv;text/css;text/x-qml;text/rust;text/x-go;application/json;application/x-yaml;application/toml;application/xml;application/javascript;application/x-shellscript;application/x-desktop;application/x-subrip;
+Keywords=notepad;editor;code;write;
+StartupWMClass=rice.textedit

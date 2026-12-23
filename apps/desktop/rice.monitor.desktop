@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Activity Monitor
+GenericName=System Monitor
+Comment=See what uses the processor, memory, disk and network
+Exec=@BIN@/rice-suite monitor
+Icon=rice.monitor
+Terminal=false
+Categories=System;Monitor;Qt;
+Keywords=task manager;processes;cpu;memory;ram;kill;gpu;
+StartupWMClass=rice.monitor

@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+GenericName=Notes
+Comment=Write notes and checklists
+Exec=@BIN@/rice-suite notes
+Icon=rice.notes
+Terminal=false
+Categories=Utility;Qt;
+Keywords=note;memo;checklist;todo;markdown;
+StartupWMClass=rice.notes
+Actions=new;
+
+[Desktop Action new]
+Name=New Note
+Exec=@BIN@/rice-suite notes --new

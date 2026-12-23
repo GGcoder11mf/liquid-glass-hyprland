@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Voice Memos
+GenericName=Sound Recorder
+Comment=Record and trim sound
+Exec=@BIN@/rice-suite memos
+Icon=rice.memos
+Terminal=false
+Categories=AudioVideo;Audio;Recorder;Qt;
+Keywords=record;voice;microphone;audio;
+StartupWMClass=rice.memos

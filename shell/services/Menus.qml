@@ -1,0 +1,223 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+
+// Menu-bar menus for the focused app. Every entry does something real:
+// Edit sends the matching Ctrl shortcut to the focused window, Window drives Hyprland, etc.
+Singleton {
+    id: root
+
+    readonly property string app: Windows.activeApp
+    readonly property string appName: app ? Apps.name(app) : "Finder"
+    readonly property bool finder: app === "" || app === "thunar" || app === "org.kde.dolphin" || app === fileManager
+    readonly property var win: Windows.activeClass ? Windows.active : null
+    readonly property string fileManager: "rice.cove"
+    readonly property string filesCmd: Quickshell.env("HOME") + "/.config/hypr/rices/macos/scripts/files.sh"
+
+    function sendKeys(mods: string, key: string): void {
+        const w = win;
+        if (!w) return;
+        // the menu had keyboard focus; give it back to the window first, then send the chord
+        Hyprland.dispatch(`hl.dsp.focus({ window = "${Windows.sel(w)}" })`);
+        Qt.callLater(() => Hyprland.dispatch(`hl.dsp.send_shortcut({ mods = "${mods}", key = "${key}", window = "${Windows.sel(w)}" })`));
+    }
+    // extra entries for the rice's own apps: [text, modifiers, key]
+    readonly property var extras: ({
+        "rice.cove": {
+            File: [["New Tab", "CTRL", "T"], ["New Folder", "CTRL SHIFT", "N"], ["Get Info", "CTRL", "I"], ["Duplicate", "CTRL", "D"], ["Reopen Closed Tab", "CTRL SHIFT", "T"]],
+            View: [["as Icons", "CTRL", "1"], ["as List", "CTRL", "2"], ["as Columns", "CTRL", "3"], ["as Gallery", "CTRL", "4"], ["Split View", "CTRL", "backslash"], ["Hidden Files", "CTRL", "H"], ["Sidebar", "CTRL", "B"]] },
+        "rice.ripple": {
+            File: [["New Tab", "CTRL", "T"], ["New Private Window", "CTRL SHIFT", "N"], ["Reopen Closed Tab", "CTRL SHIFT", "T"], ["Print or Save as PDF…", "CTRL", "P"]],
+            View: [["Reader", "CTRL SHIFT", "R"], ["All Tabs", "CTRL SHIFT", "A"], ["Bookmarks", "CTRL", "B"], ["History", "CTRL", "H"], ["Downloads", "CTRL", "J"], ["Zoom In", "CTRL", "equal"], ["Zoom Out", "CTRL", "minus"], ["Actual Size", "CTRL", "0"]] }
+    })
+    function own(menu: string): var {
+        const l = extras[app]?.[menu];
+        return l ? [{ sep: true }].concat(l.map(e => ({ text: e[0], shortcut: (e[1].includes("SHIFT") ? "⇧" : "") + "⌃" + ({ backslash: "\\", equal: "+", minus: "−" }[e[2]] ?? e[2]), enabled: win !== null, action: () => sendKeys(e[1], e[2]) }))) : [];
+    }
+    function lua(code: string): void { Quickshell.execDetached(["hyprctl", "eval", code]); }
+    // folders and the Trash always go to the file manager (xdg-open sent trash:/// to the browser)
+    function open(path: string): void {
+        if (path.startsWith("trash:") || path.endsWith("/") || path.startsWith("computer:") || path.startsWith("network:"))
+            Quickshell.execDetached([filesCmd, path.replace(/^(trash|computer|network):\/+$/, "$1:/")]);
+        else
+            Quickshell.execDetached(["sh", "-c", 'if [ -d "$1" ]; then exec "$2" "$1"; else exec xdg-open "$1"; fi', "open", path, filesCmd]);
+    }
+    readonly property string home: Quickshell.env("HOME")
+
+    readonly property var apple: [
+        { text: "About This Computer", action: () => Shell.aboutOpen = true },
+        { sep: true },
+        { text: "System Settings…", shortcut: "⌘ ,", action: () => Shell.openSettings("") },
+        { text: "Software Update…", action: () => Quickshell.execDetached(["foot", "-T", "Software Update", "sh", "-c", "command -v garuda-update >/dev/null && garuda-update || paru -Syu; echo; read -p 'Done — press Return to close'"]) },
+        { sep: true },
+        { text: "Force Quit…", shortcut: "⌥⌘⎋", action: () => Quickshell.execDetached(["hyprctl", "kill"]) },
+        { sep: true },
+        { text: "Sleep", action: () => Quickshell.execDetached(["systemctl", "suspend"]) },
+        { text: "Restart…", action: () => Shell.confirm("restart") },
+        { text: "Shut Down…", action: () => Shell.confirm("shutdown") },
+        { sep: true },
+        { text: "Lock Screen", shortcut: "⌃⌘Q", action: () => Quickshell.execDetached(["loginctl", "lock-session"]) },
+        { text: "Log Out " + Sys.userName + "…", shortcut: "⇧⌘Q", action: () => Shell.confirm("logout") }
+    ]
+
+    // right-click on the desktop
+    readonly property var desktop: [
+        { text: "New Folder", icon: "create_new_folder", action: () => Quickshell.execDetached(["sh", "-c", 'd="$HOME/Desktop"; mkdir -p "$d"; n="untitled folder"; i=2; while [ -e "$d/$n" ]; do n="untitled folder $i"; i=$((i+1)); done; mkdir "$d/$n" && exec "$1" "$d"', "new", filesCmd]) },
+        { text: "Open Desktop Folder", icon: "folder_open", action: () => open(home + "/Desktop") },
+        { text: "Open in Terminal", icon: "terminal", action: () => Quickshell.execDetached(["foot", "-D", home + "/Desktop"]) },
+        { sep: true },
+        { text: "Change Wallpaper…", icon: "wallpaper", action: () => Shell.openSettings("wallpaper") },
+        { text: "Next Wallpaper", icon: "skip_next", action: () => Wall.next() },
+        { text: "Edit Widgets…", icon: "widgets", action: () => Shell.widgetEdit = true },
+        { text: "Edit Clock…", icon: "schedule", action: () => { Prefs.desktopClock = true; Shell.openSettings("clock"); } },
+        { sep: true },
+        { text: "Appearance", icon: "contrast", sub: [
+            { text: "Light", checked: !Prefs.dark, action: () => Prefs.dark = false },
+            { text: "Dark", checked: Prefs.dark, action: () => Prefs.dark = true },
+            { sep: true },
+            { text: "Clear Glass", checked: Prefs.glassStyle === "clear", action: () => Prefs.glassStyle = "clear" },
+            { text: "Tinted Glass", checked: Prefs.glassStyle === "tinted", action: () => Prefs.glassStyle = "tinted" }
+        ] },
+        { text: "Show", icon: "visibility", sub: [
+            { text: "Clock", checked: Prefs.desktopClock, action: () => Prefs.desktopClock = !Prefs.desktopClock },
+            { text: "Depth Effect", checked: Prefs.depthEffect, action: () => Prefs.depthEffect = !Prefs.depthEffect },
+            { text: "Widgets", checked: Prefs.widgets, action: () => Prefs.widgets = !Prefs.widgets },
+            { text: "Dynamic Island", checked: Prefs.island, action: () => Prefs.island = !Prefs.island }
+        ] },
+        { sep: true },
+        { text: "Mission Control", icon: "view_carousel", action: () => Shell.toggleOverlay("mission") },
+        { text: "System Settings…", icon: "settings", action: () => Shell.openSettings("") }
+    ]
+
+    readonly property var appMenu: finder ? [
+        { text: "About " + appName, enabled: false },
+        { sep: true },
+        { text: "Settings…", action: () => app === fileManager ? sendKeys("CTRL", "comma") : Shell.openSettings("") },
+        { sep: true },
+        { text: "Empty Trash…", shortcut: "⇧⌘⌫", action: () => Shell.confirm("trash") },
+        { sep: true },
+        { text: "Hide Others", shortcut: "⌥⌘H", action: () => Windows.hideOthers(app) },
+        { text: "Show All", action: () => Windows.showAll() }
+    ] : [
+        { text: "About " + appName, enabled: false },
+        { sep: true },
+        ...(app === "rice.ripple" ? [{ text: "Settings…", action: () => sendKeys("CTRL", "comma") }, { sep: true }] : []),
+        { text: "Hide " + appName, shortcut: "⌘H", action: () => Windows.hideApp(app) },
+        { text: "Hide Others", shortcut: "⌥⌘H", action: () => Windows.hideOthers(app) },
+        { text: "Show All", action: () => Windows.showAll() },
+        { sep: true },
+        { text: "Quit " + appName, shortcut: "⌘Q", action: () => Windows.quitApp(app) }
+    ]
+
+    readonly property var file: [
+        { text: finder ? "New Finder Window" : "New Window", shortcut: "⌘N", action: () => finder ? Quickshell.execDetached([filesCmd]) : app === "rice.ripple" ? sendKeys("CTRL", "N") : Apps.launchId(app) },
+        ...own("File"),
+        { text: "New Terminal Here", action: () => Quickshell.execDetached(["foot"]) },
+        { sep: true },
+        { text: "Close Window", shortcut: "⌘W", enabled: win !== null, action: () => Windows.close(win) }
+    ]
+
+    readonly property var edit: [
+        { text: "Undo", shortcut: "⌘Z", enabled: win !== null, action: () => sendKeys("CTRL", "Z") },
+        { text: "Redo", shortcut: "⇧⌘Z", enabled: win !== null, action: () => sendKeys("CTRL SHIFT", "Z") },
+        { sep: true },
+        { text: "Cut", shortcut: "⌘X", enabled: win !== null, action: () => sendKeys("CTRL", "X") },
+        { text: "Copy", shortcut: "⌘C", enabled: win !== null, action: () => sendKeys("CTRL", "C") },
+        { text: "Paste", shortcut: "⌘V", enabled: win !== null, action: () => sendKeys("CTRL", "V") },
+        { text: "Select All", shortcut: "⌘A", enabled: win !== null, action: () => sendKeys("CTRL", "A") },
+        { sep: true },
+        { text: "Find", shortcut: "⌘F", enabled: win !== null, action: () => sendKeys("CTRL", "F") }
+    ]
+
+    readonly property var view: [
+        { text: "Enter Full Screen", shortcut: "⌃⌘F", enabled: win !== null, action: () => Windows.windowOp("fullscreen") },
+        ...own("View"),
+        { sep: true },
+        { text: "Tiling Mode", checked: Prefs.tiling, action: () => Shell.setTiling(!Prefs.tiling) },
+        { text: "Show Dock", checked: !Prefs.dockAutohide, action: () => Prefs.dockAutohide = !Prefs.dockAutohide },
+        { sep: true },
+        { text: "Mission Control", shortcut: "⌘↑", action: () => Shell.toggleOverlay("mission") },
+        { text: "Launchpad", shortcut: "⌘A", action: () => Shell.toggleOverlay("launchpad") }
+    ]
+
+    readonly property var go: [
+        { text: "Home", icon: "home", action: () => open(home) },
+        { text: "Desktop", icon: "desktop_windows", action: () => open(home + "/Desktop") },
+        { text: "Documents", icon: "description", action: () => open(home + "/Documents") },
+        { text: "Downloads", icon: "download", action: () => open(home + "/Downloads") },
+        { text: "Pictures", icon: "image", action: () => open(home + "/Pictures") },
+        { sep: true },
+        { text: "Applications", icon: "apps", action: () => Shell.toggleOverlay("launchpad") },
+        { text: "Computer", icon: "computer", action: () => open("/") },
+        { text: "Trash", icon: "delete", action: () => open("trash:///") }
+    ]
+
+    function desktops(): var {
+        const ids = Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id);
+        const n = Math.max(4, ...ids) + 1;
+        const cur = win?.workspace?.id ?? -1;
+        const out = [];
+        for (let i = 1; i <= Math.min(n, 9); i++)
+            out.push({ text: "Desktop " + i, checked: cur === i, action: () => Hyprland.dispatch(`hl.dsp.window.move({ workspace = ${i}, follow = false })`) });
+        return out;
+    }
+
+    function windowMenu(): var {
+        const items = [
+            { text: "Minimize", shortcut: "⌘M", enabled: win !== null, action: () => Windows.minimize(win) },
+            { text: "Zoom", enabled: win !== null, action: () => Windows.windowOp("zoom") },
+            { text: "Fill", shortcut: "⌃⌘↑", enabled: win !== null, action: () => lua("MAC.tile('fill')") },
+            { text: "Center", shortcut: "⌃⌘↓", enabled: win !== null, action: () => lua("MAC.tile('center')") },
+            { sep: true },
+            { text: "Move & Resize", enabled: win !== null, sub: [
+                { header: "Halves" },
+                { text: "Left", icon: "splitscreen_left", action: () => lua("MAC.tile('left')") },
+                { text: "Right", icon: "splitscreen_right", action: () => lua("MAC.tile('right')") },
+                { text: "Top", icon: "splitscreen_top", action: () => lua("MAC.tile('top')") },
+                { text: "Bottom", icon: "splitscreen_bottom", action: () => lua("MAC.tile('bottom')") },
+                { sep: true },
+                { header: "Quarters" },
+                { text: "Top Left", action: () => lua("MAC.tile('tl')") },
+                { text: "Top Right", action: () => lua("MAC.tile('tr')") },
+                { text: "Bottom Left", action: () => lua("MAC.tile('bl')") },
+                { text: "Bottom Right", action: () => lua("MAC.tile('br')") }
+            ] },
+            { text: "Move to Desktop", enabled: win !== null, sub: desktops() },
+            { text: "Keep on All Desktops", checked: win?.lastIpcObject?.pinned ?? false, enabled: win !== null, action: () => Windows.windowOp("pin") },
+            { text: "Float Window", checked: win?.lastIpcObject?.floating ?? false, enabled: win !== null, action: () => Windows.windowOp("float") },
+            { sep: true },
+            { text: "Bring All to Front", enabled: app !== "", action: () => Windows.activateApp(app) }
+        ];
+        const wins = app ? Windows.forApp(app).filter(t => !Windows.isSpecial(t)) : [];
+        if (wins.length) {
+            items.push({ sep: true });
+            for (const t of wins.slice(0, 12))
+                items.push({ text: t.title || appName, checked: t === Windows.active, action: () => Windows.focus(t) });
+        }
+        return items;
+    }
+
+    readonly property var help: [
+        { text: "Search", icon: "search", action: () => Shell.toggleOverlay("spotlight") },
+        { sep: true },
+        { text: "Keyboard Shortcuts", shortcut: "⌘/", action: () => Shell.openSettings("keyboard") },
+        { text: "About This Computer", action: () => Shell.aboutOpen = true }
+    ]
+
+    // titles shown after the bold app name
+    readonly property var titles: finder ? ["File", "Edit", "View", "Go", "Window", "Help"] : ["File", "Edit", "View", "Window", "Help"]
+    function items(title: string): var {
+        switch (title) {
+        case "apple": return apple;
+        case "app": return appMenu;
+        case "File": return file;
+        case "Edit": return edit;
+        case "View": return view;
+        case "Go": return go;
+        case "Window": return windowMenu();
+        case "Help": return help;
+        }
+        return [];
+    }
+}

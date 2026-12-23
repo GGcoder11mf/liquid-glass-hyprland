@@ -1,0 +1,62 @@
+#pragma once
+// System glue for the rice's own apps: live theme from System Settings, Hyprland window control,
+// single instance with commands, clipboard, opening files.
+#include <QObject>
+#include <QVariantMap>
+#include <QFileSystemWatcher>
+#include <QLocalServer>
+#include <QTimer>
+#include <QtQml/qqmlregistration.h>
+
+class QQmlEngine;
+class QJSEngine;
+
+class Os : public QObject {
+    Q_OBJECT
+    QML_ELEMENT
+    QML_SINGLETON
+    Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY prefsChanged)
+    Q_PROPERTY(QString home READ home CONSTANT)
+    Q_PROPERTY(QString user READ user CONSTANT)
+  public:
+    explicit Os(QObject* parent);          // no default constructor: QML must use create(), the shared instance
+    static Os* instance();
+    static Os* create(QQmlEngine*, QJSEngine*);
+
+    QVariantMap prefs() const { return m_prefs; }
+    QString     home() const;
+    QString     user() const;
+
+    // windows (Hyprland)
+    Q_INVOKABLE void minimize();
+    Q_INVOKABLE void zoom();
+    Q_INVOKABLE void fullscreen();
+    Q_INVOKABLE void placePopup(QObject* window, int x, int y, int w = 1, int h = 1, bool beside = false);
+    Q_INVOKABLE void shell(const QStringList& ipc);          // qs ipc call … of the desktop shell
+    static QByteArray hypr(const QByteArray& cmd);           // hyprctl over its socket (no process)
+
+    Q_INVOKABLE void run(const QString& program, const QStringList& args = {}, const QString& dir = {});
+    Q_INVOKABLE void open(const QString& pathOrUrl);         // default app
+    Q_INVOKABLE void notify(const QString& title, const QString& body, const QString& icon = {});
+    Q_INVOKABLE void copyText(const QString& text);
+    Q_INVOKABLE QString pasteText() const;
+    Q_INVOKABLE QString bytes(double n) const;
+    Q_INVOKABLE QVariant setting(const QString& key, const QVariant& def = {}) const;
+    Q_INVOKABLE void setSetting(const QString& key, const QVariant& v);
+
+    // single instance: true = another one is running and got the arguments
+    static bool forward(const QString& app, const QStringList& args);
+    void listen(const QString& app);
+
+  signals:
+    void prefsChanged();
+    void command(const QStringList& args, const QString& cwd);
+
+  private:
+    void load();
+    QVariantMap        m_prefs;
+    QFileSystemWatcher m_watch;
+    QTimer             m_reload;
+    QString            m_file;
+    QLocalServer       m_server;
+};

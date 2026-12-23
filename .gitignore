@@ -1,0 +1,6 @@
+generated/
+apps/build*/
+plugins/*.so
+plugins/.built-for
+__pycache__/
+*.log

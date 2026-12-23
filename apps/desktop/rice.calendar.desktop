@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Calendar
+GenericName=Calendar
+Comment=Plan events and get reminders
+Exec=@BIN@/rice-suite calendar %F
+Icon=rice.calendar
+Terminal=false
+Categories=Office;Calendar;Qt;
+MimeType=text/calendar;
+Keywords=events;appointments;schedule;reminder;ics;
+StartupWMClass=rice.calendar

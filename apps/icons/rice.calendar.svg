@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0.00" stop-color="#ffb9a6"/><stop offset="0.50" stop-color="#ff7d6b"/><stop offset="1.00" stop-color="#e83e4d"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9eef8"/></linearGradient></defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#b)"/>
+  <rect x="52" y="52" width="152" height="152" rx="26" fill="url(#p)"/>
+  <path d="M52 92V78a26 26 0 0 1 26-26h100a26 26 0 0 1 26 26v14z" fill="#ff453a"/>
+  <path d="M92 44L92 66" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity="1"/>
+  <path d="M164 44L164 66" stroke="#fff" stroke-width="9" stroke-linecap="round" fill="none" opacity="1"/>
+  <rect x="70" y="108" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="101" y="108" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="132" y="108" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="163" y="108" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="70" y="137" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="101" y="137" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="132" y="137" width="21" height="19" rx="6" fill="#ff453a"/>
+  <rect x="163" y="137" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="70" y="166" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="101" y="166" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="132" y="166" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="163" y="166" width="21" height="19" rx="6" fill="#c4cbdb"/>
+  <rect x="17.5" y="17.5" width="221" height="221" rx="50.5" fill="none" stroke="url(#r)" stroke-width="3"/>
+</svg>

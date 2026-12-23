@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Build the rice's Hyprland plugins against the running Hyprland.
+#   plugins.sh check    rebuild only if Hyprland was updated since the last build
+#   plugins.sh build    always rebuild
+# liquidglass: from plugins/liquidglass (this rice).  hyprbars: from ~/.local/src/hyprland-plugins.
+R="$HOME/.config/hypr/rices/macos"
+P="$R/plugins"
+ver=$(hyprctl version -j 2>/dev/null | python3 -c "import json,sys;print(json.load(sys.stdin)['commit'])" 2>/dev/null)
+stamp="$P/.built-for"
+[ "$1" = check ] && [ -n "$ver" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$ver" ] && exit 0
+
+ok=1
+make -C "$P/liquidglass" -B >/dev/null 2>&1 || { echo "liquidglass: build failed" >&2; ok=0; }
+src="$HOME/.local/src/hyprland-plugins"
+if [ -d "$src/hyprbars" ]; then
+    tag=$(hyprctl version -j | python3 -c "import json,sys;print(json.load(sys.stdin)['tag'])" 2>/dev/null)
+    # hyprpm.toml pins a plugin commit per Hyprland commit (or release tag, in the trailing comment)
+    (cd "$src" && git fetch -q 2>/dev/null && git checkout -q origin/HEAD -- hyprpm.toml 2>/dev/null
+     pin=$( { grep "\"$ver\"" hyprpm.toml; grep -E "# ${tag#v}\s*$" hyprpm.toml; } 2>/dev/null | head -1 | grep -oE '[0-9a-f]{40}' | tail -1)
+     [ -n "$pin" ] && git checkout -q "$pin")
+    make -C "$src/hyprbars" -B >/dev/null 2>&1 && cp "$src/hyprbars/hyprbars.so" "$P/" || { echo "hyprbars: build failed" >&2; ok=0; }
+fi
+[ $ok = 1 ] && [ -n "$ver" ] && echo "$ver" > "$stamp"

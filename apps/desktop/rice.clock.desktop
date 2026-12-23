@@ -1,0 +1,24 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+GenericName=Clock
+Comment=World clock, alarms, stopwatch and timers
+Exec=@BIN@/rice-suite clock
+Icon=rice.clock
+Terminal=false
+Categories=Utility;Clock;Qt;
+Keywords=alarm;timer;stopwatch;world;time;
+StartupWMClass=rice.clock
+Actions=alarms;stopwatch;timers;
+
+[Desktop Action alarms]
+Name=Alarms
+Exec=@BIN@/rice-suite clock alarms
+
+[Desktop Action stopwatch]
+Name=Stopwatch
+Exec=@BIN@/rice-suite clock stopwatch
+
+[Desktop Action timers]
+Name=Timers
+Exec=@BIN@/rice-suite clock timers

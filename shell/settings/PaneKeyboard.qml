@@ -1,0 +1,65 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import qs.services
+import qs.widgets
+
+Column {
+    id: pane
+    spacing: 22
+    property var groups: []
+    function keyName(mod, key) {
+        const m = (mod & 4 ? "⌃" : "") + (mod & 8 ? "⌥" : "") + (mod & 1 ? "⇧" : "") + (mod & 64 ? "⌘" : "");
+        const names = { Space: "Space", Return: "↩", Escape: "⎋", Tab: "⇥", Up: "↑", Down: "↓", Left: "←", Right: "→", Comma: ",", Slash: "/",
+            Grave: "`", Print: "PrtSc", BackSpace: "⌫", Delete: "⌦" };
+        let k = names[key] ?? key;
+        if (k.length === 1) k = k.toUpperCase();
+        if (key.startsWith("XF86")) k = key.replace("XF86Audio", "").replace("XF86", "");
+        return m + k;
+    }
+    Process {
+        running: true
+        command: ["hyprctl", "binds", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const by = {};
+                    for (const b of JSON.parse(text)) {
+                        if (!b.description || !b.description.includes(" › ")) continue;
+                        const [cat, desc] = b.description.split(" › ");
+                        (by[cat] = by[cat] ?? []).push({ desc, keys: pane.keyName(b.modmask, b.key) });
+                    }
+                    pane.groups = Object.keys(by).map(k => ({ title: k, items: by[k] }));
+                } catch (e) {}
+            }
+        }
+    }
+    Group {
+        title: "Keyboard"
+        SSlider { label: "Key repeat rate"; key: "repeatRate"; from: 5; to: 80; step: 1; fmt: v => Math.round(v) + "/s" }
+        SSlider { label: "Delay until repeat"; key: "repeatDelay"; from: 150; to: 1000; step: 10; fmt: v => Math.round(v) + " ms" }
+        SText { label: "Layout"; sub: "XKB layouts, comma-separated (e.g. us,de)"; key: "kbLayout"; placeholder: "us" }
+        SText { label: "Variant"; sub: "Optional XKB variant (e.g. dvorak, colemak)"; key: "kbVariant"; placeholder: "default" }
+        SToggle { label: "Num Lock on at login"; key: "numlock" }
+    }
+    Repeater {
+        model: pane.groups
+        Group {
+            required property var modelData
+            title: "Shortcuts · " + modelData.title
+            Repeater {
+                model: parent.modelData.items
+                SRow {
+                    required property var modelData
+                    label: modelData.desc
+                    Rectangle {
+                        width: kl.implicitWidth + 14; height: 22; radius: 5
+                        color: Theme.fill
+                        border.width: 1; border.color: Theme.separator
+                        Txt { id: kl; anchors.centerIn: parent; text: parent.parent.modelData.keys; font.family: Theme.font; font.weight: Font.Medium; color: Theme.text }
+                    }
+                }
+            }
+        }
+    }
+}

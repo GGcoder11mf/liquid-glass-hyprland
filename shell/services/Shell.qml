@@ -1,0 +1,146 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+
+// UI state + IPC. Two kinds of transient UI:
+//   popup   — anchored under the menu bar or above the dock (menus, Control Center, Notification Center…)
+//   overlay — full-screen (Spotlight, Launchpad, Mission Control, app switcher, power dialogs)
+// Opening one closes the other, so there is never more than one thing grabbing the keyboard.
+//   qs -p <shell> ipc call shell toggle spotlight|launchpad|mission|control|notifs
+Singleton {
+    id: root
+
+    property string popup: ""
+    property string overlay: ""
+    property bool settingsOpen: false
+    property bool aboutOpen: false
+    property string confirmKind: ""          // restart | shutdown | logout | trash (alert dialog)
+    property string settingsPane: "appearance"
+    property string settingsFind: ""         // Apps pane: start with this search
+    property bool widgetEdit: false          // desktop widgets: gallery open, remove buttons shown
+    property bool locked: false              // our lock screen is up (LockScreen.qml)
+    property real lockT: 0                   // 0 desktop … 1 locked: Dock, menu bar and island follow it
+    signal lockRequested(bool instant)
+    function lock(): void { run("loginctl lock-session"); }      // hypridle answers with scripts/lock.sh
+
+    // Dynamic Island: short events and one running timer
+    signal islandEvent(string icon, string title, string sub, color tint)
+    property real timerEnd: 0                // ms since epoch, 0 = none
+    property real timerLength: 0
+    property string timerName: ""
+    function startTimer(sec: real, name: string): void { timerLength = sec * 1000; timerName = name; timerEnd = Date.now() + sec * 1000; }
+    function stopTimer(): void { timerEnd = 0; }
+    Timer {
+        interval: Math.max(1, root.timerEnd - Date.now()); running: root.timerEnd > 0
+        onTriggered: {
+            root.timerEnd = 0;
+            root.islandEvent("alarm", "Timer done", root.timerName, Theme.orange);
+            Quickshell.execDetached(["notify-send", "-a", "Clock", "-i", "org.gnome.clocks", "Timer done", root.timerName]);
+            Quickshell.execDetached(["sh", "-c", "pw-play /usr/share/sounds/freedesktop/stereo/complete.oga"]);
+        }
+    }
+
+    // generic menu (menu bar titles, dock context menus, tray menus)
+    property var menuItems: []
+    property real menuX: 0
+    property real menuY: 0
+    property bool menuAbove: false          // true: the menu's bottom edge sits at menuY (dock menus)
+    property bool menuCentered: false        // true: menuX is the menu's centre (dock menus)
+    property string menuOwner: ""            // which title opened it (keeps that title highlighted)
+    property var trayMenu: null              // QsMenuHandle when a tray item's menu is shown
+    property real popupX: 0                  // anchor x for small status-item popovers (centre)
+
+    property rect popRect: Qt.rect(0, 0, 0, 0)    // screen-local rect of the open popup (catcher draws its shadow)
+    property rect subRect: Qt.rect(0, 0, 0, 0)
+    readonly property var screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+
+    readonly property bool anyOpen: popup !== "" || overlay !== ""
+
+    function openMenu(owner: string, items: var, x: real, y: real, above: bool): void {
+        overlay = "";
+        trayMenu = null;
+        menuItems = items;
+        menuX = x; menuY = y; menuAbove = above; menuCentered = above;
+        menuOwner = owner;
+        popup = "menu";
+    }
+    // same, but on top of a full-screen overlay (Launchpad) that stays open
+    function openMenuOver(owner: string, items: var, x: real, y: real): void {
+        const o = overlay;
+        openMenu(owner, items, x, y, false);
+        overlay = o;
+    }
+    function openTrayMenu(owner: string, handle: var, x: real, y: real): void {
+        overlay = "";
+        menuItems = [];
+        trayMenu = handle;
+        menuX = x; menuY = y; menuAbove = false; menuCentered = false;
+        menuOwner = owner;
+        popup = "menu";
+    }
+    function togglePopup(name: string, anchorX: real): void {
+        if (popup === name) { closePopup(); return; }
+        overlay = "";
+        menuOwner = name;
+        if (anchorX !== undefined) popupX = anchorX;
+        popup = name;
+    }
+    function closePopup(): void { popup = ""; menuOwner = ""; trayMenu = null; }
+    function toggleOverlay(name: string): void {
+        popup = ""; menuOwner = "";
+        overlay = overlay === name ? "" : name;
+    }
+    function closeAll(): void { popup = ""; overlay = ""; menuOwner = ""; trayMenu = null; }
+    function confirm(kind: string): void { closeAll(); confirmKind = kind; overlay = "confirm"; }
+    // compositor-side state is applied by HyprSync whenever these prefs change
+    function setTiling(on: bool): void { Prefs.tiling = on; }
+    function setNightShift(on: bool): void { Prefs.nightShift = on; }
+    Process {
+        running: Prefs.caffeine
+        command: ["systemd-inhibit", "--what=idle", "--who=macos-shell", "--why=Keep Awake", "sleep", "infinity"]
+    }
+    function openSettings(pane: string): void {
+        closeAll();
+        if (pane) settingsPane = pane;
+        if (settingsOpen) Windows.activateApp("settings", false);
+        settingsOpen = true;
+    }
+
+    // Hyprland helpers (Lua dispatchers)
+    function dispatch(lua: string): void { Hyprland.dispatch(lua); }
+    function hypr(lua: string): void { Quickshell.execDetached(["hyprctl", "eval", lua]); }
+    function run(cmd: string): void { Quickshell.execDetached(["sh", "-c", cmd]); }
+    function script(name: string, args: var): void {
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/rices/macos/scripts/" + name, ...(args ?? [])]);
+    }
+
+    signal switcherStep(int dir)
+    signal switcherAction(string what)       // commit | cancel | quit | hide (sent by the compositor's ⌘ watcher)
+    signal hud(string kind)                  // "volume" | "mic" — shows the Tahoe-style HUD
+
+    IpcHandler {
+        target: "shell"
+        function toggle(name: string): void {
+            if (["spotlight", "launchpad", "mission", "power", "switcher"].includes(name)) root.toggleOverlay(name);
+            else root.togglePopup(name, -1);
+        }
+        function close(): void { root.closeAll(); }
+        function settings(pane: string): void { root.openSettings(pane); }
+        function set(key: string, value: string): void {
+            const v = typeof Prefs[key] === "string" ? value : value === "true" ? true : value === "false" ? false : isNaN(Number(value)) ? value : Number(value);
+            if (key in Prefs) Prefs[key] = v;
+        }
+        function read(key: string): string { return JSON.stringify(Prefs[key]); }
+        function reload(): void { if (!root.locked) Quickshell.reload(false); }
+        function event(icon: string, title: string, sub: string): void { root.islandEvent(icon, title, sub, "transparent"); }
+        function timer(sec: real, name: string): void { root.startTimer(sec, name); }
+        function widgets(edit: bool): void { root.closeAll(); root.widgetEdit = edit; }
+        // debug/testing: open a menu-bar menu at x
+        function menu(title: string, x: real): void { root.openMenu("bar:" + title, Menus.items(title), x, Theme.barHeight + 3, false); }
+        function popup(name: string, x: real): void { root.togglePopup(name, x); }
+        function switcher(dir: int): void { root.switcherStep(dir); }
+        function confirm(kind: string): void { root.confirm(kind); }
+    }
+}

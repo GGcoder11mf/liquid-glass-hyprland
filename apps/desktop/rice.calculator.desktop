@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+GenericName=Calculator
+Comment=Calculate and convert units
+Exec=@BIN@/rice-suite calculator
+Icon=rice.calculator
+Terminal=false
+Categories=Utility;Calculator;Qt;
+Keywords=calc;math;convert;units;currency;hex;
+StartupWMClass=rice.calculator

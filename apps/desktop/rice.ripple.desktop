@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Ripple
+GenericName=Web Browser
+Comment=Browse the web without ads and trackers
+Exec=@BIN@/rice-ripple %U
+Icon=rice.ripple
+Terminal=false
+Categories=Network;WebBrowser;Qt;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+Keywords=web;internet;browser;safari;
+StartupWMClass=rice.ripple
+Actions=window;private;
+
+[Desktop Action window]
+Name=New Window
+Exec=@BIN@/rice-ripple --new-window
+
+[Desktop Action private]
+Name=New Private Window
+Exec=@BIN@/rice-ripple --private

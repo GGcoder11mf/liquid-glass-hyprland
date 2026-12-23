@@ -1,0 +1,34 @@
+//@ pragma Env QS_NO_RELOAD_POPUP=1
+//@ pragma Env QSG_RENDER_LOOP=threaded
+//@ pragma IconTheme WhiteSur-dark
+// macOS (Tahoe-style) shell for the "macos" Hyprland rice.
+import QtQuick
+import Quickshell
+import "modules"
+import "desk"
+import qs.services
+
+ShellRoot {
+    settings.watchFiles: false
+    readonly property string _sync: HyprSync.rice     // instantiate the Hyprland sync singleton
+    Shortcuts {}
+    Background {}
+    Widgets {}
+    MenuBar {}
+    Dock {}
+    Popups {}
+    StatusMenus {}
+    ControlCenter {}
+    NotificationCenter {}
+    Banners {}
+    Hud {}
+    Spotlight {}
+    Launchpad {}
+    MissionControl {}
+    Switcher {}
+    Dialogs {}
+    HotCorners {}
+    Island {}
+    LockScreen {}
+    Settings {}
+}

@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=Cove
+GenericName=File Browser
+Comment=Browse, preview and organise files
+Exec=@BIN@/rice-cove %U
+Icon=rice.cove
+Terminal=false
+Categories=System;FileTools;FileManager;Qt;
+MimeType=inode/directory;x-scheme-handler/trash;
+Keywords=files;folders;finder;explorer;file manager;
+StartupWMClass=rice.cove
+Actions=home;recents;trash;
+
+[Desktop Action home]
+Name=Home
+Exec=@BIN@/rice-cove
+
+[Desktop Action recents]
+Name=Recents
+Exec=@BIN@/rice-cove recents:
+
+[Desktop Action trash]
+Name=Trash
+Exec=@BIN@/rice-cove trash:

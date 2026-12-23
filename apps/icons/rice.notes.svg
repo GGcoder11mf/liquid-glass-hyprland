@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs><linearGradient id="b" x1="0" y1="0" x2="0.25" y2="1"><stop offset="0.00" stop-color="#ffe79a"/><stop offset="0.50" stop-color="#ffd047"/><stop offset="1.00" stop-color="#ffb11a"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e9eef8"/></linearGradient></defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#b)"/>
+  <rect x="56" y="54" width="144" height="152" rx="18" fill="url(#p)"/>
+  <path d="M56 90V72a18 18 0 0 1 18-18h108a18 18 0 0 1 18 18v18z" fill="#ff9d1f"/>
+  <circle cx="84" cy="72" r="5" fill="#fff" opacity=".85"/>
+  <circle cx="106" cy="72" r="5" fill="#fff" opacity=".85"/>
+  <circle cx="128" cy="72" r="5" fill="#fff" opacity=".85"/>
+  <circle cx="150" cy="72" r="5" fill="#fff" opacity=".85"/>
+  <circle cx="172" cy="72" r="5" fill="#fff" opacity=".85"/>
+  <circle cx="82" cy="116" r="10" fill="#ffb52e" stroke="#ffb52e" stroke-width="4"/>
+  <path d="M106 116L172 116" stroke="#c9ceda" stroke-width="8" stroke-linecap="round" fill="none" opacity="1"/>
+  <path d="M77 116l4 4 7-8" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="146" r="10" fill="#ffb52e" stroke="#ffb52e" stroke-width="4"/>
+  <path d="M106 146L154 146" stroke="#c9ceda" stroke-width="8" stroke-linecap="round" fill="none" opacity="1"/>
+  <path d="M77 146l4 4 7-8" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="82" cy="176" r="10" fill="none" stroke="#ffb52e" stroke-width="4"/>
+  <path d="M106 176L172 176" stroke="#c9ceda" stroke-width="8" stroke-linecap="round" fill="none" opacity="1"/>
+  <rect x="17.5" y="17.5" width="221" height="221" rx="50.5" fill="none" stroke="url(#r)" stroke-width="3"/>
+</svg>
