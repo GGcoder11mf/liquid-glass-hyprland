@@ -1,0 +1,24 @@
+#!/bin/sh
+# Hyprland runs this when it starts locked; until a lock screen answers it shows nothing at all.
+# Starts the desktop shell with its lock screen up. If that doesn't work, hyprlock asks for the password instead.
+R="$HOME/.config/hypr/rices"; M="$R/macos"; S="${LG_SHELL:-$M/shell}"
+rice=$(cat "$XDG_RUNTIME_DIR/hypr-rice" 2>/dev/null || cat "$R/default" 2>/dev/null)
+token="$XDG_RUNTIME_DIR/macos-start-locked-$HYPRLAND_INSTANCE_SIGNATURE"
+for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock" ] && break; sleep 0.05; done
+
+if [ "$rice" = macos ] && [ -f "$S/shell.qml" ]; then
+    : > "$token"                                   # the shell locks at once when it finds this, and removes it on unlock
+    qs -p "$S" >"$XDG_RUNTIME_DIR/macos-start.log" 2>&1 &
+    pid=$!
+    for _ in $(seq 60); do
+        case $(timeout 2 qs ipc --pid "$pid" call lock state 2>/dev/null) in locked) exit 0 ;; esac
+        [ -e "$token" ] || exit 0                  # already unlocked
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.2
+    done
+    kill -9 "$pid" 2>/dev/null; rm -f "$token"
+fi
+
+c="$M/hyprlock.conf"
+until if [ -f "$c" ]; then hyprlock -c "$c"; else hyprlock; fi; do sleep 1; hyprctl version >/dev/null 2>&1 || exit 0; done      # or the session is gone
+[ "$rice" = macos ] && exec qs -p "$S" -d >/dev/null 2>&1

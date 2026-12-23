@@ -1,0 +1,18 @@
+#!/bin/sh
+# The "Liquid Glass" session. The login manager opens it by itself at startup, so the desktop loads right away,
+# LOCKED from its very first frame: our lock screen is the login screen, and the password only has to lift it.
+#   locked unless you already typed your password in the login manager
+#   Log Out (menu) leaves a note and quits: the desktop starts afresh, locked again
+#   anything else that ends it (a crash, a kill) goes back to the normal login screen
+D=/usr/local/lib/liquid-glass
+again="$XDG_RUNTIME_DIR/liquid-glass-again"
+lock=1
+[ "$(loginctl show-session "$XDG_SESSION_ID" -p Service --value 2>/dev/null)" = sddm ] && lock=0
+export LIQUID_GLASS_SESSION=1
+while :; do
+    rm -f "$again"
+    if [ "$lock" = 1 ]; then LIQUID_GLASS_LOCKED=1 /usr/bin/start-hyprland -- --locked-cmd "$D/locker"
+    else /usr/bin/start-hyprland; fi
+    [ -e "$again" ] || exit 0
+    lock=1
+done

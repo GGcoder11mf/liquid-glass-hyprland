@@ -123,6 +123,25 @@ float availableTextureTravel(vec2 origin, vec2 direction, vec2 minimumUV, vec2 m
 //   acrylicClarity     0 frosted … 1 crystal clear           acrylicAberration  dispersion
 // Swell of the lens' top edge (set by the liquidglass plugin): x = centre, y = half width, z = height, px.
 uniform vec3 lgSwell;
+// Lens box written into the surface's own picture (plugin ":px", shell/shaders/lenscode.frag): glass and content
+// always belong to the same frame. lgSurf: surface origin, px per unit, cell size (0 = not used).
+uniform sampler2D lgCode;
+uniform vec4 lgSurf;
+float lgAmount = 1.0;
+float lgCell(int i, out float extra) {
+    vec4 c = floor(texelFetch(lgCode, ivec2(int((float(i) + 0.5) * lgSurf.w), textureSize(lgCode, 0).y - int(0.5 * lgSurf.w)), 0) * 255.0 + 0.5);
+    extra = c.b;
+    return (c.r * 256.0 + c.g) / 8.0 * lgSurf.z;
+}
+vec4 lgLens() {
+    if (lgSurf.w <= 0.0)
+        return acrylicExtent;
+    float amount, check, unused;
+    vec4 b = vec4(lgCell(0, amount), lgCell(1, check), lgCell(2, unused), lgCell(3, unused));
+    lgAmount = abs(check - 102.0) < 1.5 ? amount / 255.0 : 0.0;
+    return vec4(b.xy + lgSurf.xy, b.zw);
+}
+float lgShape = 1.0;       // 1 on the glass, 0 beside it: no grain, no dimming there (it showed as a halo around menus)
 float lgHump(float x) {
     float d = abs(x - lgSwell.x) / max(lgSwell.y, 1.0);
     return d < 1.0 ? lgSwell.z * 0.5 * (cos(3.14159265 * d) + 1.0) : 0.0;
@@ -134,8 +153,9 @@ vec4 applyAcrylic(vec4 blurred) {
     if (effect <= 0.0)
         return blurred;
 
-    vec2  halfSize    = acrylicExtent.zw * 0.5;
-    vec2  center      = acrylicExtent.xy + halfSize;
+    vec4  lens        = lgLens();
+    vec2  halfSize    = max(lens.zw * 0.5, vec2(0.5));
+    vec2  center      = lens.xy + halfSize;
     vec2  position    = gl_FragCoord.xy - center;
     // the swell stretches the slab upwards: measure in the un-stretched slab, tilt the normal back later
     float hump = 0.0, humpSlope = 0.0;
@@ -154,12 +174,14 @@ vec4 applyAcrylic(vec4 blurred) {
 
     float sdf   = roundedBoxSDF(position, halfSize, radius, power);
     float aa    = max(fwidth(sdf), 0.75);
-    float shape = 1.0 - smoothstep(-aa, aa, sdf);
+    float shape = (1.0 - smoothstep(-aa, aa, sdf)) * lgAmount;
     vec2  tdx   = dFdx(v_texcoord);
     vec2  tdy   = dFdy(v_texcoord);
     // outside the lens (e.g. icons drawn on an ":in" surface next to its glass) the backdrop stays sharp
     vec4  sOut  = texture(sharpTex, v_texcoord);
+    sOut.rgb /= max(1.0, brightness);           // blurPrepare has already brightened it
     vec4  plain = fromLinear(vec4(toLinearRGB(sOut.rgb / max(sOut.a, 0.001), acrylicTransferFunction) * blurred.a, blurred.a), acrylicTransferFunction);
+    lgShape = shape;
     if (shape <= 0.0)
         return plain;
 
@@ -275,7 +297,7 @@ void main() {
     if (acrylicEnabled != 0)
         color = applyAcrylic(color);
 
-    fragColor = blurFinish(color, v_texcoord, noise, brightness
+    fragColor = blurFinish(color, v_texcoord, noise * lgShape, mix(1.0, brightness, lgShape)
 #if USE_CM
                            ,
                            sourceTF, targetTF, convertMatrix, srcTFRange, dstTFRange

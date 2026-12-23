@@ -42,9 +42,9 @@ rule({ fullscreen = true }, { idle_inhibit = "fullscreen" })
 -- ── Layer rules ──────────────────────────────────────────────
 -- macos-glass*: each glass element is its own exactly-sized surface, so the acrylic lens follows its edge.
 -- Motion: glass panels (Control Center, popovers, Spotlight, ⌘Tab, alerts, HUD) grow in from 95 % while
--- fading, like Tahoe's glass; menus just fade (macOS menus never scale); banners slide in from the right.
+-- fading, like Tahoe's glass; menus flow out of their title; banners slide in from the right.
 hl.layer_rule({ match = { namespace = "^macos-glass.*$" }, blur = true, ignore_alpha = 0.02, animation = "popin 95%" })
-hl.layer_rule({ match = { namespace = "^macos-glass-(menu|submenu)(:.*)?$" }, animation = "fade" })
+hl.layer_rule({ match = { namespace = "^macos-glass-(menu|submenu|control|notifs|network|bluetooth|sound|media|spotres)(:.*)?$" }, no_anim = true })       -- they move by themselves (widgets/GlassHost.qml)
 hl.layer_rule({ match = { namespace = "^macos-glass-banner(:.*)?$" }, animation = "slide right" })
 hl.layer_rule({ match = { namespace = "^macos-glass-(bar|dock|widget|widgetdrag)(:.*)?$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^macos-glass-gallery(:.*)?$" }, animation = "slide bottom" })

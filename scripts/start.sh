@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # (Re)start the macOS rice. Safe to run repeatedly.
 #   start.sh          everything (other shells off, session services, theme, the shell)
+#   start.sh boot     everything but the shell (login/locker started it, locked)
 #   start.sh shell    only restart the shell (menu bar, Dock, panels)
 R="$HOME/.config/hypr/rices/macos"
 RICES="$HOME/.config/hypr/rices"
@@ -24,7 +25,7 @@ for d in "$RICES"/*/shell; do
     [ "$d" = "$R/shell" ] || [ ! -d "$d" ] && continue
     for pid in $(qs -p "$d" list 2>/dev/null | awk '/Process ID/ {print $3}'); do kill -9 "$pid" 2>/dev/null; done
 done
-stop_shell
+[ "$1" = boot ] || stop_shell
 
 # ── Liquid Glass lens shader (overrides Hyprland's acrylicfinish.frag for this rice only) ──
 hyprctl reloadshaders "$R/shaders/hypr" >/dev/null 2>&1
@@ -57,5 +58,5 @@ gsettings set org.gnome.desktop.interface color-scheme "$scheme" 2>/dev/null
 [ -d "$HOME/.themes/$gtk" ] && gsettings set org.gnome.desktop.interface gtk-theme "$gtk" 2>/dev/null
 
 # ── the shell (menu bar, Dock, wallpaper, notifications, every panel; it also runs hypridle) ──
-start_shell
+[ "$1" = boot ] || start_shell
 disown -a

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Liquid Glass
+Comment=The desktop loads behind the login screen
+Exec=/usr/local/lib/liquid-glass/session
+Type=Application
+DesktopNames=Hyprland

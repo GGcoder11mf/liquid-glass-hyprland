@@ -15,7 +15,8 @@ Scope {
         restart: { sym: "restart_alt", title: "Are you sure you want to restart your computer now?", verb: "Restart", auto: "restart",
                    run: () => Quickshell.execDetached(["systemctl", "reboot"]) },
         logout: { sym: "logout", title: "Are you sure you want to quit all applications and log out now?", verb: "Log Out", auto: "log out",
-                  run: () => Shell.dispatch("hl.dsp.exit()") },
+                  run: () => Quickshell.env("LIQUID_GLASS_SESSION") === "1"       // start afresh, locked (login/session)
+                      ? Quickshell.execDetached(["sh", "-c", ': > "$XDG_RUNTIME_DIR/liquid-glass-again"; hyprctl dispatch "hl.dsp.exit()"']) : Shell.dispatch("hl.dsp.exit()") },
         sleep: { sym: "bedtime", title: "Put the computer to sleep?", verb: "Sleep", auto: "",
                  run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
         trash: { sym: "delete", title: "Are you sure you want to permanently erase the items in the Trash?", verb: "Empty Trash", auto: "",

@@ -40,6 +40,15 @@ Scope {
     }
     Timer { id: inDelay; interval: 40; onTriggered: { lock.locked = true; anim.from = Shell.lockT; anim.to = 1; anim.duration = root.inMs; anim.restart(); } }
 
+    FileView { id: ownPam; path: "/etc/pam.d/liquid-glass"; blockLoading: true; printErrors: false }
+
+    // Started locked: this is the login screen (login/session). The note stays until the right password,
+    // so a shell that crashes and comes back is locked again.
+    property bool fresh: false
+    readonly property string note: Quickshell.env("XDG_RUNTIME_DIR") + "/macos-start-locked-" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
+    FileView { id: noteFile; path: root.note; blockLoading: true; printErrors: false }
+    Component.onCompleted: { noteFile.text(); if (noteFile.loaded) { fresh = true; lockNow(true); } }
+
     function submit(text: string): void {
         if (busy || leaving || text === "") return;
         secret = text; busy = true; message = "";
@@ -47,7 +56,8 @@ Scope {
     }
     PamContext {
         id: pam
-        config: "hyprlock"                    // same rules as hyprlock: /etc/pam.d/hyprlock
+        // the same rules as a text login; the first one also opens the keyring (login/pam)
+        config: ownPam.text() !== "" ? "liquid-glass" : "hyprlock"
         onPamMessage: { if (responseRequired) respond(root.secret); else if (messageIsError || message) root.message = message; }
         onCompleted: result => {
             root.secret = ""; root.busy = false;
@@ -58,10 +68,11 @@ Scope {
     }
     function unlock(): void {
         if (leaving) return;
-        leaving = true;
+        leaving = true; ownNote();
         xray(true);
         outDelay.restart();
     }
+    function ownNote(): void { if (fresh) Quickshell.execDetached(["rm", "-f", note]); }
     Timer { id: outDelay; interval: 140; onTriggered: { anim.from = 1; anim.to = 0; anim.duration = root.outMs; anim.restart(); } }
 
     NumberAnimation {
@@ -69,7 +80,7 @@ Scope {
         target: Shell; property: "lockT"
         easing.type: Easing.InOutCubic
         onFinished: {
-            if (Shell.lockT < 0.5) { lock.locked = false; Shell.locked = false; }
+            if (Shell.lockT < 0.5) { lock.locked = false; Shell.locked = false; root.fresh = false; }
             root.xray(false);
         }
     }

@@ -15,5 +15,6 @@ while sleep 1; do
     esac
 done
 rm -f "$flag"
-pidof hyprlock >/dev/null || hyprlock -c "$R/hyprlock.conf"
+until hyprlock -c "$R/hyprlock.conf"; do sleep 1; hyprctl version >/dev/null 2>&1 || exit 0; done     # until the right password was typed, or the session is gone
+rm -f "$XDG_RUNTIME_DIR/macos-start-locked-$HYPRLAND_INSTANCE_SIGNATURE"      # so the new shell doesn't ask again
 WAYLAND_DISPLAY="$WAYLAND_DISPLAY" qs -p "$R/shell" -d >/dev/null 2>&1

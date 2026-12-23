@@ -53,8 +53,6 @@ Singleton {
     property var trayMenu: null              // QsMenuHandle when a tray item's menu is shown
     property real popupX: 0                  // anchor x for small status-item popovers (centre)
 
-    property rect popRect: Qt.rect(0, 0, 0, 0)    // screen-local rect of the open popup (catcher draws its shadow)
-    property rect subRect: Qt.rect(0, 0, 0, 0)
     readonly property var screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
 
     readonly property bool anyOpen: popup !== "" || overlay !== ""

@@ -1,0 +1,5 @@
+#%PAM-1.0
+# The lock screen's password check: the same rules as a text login, and it opens your saved passwords (keyring) too.
+auth        include     login
+-auth       optional    pam_gnome_keyring.so
+account     include     login

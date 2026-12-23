@@ -64,7 +64,8 @@ Scope {
         if (Prefs.spotWeb) out.push({ section: "Web", title: "Search the web for “" + q + "”", sub: "", sym: "travel_explore", run: () => Quickshell.execDetached(["xdg-open", engine + encodeURIComponent(q)]) });
         return out;
     }
-    onResultsChanged: current = Math.min(current, Math.max(0, results.length - 1))
+    property var shownResults: []           // stays on the glass while that flows away
+    onResultsChanged: { if (results.length) shownResults = results; current = Math.min(current, Math.max(0, results.length - 1)); }
 
     function activate(i) {
         const r = results[i];
@@ -173,96 +174,88 @@ Scope {
     }
 
     // ── results ──
-    PanelWindow {
-        screen: Shell.screen
-        visible: sp.open && sp.results.length > 0
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "macos-glass-spotres:r" + Theme.radiusPanel + ":panel"
-        exclusionMode: ExclusionMode.Ignore
-        anchors.top: true
-        margins.top: sp.top + sp.fieldH + 8
-        implicitWidth: sp.fieldW
-        implicitHeight: list.height + 16
-        color: "transparent"
+    GlassHost {
+        name: "spotres"; uid: 20
+        keys: WlrKeyboardFocus.None
+        radius: Theme.radiusPanel
+        origin: 0.5
+        shown: sp.open && sp.results.length > 0
+        readonly property real sw: screen?.width ?? 1920
+        want: Qt.rect(Math.round((sw - sp.fieldW) / 2), sp.top + sp.fieldH + 8, sp.fieldW, list.height + 16)
 
-        Glass {
-            anchors.fill: parent
-            radius: Theme.radiusPanel
-            tint: Theme.glassThick
-            Column {
-                id: list
-                x: 8; y: 8
-                width: parent.width - 16
-                Repeater {
-                    model: sp.results
-                    Column {
-                        id: res
-                        required property var modelData
-                        required property int index
-                        width: list.width
-                        Txt {
-                            visible: res.modelData.section !== undefined
-                            leftPadding: 12
-                            topPadding: res.index === 0 ? 2 : 8
-                            bottomPadding: 4
-                            text: res.modelData.section ?? ""
-                            font.pixelSize: Theme.textSm
-                            font.weight: Font.DemiBold
-                            color: Theme.text2
-                        }
-                        Rectangle {
-                            id: row
-                            readonly property bool sel: sp.current === res.index
-                            width: parent.width
-                            height: 40
-                            radius: 10
-                            color: sel ? Theme.accent : "transparent"
-                            Item {
-                                id: ic
-                                x: 10
-                                width: 28; height: 28
-                                anchors.verticalCenter: parent.verticalCenter
-                                IconImage {
-                                    anchors.fill: parent
-                                    visible: !!res.modelData.icon
-                                    source: res.modelData.icon ?? ""
-                                    mipmap: true
-                                }
-                                Sym {
-                                    anchors.centerIn: parent
-                                    visible: !res.modelData.icon
-                                    text: res.modelData.sym ?? ""
-                                    size: 22
-                                    color: row.sel ? Theme.accentInk : Theme.text
-                                }
+        Column {
+            id: list
+            x: 8; y: 8
+            width: parent.width - 16
+            Repeater {
+                model: sp.shownResults
+                Column {
+                    id: res
+                    required property var modelData
+                    required property int index
+                    width: list.width
+                    Txt {
+                        visible: res.modelData.section !== undefined
+                        leftPadding: 12
+                        topPadding: res.index === 0 ? 2 : 8
+                        bottomPadding: 4
+                        text: res.modelData.section ?? ""
+                        font.pixelSize: Theme.textSm
+                        font.weight: Font.DemiBold
+                        color: Theme.text2
+                    }
+                    Rectangle {
+                        id: row
+                        readonly property bool sel: sp.current === res.index
+                        width: parent.width
+                        height: 40
+                        radius: 10
+                        color: sel ? Theme.accent : "transparent"
+                        Item {
+                            id: ic
+                            x: 10
+                            width: 28; height: 28
+                            anchors.verticalCenter: parent.verticalCenter
+                            IconImage {
+                                anchors.fill: parent
+                                visible: !!res.modelData.icon
+                                source: res.modelData.icon ?? ""
+                                mipmap: true
                             }
-                            Txt {
-                                id: t
-                                anchors.left: ic.right
-                                anchors.leftMargin: 12
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, parent.width * 0.6)
-                                text: res.modelData.title
-                                font.pixelSize: Theme.textLg - 1
-                                font.weight: Font.Medium
+                            Sym {
+                                anchors.centerIn: parent
+                                visible: !res.modelData.icon
+                                text: res.modelData.sym ?? ""
+                                size: 22
                                 color: row.sel ? Theme.accentInk : Theme.text
                             }
-                            Txt {
-                                anchors.left: t.right
-                                anchors.leftMargin: 10
-                                anchors.right: parent.right
-                                anchors.rightMargin: 14
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: res.modelData.sub ? "— " + res.modelData.sub : ""
-                                color: row.sel ? Qt.alpha(Theme.accentInk, 0.75) : Theme.text2
-                            }
-                            MouseArea {
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: sp.current = res.index
-                                onClicked: sp.activate(res.index)
-                            }
+                        }
+                        Txt {
+                            id: t
+                            anchors.left: ic.right
+                            anchors.leftMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, parent.width * 0.6)
+                            text: res.modelData.title
+                            font.pixelSize: Theme.textLg - 1
+                            font.weight: Font.Medium
+                            color: row.sel ? Theme.accentInk : Theme.text
+                        }
+                        Txt {
+                            anchors.left: t.right
+                            anchors.leftMargin: 10
+                            anchors.right: parent.right
+                            anchors.rightMargin: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: res.modelData.sub ? "— " + res.modelData.sub : ""
+                            color: row.sel ? Qt.alpha(Theme.accentInk, 0.75) : Theme.text2
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onEntered: sp.current = res.index
+                            onClicked: sp.activate(res.index)
                         }
                     }
                 }

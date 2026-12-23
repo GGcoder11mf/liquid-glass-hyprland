@@ -20,6 +20,10 @@
 //      A shell can then draw glass and content (icons, labels…) on one surface and move/resize the
 //      glass by updating its input region, which lands in the same commit stream as its pixels: no
 //      second surface to keep in sync, no layer-surface resize per frame. Used by the Dock.
+//      ":px" (with ":in") — the region can still arrive a frame before or after the pixels, because Qt draws in a
+//      thread of its own. With this token the lens box is read from the picture itself: the shell writes it into
+//      four 8 px cells in the bottom left corner of the surface (shell/shaders/lenscode.frag), which it lets hang
+//      off the screen. Glass and content then cannot disagree, whatever the speed. Used by menus and panels.
 //      An extra narrow rectangle on top of the region makes the glass swell there (Dock magnification).
 //
 // The per-surface clarity travels with the surface's blur shape: it is encoded in the sub-1e-2 digits of
@@ -56,6 +60,7 @@ struct SGlassSpec {
     bool   pill     = false;
     int    clarity  = -1;   // 0..100, < 0 = global
     bool   inRegion = false;
+    bool   coded    = false;
 };
 
 // ":in" lenses seen this frame, keyed by surface; matched to the blur pass by the surface box size
@@ -65,7 +70,10 @@ struct SInLens {
     double radius = 0;                          // device px
     int    clarity = -1;
     float  power = 2.F;
+    float  unit  = 1.F;                          // device px per logical px
     double bumpX = 0, bumpH = 0, bumpW = 0;      // swell of the top edge (centre in the surface, height, half width), device px
+    unsigned tex = 0;                           // ":px": the surface's texture …
+    float    cell = 0;                          // … and the size of a code cell in it, px
     std::chrono::steady_clock::time_point seen;  // last frame this lens was submitted
 };
 static std::unordered_map<const void*, SInLens> g_inLenses;
@@ -87,6 +95,8 @@ static SGlassSpec specFor(const std::string& ns, double shortSide) {
             spec.pill   = true;
         } else if (tok == "in")
             spec.inRegion = true;
+        else if (tok == "px")
+            spec.coded = true;
         else if (tok.size() > 1 && tok[0] == 'r' && parseInt(tok.substr(1), v))
             spec.radius = v;
         else if (tok.size() > 1 && tok[0] == 'f' && parseInt(tok.substr(1), v)) {
@@ -117,7 +127,13 @@ static void hkCtor(void* thisptr, const CSurfacePassElement::SRenderData& data) 
                 CRegion region = data.surface->m_current.input.copy();
                 region.intersect(CBox{0, 0, data.w, data.h});
                 const CBox ext = region.getExtents();
-                if (!region.empty() && ext.w > 2 && ext.h > 2) {
+                if (spec.coded && data.texture && data.texture->m_texID && data.w > 0) {
+                    static auto  PPOWER = CConfigValue<Config::FLOAT>("decoration:rounding_power");
+                    const double scale  = data.pMonitor ? data.pMonitor->m_scale : 1.0;
+                    g_inLenses[key]     = SInLens{.surfW = data.w * scale, .surfH = data.h * scale, .radius = std::max(spec.radius, 0.0) * scale, .clarity = spec.clarity,
+                                                  .power = std::round(*PPOWER * 100.F) / 100.F, .unit = (float)scale, .tex = data.texture->m_texID,
+                                                  .cell = (float)(8.0 * data.texture->m_size.x / data.w), .seen = std::chrono::steady_clock::now()};
+                } else if (!region.empty() && ext.w > 2 && ext.h > 2) {
                     static auto  PPOWER = CConfigValue<Config::FLOAT>("decoration:rounding_power");
                     const double scale  = data.pMonitor ? data.pMonitor->m_scale : 1.0;
                     const double ss     = std::min(ext.w, ext.h);
@@ -177,6 +193,31 @@ static void setSwell(float x, float halfWidth, float height) {
         glUniform3f(loc, x, std::max(halfWidth, 1.F), height);
 }
 
+// ":px" lens: hand the surface's own texture to the finish shader (lgCode, lgSurf in acrylicfinish.frag)
+static void setCode(unsigned tex, float x, float y, float scale, float cell) {
+    GLint prog = 0;
+    glGetIntegerv(GL_CURRENT_PROGRAM, &prog);
+    static GLint lastProg = -1, locTex = -1, locSurf = -1;
+    if (prog != lastProg) {
+        lastProg = prog;
+        locTex   = prog > 0 ? glGetUniformLocation(prog, "lgCode") : -1;
+        locSurf  = prog > 0 ? glGetUniformLocation(prog, "lgSurf") : -1;
+    }
+    if (locTex < 0 || locSurf < 0)
+        return;
+    constexpr int UNIT = 7;
+    glUniform1i(locTex, UNIT);      // always its own unit, also when unused
+    glUniform4f(locSurf, x, y, scale, tex ? cell : 0.F);
+    if (!tex)
+        return;
+    GLint active = GL_TEXTURE0;
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &active);
+    glActiveTexture(GL_TEXTURE0 + UNIT);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);      // no mipmaps: otherwise it reads as black
+    glActiveTexture(active);
+}
+
 // ── 2. per-surface clarity in the acrylic shader ──
 typedef void (*origFinish)(const Render::GL::CAcrylicBlurMaterial*, Render::CRenderContext&, WP<CShader>, const Render::GL::SBlurMaterialContext&);
 static void hkFinish(const Render::GL::CAcrylicBlurMaterial* thisptr, Render::CRenderContext& ctx, WP<CShader> shader, const Render::GL::SBlurMaterialContext& context) {
@@ -186,6 +227,7 @@ static void hkFinish(const Render::GL::CAcrylicBlurMaterial* thisptr, Render::CR
     if (!shape || !shader)
         return;
     setSwell(0.F, 1.F, 0.F);
+    setCode(0, 0.F, 0.F, 1.F, 0.F);
 
     // ":in" surface? (match by surface box size; the lens box is relative to it)
     {
@@ -200,6 +242,14 @@ static void hkFinish(const Render::GL::CAcrylicBlurMaterial* thisptr, Render::CR
         }
         if (best) {
             const double sx = shape->box.w / std::max(best->surfW, 1.0), sy = shape->box.h / std::max(best->surfH, 1.0);
+            if (best->tex) {
+                shader->setUniformFloat(SHADER_ACRYLIC_RADIUS, (float)(best->radius * std::min(sx, sy)));
+                shader->setUniformFloat(SHADER_ACRYLIC_ROUNDING_POWER, std::max(best->power, 1.F));
+                if (best->clarity >= 0)
+                    shader->setUniformFloat(SHADER_ACRYLIC_CLARITY, best->clarity / 100.F);
+                setCode(best->tex, (float)shape->box.x, (float)shape->box.y, (float)sx * best->unit, best->cell);
+                return;
+            }
             // the shape box is in the same top-left-origin space as the surface box
             const double y = shape->box.y + best->y * sy;
             shader->setUniformFloat4(SHADER_ACRYLIC_EXTENT, (float)(shape->box.x + best->x * sx), (float)y, (float)(best->w * sx), (float)(best->h * sy));
@@ -254,7 +304,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_pFinishHook = hookByName("bindFinish", "CAcrylicBlurMaterial::bindFinish", (void*)&hkFinish);
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.4"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.5"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {}

@@ -3,50 +3,29 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 
-// A glass panel that drops from the menu bar (Control Center, Notification Center, status menus).
-// The PanelWindow is exactly the glass, so Hyprland's acrylic lens sits on its edge.
+// A glass panel that flows out of the menu bar (Control Center, Notification Center, status menus) and follows its
+// content when that grows. See GlassHost for how glass and content stay together.
 // anchorX < 0: right-aligned to the screen; otherwise centred on anchorX (clamped to the screen).
-PanelWindow {
+GlassHost {
     id: root
-    property string name
     property real anchorX: -1
-    property real radius: Theme.radiusPanel
-    property color tint: Theme.glassThick
     property real maxHeight: (screen?.height ?? 1080) - Theme.barHeight - 2 * Theme.gap - 90
-    default property alias content: body.data
-    readonly property bool shown: Shell.popup === name
-
-    screen: Shell.screen
-    visible: shown
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "macos-glass-" + name + ":r" + Math.round(radius) + ":panel"
-    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-    exclusionMode: ExclusionMode.Ignore
-    anchors { top: true; left: true }
+    default property alias content: inner.data
     readonly property real sx: screen?.x ?? 0
     readonly property real sw: screen?.width ?? 1920
-    margins.top: Theme.barHeight + 3
-    margins.left: anchorX < 0 ? sw - implicitWidth - Theme.gap
-        : Math.max(Theme.gap, Math.min(sw - implicitWidth - Theme.gap, anchorX - sx - implicitWidth / 2))
-    implicitHeight: Math.min(maxHeight, body.childrenRect.height)
-    color: "transparent"
+    radius: Theme.radiusPanel
+    shown: Shell.popup === name
+    uid: 10 + ["control", "notifs", "network", "bluetooth", "sound", "media"].indexOf(name)
+    keys: WlrKeyboardFocus.OnDemand
+    readonly property real wx: Math.round(anchorX < 0 ? sw - implicitWidth - Theme.gap
+        : Math.max(Theme.gap, Math.min(sw - implicitWidth - Theme.gap, anchorX - sx - implicitWidth / 2)))
+    origin: anchorX < 0 ? 0.92 : Math.max(0, Math.min(1, (anchorX - sx - wx) / implicitWidth))
+    want: Qt.rect(wx, Theme.barHeight + 3, implicitWidth, Math.min(maxHeight, inner.childrenRect.y + inner.childrenRect.height))
 
-    // the catcher draws this popover's shadow: keep its rect live (position *and* size)
-    Binding {
-        target: Shell; property: "popRect"; when: root.shown
-        value: Qt.rect(root.margins.left, root.margins.top, root.implicitWidth, root.implicitHeight)
-        restoreMode: Binding.RestoreNone
-    }
-
-    Glass {
+    Item {
+        id: inner
         anchors.fill: parent
-        radius: root.radius
-        tint: root.tint
-        Item {
-            id: body
-            anchors.fill: parent
-            focus: true
-            Keys.onEscapePressed: Shell.closePopup()
-        }
+        focus: true
+        Keys.onEscapePressed: Shell.closePopup()
     }
 }

@@ -26,6 +26,9 @@ Variants {
         color: "transparent"
 
         readonly property bool menuFromBar: Shell.popup === "menu" && Shell.menuOwner.startsWith("bar:")
+        // something of the menu bar is open: the pointer only has to pass over another item to open that one
+        property real lastX: -1
+        readonly property bool sliding: menuFromBar || ["control", "notifs", "network", "bluetooth", "sound", "media"].includes(Shell.popup)
         readonly property color ink: Theme.barText
         readonly property color pillActive: Theme.barDarkText ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.22)
 
@@ -90,7 +93,9 @@ Variants {
                 hoverEnabled: true
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: pill.pressed()
-                onEntered: pill.hovered()
+                // only for a pointer that really came here: opening a panel by keyboard makes a resting one "enter" again
+                onEntered: { const x = mapToItem(null, mouseX, 0).x; if (Math.abs(x - bar.lastX) > 1) pill.hovered(); bar.lastX = x; }
+                onPositionChanged: bar.lastX = mapToItem(null, mouseX, 0).x
             }
         }
 
@@ -128,7 +133,7 @@ Variants {
                         topPadding: -1
                     }
                     onPressed: bar.menuFromBar && open ? Shell.closePopup() : bar.openMenu("apple", logo, Menus.items("apple"))
-                    onHovered: if (bar.menuFromBar && !open) bar.openMenu("apple", logo, Menus.items("apple"))
+                    onHovered: if (bar.sliding && !open) bar.openMenu("apple", logo, Menus.items("apple"))
                 }
                 Pill {
                     id: appName
@@ -136,7 +141,7 @@ Variants {
                     label: Menus.appName
                     bold: true
                     onPressed: bar.menuFromBar && open ? Shell.closePopup() : bar.openMenu("app", appName, Menus.items("app"))
-                    onHovered: if (bar.menuFromBar && !open) bar.openMenu("app", appName, Menus.items("app"))
+                    onHovered: if (bar.sliding && !open) bar.openMenu("app", appName, Menus.items("app"))
                 }
                 Repeater {
                     model: Menus.titles
@@ -146,7 +151,7 @@ Variants {
                         ident: modelData
                         label: modelData
                         onPressed: bar.menuFromBar && open ? Shell.closePopup() : bar.openMenu(modelData, title, Menus.items(modelData))
-                        onHovered: if (bar.menuFromBar && !open) bar.openMenu(modelData, title, Menus.items(modelData))
+                        onHovered: if (bar.sliding && !open) bar.openMenu(modelData, title, Menus.items(modelData))
                     }
                 }
             }
@@ -185,6 +190,7 @@ Variants {
                     symbol: "music_note"
                     pad: 8
                     onPressed: Shell.togglePopup("media", mapToItem(null, width / 2, 0).x + bar.modelData.x)
+                    onHovered: if (bar.sliding && !open) pressed()
                 }
                 Pill {
                     visible: Prefs.barWeather && Weather.temp !== "--"
@@ -200,6 +206,7 @@ Variants {
                     symbol: Audio.icon
                     pad: 8
                     onPressed: Shell.togglePopup("sound", mapToItem(null, width / 2, 0).x + bar.modelData.x)
+                    onHovered: if (bar.sliding && !open) pressed()
                 }
                 Pill {
                     visible: Prefs.barBluetooth && Bt.available
@@ -207,6 +214,7 @@ Variants {
                     symbol: Bt.on ? (Bt.connected.length ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled"
                     pad: 8
                     onPressed: Shell.togglePopup("bluetooth", mapToItem(null, width / 2, 0).x + bar.modelData.x)
+                    onHovered: if (bar.sliding && !open) pressed()
                 }
                 Pill {
                     visible: Prefs.barNetwork
@@ -214,6 +222,7 @@ Variants {
                     symbol: Net.icon
                     pad: 8
                     onPressed: Shell.togglePopup("network", mapToItem(null, width / 2, 0).x + bar.modelData.x)
+                    onHovered: if (bar.sliding && !open) pressed()
                 }
                 Pill {
                     visible: Prefs.barSpotlight
@@ -227,6 +236,7 @@ Variants {
                     symbol: "toggle_on"
                     pad: 8
                     onPressed: Shell.togglePopup("control", -1)
+                    onHovered: if (bar.sliding && !open) pressed()
                 }
                 Pill {
                     id: clock
@@ -244,6 +254,7 @@ Variants {
                         onTriggered: clock.now = new Date()
                     }
                     onPressed: Shell.togglePopup("notifs", -1)
+                    onHovered: if (bar.sliding && !open) pressed()
                 }
             }
         }

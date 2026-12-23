@@ -23,7 +23,7 @@ Item {
         layer.enabled: v.t < 1                    // fade the finished picture, not its parts
     }
 
-    MouseArea { anchors.fill: parent; onPressed: input.forceActiveFocus() }
+    MouseArea { anchors.fill: parent; onPressed: { v.power = false; input.forceActiveFocus(); } }
 
     // ── padlock ──
     Sym {
@@ -168,6 +168,32 @@ Item {
         Sym { anchors.centerIn: parent; text: c.s; size: 21; fill: 1; color: "white" }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: c.hit() }
     }
-    Corner { s: "bedtime"; x: v.width - 70; onHit: Quickshell.execDetached(["systemctl", "suspend"]) }
+    // nobody has logged in yet: nothing to lose, so the computer can be turned off from here
+    property bool power: false
+    Corner { s: v.lockRoot.fresh ? "power_settings_new" : "bedtime"; x: v.width - 70; onHit: { if (v.lockRoot.fresh) v.power = !v.power; else Quickshell.execDetached(["systemctl", "suspend"]); } }
+    LensGlass {
+        id: pw
+        readonly property var rows: [["bedtime", "Sleep", "suspend"], ["restart_alt", "Restart", "reboot"], ["power_settings_new", "Shut Down", "poweroff"]]
+        backdrop: wall; clarity: 0.12; tint: Qt.rgba(0.08, 0.09, 0.13, 0.45)
+        opacity: v.power && v.lockRoot.fresh ? v.ui : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 140 } }
+        width: 220; height: 16 + rows.length * 34; radius: 18
+        x: v.width - width - 24; y: v.height - 70 - height - 12
+        Column {
+            x: 8; y: 8; width: parent.width - 16
+            Repeater {
+                model: pw.rows
+                Rectangle {
+                    id: pr
+                    required property var modelData
+                    width: parent.width; height: 34; radius: 10; color: pm.containsMouse ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                    Sym { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 18; fill: 1; color: "white"; text: pr.modelData[0] }
+                    Txt { x: 36; anchors.verticalCenter: parent.verticalCenter; text: pr.modelData[1]; color: "white"; font.weight: Font.Medium }
+                    MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { v.power = false; Quickshell.execDetached(["systemctl", pr.modelData[2]]); } }
+                }
+            }
+        }
+    }
     Corner { s: Audio.muted ? "volume_off" : "volume_up"; x: 24; onHit: Audio.toggleMute() }
 }
