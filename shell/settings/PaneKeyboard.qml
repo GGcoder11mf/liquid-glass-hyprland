@@ -9,9 +9,10 @@ Column {
     spacing: 22
     property var groups: []
     function keyName(mod, key) {
-        const m = (mod & 4 ? "⌃" : "") + (mod & 8 ? "⌥" : "") + (mod & 1 ? "⇧" : "") + (mod & 64 ? "⌘" : "");
-        const names = { Space: "Space", Return: "↩", Escape: "⎋", Tab: "⇥", Up: "↑", Down: "↓", Left: "←", Right: "→", Comma: ",", Slash: "/",
-            Grave: "`", Print: "PrtSc", BackSpace: "⌫", Delete: "⌦" };
+        // as printed on the keyboard; the menus use Apple's symbols
+        const m = (mod & 4 ? "Ctrl + " : "") + (mod & 64 ? "⌘ Win + " : "") + (mod & 8 ? "Alt + " : "") + (mod & 1 ? "Shift + " : "");
+        const names = { Space: "Space", Return: "Enter", Escape: "Esc", Tab: "Tab", period: ".", Up: "↑", Down: "↓", Left: "←", Right: "→", Comma: ",", Slash: "/",
+            Grave: "`", Print: "PrtSc", BackSpace: "Backspace", Delete: "Del" };
         let k = names[key] ?? key;
         if (k.length === 1) k = k.toUpperCase();
         if (key.startsWith("XF86")) k = key.replace("XF86Audio", "").replace("XF86", "");
@@ -43,6 +44,10 @@ Column {
         SToggle { label: "Num Lock on at login"; key: "numlock" }
     }
     Replacements {}
+    Txt {
+        width: parent.width; leftPadding: 10; rightPadding: 10; wrapMode: Text.Wrap; color: Theme.text2; font.pixelSize: Theme.textSm
+        text: "In menus the keys are written as on a Mac:  ⌘ is the Windows key,  ⌃ is Ctrl,  ⌥ is Alt,  ⇧ is Shift."
+    }
     Repeater {
         model: pane.groups
         Group {
