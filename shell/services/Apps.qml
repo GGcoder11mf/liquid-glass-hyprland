@@ -30,7 +30,7 @@ Singleton {
         ["Calculator", "org.gnome.Calculator", ["rice.calculator", "org.kde.kcalc", "org.gnome.Calculator"]],
         ["App Store", "Appstore", ["octopi", "org.kde.discover", "org.gnome.Software"]],
         ["Preview", "", ["rice.preview", "org.kde.okular", "org.gnome.Evince"]],
-        ["Passwords", "", ["org.keepassxc.KeePassXC", "org.keepassxc.keepassxc"]],
+        ["Passwords", "", ["rice.passwords", "org.keepassxc.KeePassXC", "org.keepassxc.keepassxc"]],
         ["Screenshot", "", ["org.kde.spectacle"]],
         ["Activity Monitor", "", ["rice.monitor", "org.kde.plasma-systemmonitor", "gnome-system-monitor"]],
         ["Disk Utility", "", ["org.kde.partitionmanager", "gparted"]],
