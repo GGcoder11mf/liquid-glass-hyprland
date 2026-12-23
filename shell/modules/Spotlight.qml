@@ -139,6 +139,12 @@ Scope {
         if (vm) out.push({ section: "Sound", title: "Set the volume to " + Math.min(100, vm[1]) + "%", sub: "", sym: "volume_up", run: () => Audio.setVolume(Math.min(100, vm[1]) / 100) });
         const tm = q.trim().match(/^timer\s+(\d+(?:\.\d+)?)\s*(s|sec|seconds?|m|min|minutes?|h|hours?)?\s*(.*)$/i);
         if (tm) { const u = (tm[2] ?? "m")[0].toLowerCase(), sec = Number(tm[1]) * (u === "s" ? 1 : u === "h" ? 3600 : 60); out.push({ section: "Timer", title: "Start a " + tm[1] + (u === "s" ? " second" : u === "h" ? " hour" : " minute") + " timer", sub: tm[3] || "Shown in the Dynamic Island", sym: "timer", run: () => Shell.startTimer(sec, tm[3] ?? "") }); }
+        const wh = q.length > 5 && /\s/.test(q) ? Reminders.parse(q) : null;
+        if (wh?.title && (wh.start || wh.remind)) {
+            const ev = { title: "Event “" + Reminders.up(wh.title) + "”", sub: Reminders.say(wh, false), sym: "event", run: () => { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-suite", "calendar", "--add", JSON.stringify(Object.assign({ title: Reminders.up(wh.title), start: +wh.start, end: +wh.end, allDay: wh.allDay, freq: wh.freq, interval: wh.interval, byDay: wh.byDay, place: wh.place }, wh.alarms ? { alarms: wh.alarms } : {}))]); Shell.islandEvent("event", Reminders.up(wh.title), Reminders.say(wh, true), "transparent"); } };
+            const re = { title: "Reminder “" + Reminders.up(wh.title) + "”", sub: wh.start ? Reminders.say(wh, true) : "", sym: "checklist", run: () => { Reminders.put(wh, q); Shell.islandEvent("checklist", Reminders.up(wh.title), Reminders.say(wh, true) || "Reminder added", "transparent"); } };
+            const l = !wh.start ? [re] : wh.remind ? [re, ev] : [ev, re]; l[0].section = "Add"; out.push(...l);
+        }
         const mo = Prefs.spotCalc ? Words.money(q) : null, hs = mo ? Words.history[mo.from + mo.to] : null;
         if (hs?.length > 1) {
             const last = hs[hs.length - 1], ch = (last / hs[0] - 1) * 100, nf = v => Number(v).toLocaleString(Qt.locale("en_US"), "f", v < 1 ? 4 : 2);

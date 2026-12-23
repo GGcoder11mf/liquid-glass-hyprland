@@ -422,9 +422,11 @@ Item {
         id: cReminders
         Item {
             id: rem
-            readonly property var items: w.cfg?.items ?? (w.live ? [] : ["Buy milk", "Call home", "Water plants"])
+            readonly property var items: w.live ? Reminders.open : ["Buy milk", "Call home", "Water plants"].map((t, i) => ({ id: "" + i, title: t, due: 0 }))
+            readonly property bool ready: w.live && Reminders.loaded
+            onReadyChanged: if (ready && w.cfg?.items?.length) { Reminders.adopt(w.cfg.items); w.store("items", []); }
             Row { x: 14; y: 11; spacing: 5; WSym { text: "checklist"; size: 15; color: Theme.orange } Title { text: "Reminders"; color: Desk.clear ? Desk.ink : Theme.orange } }
-            WTxt { anchors.right: parent.right; anchors.rightMargin: 14; y: 8; text: rem.items?.length ?? 0; font.pixelSize: 18; font.weight: Font.Bold }
+            WTxt { anchors.right: parent.right; anchors.rightMargin: 14; y: 8; text: rem.items.length; font.pixelSize: 18; font.weight: Font.Bold }
             Flickable {
                 x: 12; y: 34; width: parent.width - 24; height: parent.height - 66; clip: true
                 contentHeight: rc.implicitHeight
@@ -434,12 +436,17 @@ Item {
                     Repeater {
                         model: rem.items
                         Item {
-                            required property string modelData
-                            required property int index
-                            width: rc.width; height: 24
-                            Rectangle { id: tick; y: 5; width: 14; height: 14; radius: 7; color: tm.containsMouse ? Theme.orange : "transparent"; border.width: 1.4; border.color: tm.containsMouse ? Theme.orange : Desk.ink2 }
-                            WTxt { x: 21; width: parent.width - 21; height: parent.height; text: parent.modelData }
-                            MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; enabled: w.live; cursorShape: Qt.PointingHandCursor; onClicked: { const a = [...rem.items]; a.splice(parent.index, 1); w.store("items", a); } }
+                            id: ri
+                            required property var modelData
+                            readonly property string due: modelData.due ? Reminders.due(modelData) : ""
+                            property bool done: false
+                            width: rc.width; height: due ? 36 : 24
+                            Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                            Rectangle { y: 5; width: 14; height: 14; radius: 7; color: ri.done || tm.containsMouse ? Theme.orange : "transparent"; border.width: 1.4; border.color: ri.done || tm.containsMouse ? Theme.orange : Desk.ink2; Sym { anchors.centerIn: parent; visible: ri.done; text: "check"; size: 11; color: "white" } }
+                            WTxt { x: 21; width: parent.width - 21; height: 24; text: ri.modelData.title; opacity: ri.done ? 0.45 : 1; font.strikeout: ri.done }
+                            WTxt { visible: ri.due !== ""; x: 21; y: 19; width: parent.width - 21; font.pixelSize: 11; text: ri.due; color: Reminders.late(ri.modelData) ? Theme.red : Desk.ink2 }
+                            Timer { id: gone; interval: 700; onTriggered: if (ri.done) Reminders.complete(ri.modelData.id) }      // a second click within that time takes it back
+                            MouseArea { id: tm; anchors.fill: parent; hoverEnabled: true; enabled: w.live; cursorShape: Qt.PointingHandCursor; onClicked: { ri.done = !ri.done; if (ri.done) gone.restart(); else gone.stop(); } }
                         }
                     }
                 }
@@ -448,7 +455,7 @@ Item {
                 x: 14; width: parent.width - 28; anchors.bottom: parent.bottom; anchors.bottomMargin: 10
                 enabled: w.live; clip: true
                 color: Desk.ink; font.family: Theme.font; font.pixelSize: 13
-                onAccepted: { if (text.trim()) w.store("items", [...rem.items, text.trim()]); text = ""; }
+                onAccepted: { Reminders.add(text); text = ""; }
                 Keys.onEscapePressed: focus = false
                 WTxt { visible: parent.text === "" && !parent.activeFocus; text: "+ New Reminder"; color: Desk.ink2 }
             }

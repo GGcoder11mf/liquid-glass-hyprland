@@ -1,5 +1,6 @@
 import QtQuick
 import Kit
+import "When.js" as When
 Sheet {
     id: s
     property var store
@@ -13,8 +14,18 @@ Sheet {
     title: e.uid ? "Edit Event" : "New Event"
     readonly property bool h24: Os.prefs.clock24h ?? false
     // a repeating event is edited from its first occurrence
-    function edit(x) { const n = Object.assign({}, x); if (x.uid && x.repeats) { const len = +x.end - +x.start; n.start = x.first; n.end = new Date(+x.first + len); } e = n; tt.text = x.title ?? ""; pl.text = x.place ?? ""; nt.text = x.notes ?? ""; ur.text = x.url ?? ""; err = ""; fill(); open = true; tt.input.forceActiveFocus(); if (!x.uid) tt.input.selectAll(); }
+    function edit(x) { const n = Object.assign({}, x); if (x.uid && x.repeats) { const len = +x.end - +x.start; n.start = x.first; n.end = new Date(+x.first + len); } e = n; tt.text = x.title ?? ""; pl.text = x.place ?? ""; nt.text = x.notes ?? ""; ur.text = x.url ?? ""; err = ""; said = null; plain = x.uid || x.title ? null : n; fill(); open = true; tt.input.forceActiveFocus(); if (!x.uid) tt.input.selectAll(); }
     property string err: ""
+    // "Lunch with Sam Friday at 1": the rest of the sheet follows what is typed, until something is changed by hand
+    property var said: null
+    property var plain: null
+    function listen() {
+        if (e.uid || !plain) return;
+        const r = When.parse(tt.text, new Date(), !/^en_US|^C$/.test(Qt.locale().name));
+        if (r.start && r.title) { said = r; e = Object.assign({}, e, { start: r.start, end: r.end, allDay: r.allDay, freq: r.freq, interval: r.interval, byDay: r.byDay }, r.alarms ? { alarms: r.alarms } : {}); fill(); err = ""; }
+        else if (said) { said = null; e = Object.assign({}, plain); fill(); }
+    }
+    function literal() { plain = null; said = null; }
     function set(k, v) { const n = Object.assign({}, e); n[k] = v; e = n; }
     function lastDay() { return e.allDay ? new Date(e.end.getFullYear(), e.end.getMonth(), e.end.getDate() - 1) : e.end; }
     function fill() { sd.text = Qt.formatDate(e.start, "d MMM yyyy"); st.text = Qt.formatTime(e.start, h24 ? "HH:mm" : "h:mm AP"); ed.text = Qt.formatDate(lastDay(), "d MMM yyyy"); et.text = Qt.formatTime(e.end, h24 ? "HH:mm" : "h:mm AP"); }
@@ -29,13 +40,18 @@ Sheet {
         if (+n.end < +n.start) n.end = new Date(+n.start + Math.max(len, 0));       // moving the start keeps the length
         err = ""; e = n; fill(); return true;
     }
-    function save() { if (!read()) return; store.put(Object.assign({}, e, { title: tt.text.trim() || "New Event", place: pl.text.trim(), notes: nt.text, url: ur.text.trim() })); Os.setSetting("cal", e.cal); open = false; }
+    function save() { if (!read()) return; store.put(Object.assign({}, e, { title: (said ? said.title[0].toUpperCase() + said.title.slice(1) : tt.text.trim()) || "New Event", place: pl.text.trim() || (said ? said.place : ""), notes: nt.text, url: ur.text.trim() })); Os.setSetting("cal", e.cal); open = false; }
     component L: Txt { width: 74; height: 28; horizontalAlignment: Text.AlignRight; rightPadding: 2; color: Theme.text2; font.pixelSize: 12 }
     component Pick: Hover { id: p; property string t; property color dot: "transparent"; height: 28; width: tx.implicitWidth + 38 + (dot.a ? 16 : 0); color: hovered ? Theme.fillHover : Theme.fill; Rectangle { visible: p.dot.a > 0; x: 10; anchors.verticalCenter: parent.verticalCenter; width: 10; height: 10; radius: 5; color: p.dot } Txt { id: tx; x: p.dot.a ? 26 : 10; height: 28; text: p.t } Sym { anchors { right: parent.right; rightMargin: 6; verticalCenter: parent.verticalCenter } text: "unfold_more"; size: 16; color: Theme.text2 } }
-    Field { id: tt; width: parent.width; height: 34; input.font.pixelSize: 16; input.font.weight: Font.DemiBold; placeholder: "Title"; onAccepted: s.save(); onEscaped: s.close() }
+    Field { id: tt; width: parent.width; height: 34; input.font.pixelSize: 16; input.font.weight: Font.DemiBold; placeholder: s.e.uid ? "Title" : "Lunch with Sam Friday at 1"; input.onTextEdited: s.listen(); onAccepted: s.save(); onEscaped: s.close() }
+    Item {
+        visible: s.said !== null; width: parent.width; height: 24
+        Row { x: 6; spacing: 7; anchors.verticalCenter: parent.verticalCenter; Sym { anchors.verticalCenter: parent.verticalCenter; text: "auto_awesome"; size: 14; color: Theme.accent } Txt { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, s.w - 130); elide: Text.ElideRight; font.pixelSize: 12; text: s.said ? s.said.title + " · " + When.tell(s.said, s.h24) : "" } }
+        IconBtn { anchors.right: parent.right; width: 22; height: 22; size: 14; icon: "close"; tip: "Keep the title as typed"; onClicked: { const p = s.plain; s.literal(); s.e = Object.assign({}, p); s.fill(); } }
+    }
     Row { spacing: 10; L { text: "Calendar" } Pick { id: cp; readonly property var c: s.store ? s.store.calendars.find(x => x.name === s.e.cal) : null; t: s.e.cal ?? ""; dot: c ? c.color : "gray"; onClicked: s.win.menu.popupAt(cp, s.store.calendars.map(c => ({ text: c.name, color: c.color, action: () => s.set("cal", c.name) }))) } Item { width: 20; height: 1 } Txt { height: 28; text: "All day"; color: Theme.text2; font.pixelSize: 12 } Toggle { y: 5; checked: !!s.e.allDay; onToggled: v => { const n = Object.assign({}, s.e), a = n.start; n.allDay = v; if (v) { n.start = new Date(a.getFullYear(), a.getMonth(), a.getDate()); n.end = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1); } else { n.start = new Date(a.getFullYear(), a.getMonth(), a.getDate(), 9); n.end = new Date(+n.start + 3600000); } s.e = n; s.fill(); } } }
-    Row { spacing: 10; L { text: "Starts" } Field { id: sd; width: 130; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } Field { id: st; visible: !s.e.allDay; width: 96; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } }
-    Row { spacing: 10; L { text: "Ends" } Field { id: ed; width: 130; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } Field { id: et; visible: !s.e.allDay; width: 96; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } }
+    Row { spacing: 10; L { text: "Starts" } Field { id: sd; input.onTextEdited: s.plain = null; width: 130; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } Field { id: st; input.onTextEdited: s.plain = null; visible: !s.e.allDay; width: 96; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } }
+    Row { spacing: 10; L { text: "Ends" } Field { id: ed; input.onTextEdited: s.plain = null; width: 130; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } Field { id: et; input.onTextEdited: s.plain = null; visible: !s.e.allDay; width: 96; onEscaped: s.close(); input.onEditingFinished: s.read(); onAccepted: s.save() } }
     Txt { visible: s.err !== ""; text: s.err; color: Theme.red; font.pixelSize: 12; width: parent.width }
     Row { spacing: 10; L { text: "Repeats" }
         Pick { id: rp; t: { const f = s.e.freq ?? "", n = s.e.interval ?? 1; const u = ({ daily: "day", weekly: "week", monthly: "month", yearly: "year" })[f]; return !f ? "Never" : f === "weekly" && (s.e.byDay ?? []).join("") === "12345" ? "Every weekday" : n > 1 ? `Every ${n} ${u}s` : `Every ${u}`; }

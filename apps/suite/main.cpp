@@ -41,6 +41,15 @@ int main(int argc, char** argv) {
         }
         puts(QJsonDocument(l).toJson(QJsonDocument::Compact).constData()); return 0;
     }
+    if (id == "calendar" && args.value(0) == "--add") {           // from Spotlight: one event as JSON, times in ms
+        QCoreApplication a(argc, argv);
+        auto m = QJsonDocument::fromJson(args.value(1).toUtf8()).object().toVariantMap(); CalStore st;
+        for (const char* k : {"start", "end"}) m[k] = QDateTime::fromMSecsSinceEpoch(qint64(m[k].toDouble()));
+        const auto cals = st.calendars(); const QString want = Os::instance()->setting("cal", "").toString(); QString cal = cals.isEmpty() ? "Home" : cals[0].toMap()["name"].toString();
+        for (const auto& c : cals) if (c.toMap()["name"] == want) cal = want;
+        m["cal"] = cal; if (!m.contains("alarms")) m["alarms"] = QVariantList{}; if (!m.contains("byDay")) m["byDay"] = QVariantList{};
+        puts(st.put(m).toUtf8().constData()); return 0;
+    }
     const App* app = nullptr;
     for (const auto& a : apps) if (id == a.id) app = &a;
     if (!app) { fprintf(stderr, "usage: rice-suite APP [files…]\napps:"); for (const auto& a : apps) fprintf(stderr, " %s", a.id); fprintf(stderr, "\n"); return 2; }

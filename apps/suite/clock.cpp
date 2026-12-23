@@ -9,6 +9,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocalServer>
@@ -28,6 +29,21 @@ static QString     sock() { return qEnvironmentVariable("XDG_RUNTIME_DIR") + "/r
 static QVariantMap readState() { QFile f(file()); return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().toVariantMap() : QVariantMap(); }
 static void        writeState(const QVariantMap& m) { writeAtomic(file(), QJsonDocument(QJsonObject::fromVariantMap(m)).toJson(QJsonDocument::Indented)); }
 static QByteArray  tell(const QByteArray& m) { QLocalSocket s; s.connectToServer(sock()); if (!s.waitForConnected(150)) return {}; s.write(m + "\n"); s.waitForBytesWritten(300); s.waitForReadyRead(400); return s.readAll(); }
+
+// reminders of the desktop widget and Spotlight (shell/services/Reminders.qml writes the same file)
+static QString remFile() { return QFileInfo(CalStore::dir()).path() + "/reminders.json"; }
+static QVariantList readRem() { QFile f(remFile()); return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object()["items"].toArray().toVariantList() : QVariantList(); }
+static void changeRem(const QString& id, bool done) {
+    auto l = readRem();
+    for (auto& v : l) {
+        auto r = v.toMap(); if (r["id"] != id) continue;
+        const auto now = QDateTime::currentDateTime();
+        if (!done) { r["due"] = double(now.addSecs(3600).toMSecsSinceEpoch()); r["allDay"] = false; }
+        else r["tick"] = double(now.toMSecsSinceEpoch());            // the shell finishes it: a repeating one moves on to its next day
+        v = r;
+    }
+    writeAtomic(remFile(), QJsonDocument(QJsonObject{{"items", QJsonArray::fromVariantList(l)}}).toJson(QJsonDocument::Indented));
+}
 
 // next moment an alarm should ring, strictly after `from`
 static QDateTime due(const QVariantMap& a, const QDateTime& from) {
@@ -126,7 +142,7 @@ class Ringer : public QObject {
         m_deb.setSingleShot(true); m_deb.setInterval(50);
         connect(&m_deb, &QTimer::timeout, this, [this] { m_w.addPath(file()); check(); });
         QDir().mkpath(CalStore::dir());
-        m_w.addPaths({stateDir(), file(), CalStore::dir()});
+        m_w.addPaths({stateDir(), file(), CalStore::dir(), QFileInfo(remFile()).path()});
         connect(&m_w, &QFileSystemWatcher::directoryChanged, &m_deb, qOverload<>(&QTimer::start));
         connect(&m_w, &QFileSystemWatcher::fileChanged, &m_deb, qOverload<>(&QTimer::start));
         connect(&m_play, &QProcess::finished, this, [this] { if (!m_ring.isEmpty()) QTimer::singleShot(350, this, &Ringer::sound); });
@@ -146,7 +162,7 @@ class Ringer : public QObject {
         check();
     }
   public slots:
-    void action(uint nid, const QString& a) { for (auto it = m_note.begin(); it != m_note.end(); ++it) if (it.value() == nid) { answer(it.key(), a == "snooze"); return; } }
+    void action(uint nid, const QString& a) { for (auto it = m_note.begin(); it != m_note.end(); ++it) if (it.value() == nid) { if (it.key().startsWith("rem:")) { if (a == "done" || a == "later") changeRem(it.key().mid(4), a == "done"); m_note.erase(it); return; } answer(it.key(), a == "snooze"); return; } }
   private:
     void arm(const QDateTime& t) {
         itimerspec i{};
@@ -191,6 +207,14 @@ class Ringer : public QObject {
             if (t > m_last && t <= now) { notify(r["uid"].toString(), r["title"].toString(), r["when"].toString(), "rice.calendar", {}, false); QProcess::startDetached("pw-play", player("complete").mid(1)); }
             else soon(t);
         }
+        for (const auto& v : readRem()) {
+            const auto r = v.toMap();
+            if (r["done"].toDouble() > 0 || r["due"].toDouble() <= 0) continue;
+            QDateTime t = QDateTime::fromMSecsSinceEpoch(qint64(r["due"].toDouble()));
+            if (r["allDay"].toBool()) t = t.addSecs(9 * 3600);                    // without an hour: at 9 in the morning
+            if (t > m_last && t <= now) { notify("rem:" + r["id"].toString(), r["title"].toString(), "Reminder", "rice.calendar", {"done", "Mark as Done", "later", "In 1 Hour"}, false); QProcess::startDetached("pw-play", player("complete").mid(1)); }
+            else soon(t);
+        }
         m_last = now;
         st["ringerSeen"] = double(now.toMSecsSinceEpoch());
         if (dirty) writeState(st);
@@ -217,7 +241,7 @@ class Ringer : public QObject {
         QDBusInterface n("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications");
         QVariantMap h{{"desktop-entry", icon}};
         if (urgent) h["urgency"] = QVariant::fromValue(uchar(2));
-        QDBusReply<uint> r = n.call("Notify", icon == "rice.clock" ? "Clock" : "Calendar", uint(0), icon, t, b, act, h, urgent ? 0 : -1);
+        QDBusReply<uint> r = n.call("Notify", icon == "rice.clock" ? "Clock" : id.startsWith("rem:") ? "Reminders" : "Calendar", uint(0), icon, t, b, act, h, urgent ? 0 : -1);
         if (r.isValid() && !act.isEmpty()) m_note[id] = r.value();
     }
     int m_fd; QTimer m_deb; QFileSystemWatcher m_w; QLocalServer m_srv; QProcess m_play; QDateTime m_last;

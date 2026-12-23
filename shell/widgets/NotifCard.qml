@@ -81,7 +81,7 @@ Item {
                     width: lbl.implicitWidth + 20; height: 24; radius: 12
                     color: hovered ? Theme.fillHover : Theme.fill
                     Txt { id: lbl; anchors.centerIn: parent; text: parent.modelData.text; font.pixelSize: Theme.textSm; font.weight: Font.Medium }
-                    onClicked: parent.modelData.invoke()
+                    onClicked: { const e = root.entry; modelData.invoke(); if (e) e.banner = false; }
                 }
             }
         }
