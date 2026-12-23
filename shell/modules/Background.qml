@@ -27,6 +27,7 @@ Variants {
         WallView {
             id: wall
             anchors.fill: parent
+            lock: Shell.lockT                    // both clocks travel together: never two of them
             clockT: Prefs.desktopClock ? 1 : 0
             Behavior on clockT { NumberAnimation { duration: Theme.slow } }
             playing: !Windows.fullscreen && !Shell.locked

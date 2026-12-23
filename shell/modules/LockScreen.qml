@@ -34,11 +34,11 @@ Scope {
         Shell.closeAll(); Shell.widgetEdit = false; Shell.settingsOpen = false;
         leaving = false; busy = false; message = ""; fails = 0; secret = "";
         Shell.locked = true;
-        if (instant) { Shell.lockT = 1; lock.locked = true; }
+        if (instant) { Shell.lockT = 1; Shell.wallT = Prefs.reduceMotion ? 0 : 1; lock.locked = true; }
         else { xray(true); inDelay.restart(); }
         Quickshell.execDetached([Wall.rice + "/scripts/lock-guard.sh", String(Quickshell.processId), flag]);
     }
-    Timer { id: inDelay; interval: 40; onTriggered: { lock.locked = true; anim.from = Shell.lockT; anim.to = 1; anim.duration = root.inMs; anim.restart(); } }
+    Timer { id: inDelay; interval: 40; onTriggered: { lock.locked = true; anim.from = Shell.lockT; anim.to = 1; anim.duration = root.inMs; anim.restart(); root.drift(1, 900); } }
 
     FileView { id: ownPam; path: "/etc/pam.d/liquid-glass"; blockLoading: true; printErrors: false }
 
@@ -73,8 +73,10 @@ Scope {
         outDelay.restart();
     }
     function ownNote(): void { if (fresh) Quickshell.execDetached(["rm", "-f", note]); }
-    Timer { id: outDelay; interval: 140; onTriggered: { anim.from = 1; anim.to = 0; anim.duration = root.outMs; anim.restart(); } }
+    Timer { id: outDelay; interval: 140; onTriggered: { anim.from = 1; anim.to = 0; anim.duration = root.outMs; anim.restart(); root.drift(0, 1700); } }
 
+    function drift(to: real, ms: int): void { glide.stop(); if (Prefs.reduceMotion) { Shell.wallT = 0; return; } glide.from = Shell.wallT; glide.to = to; glide.duration = ms; glide.start(); }
+    NumberAnimation { id: glide; target: Shell; property: "wallT"; easing.type: Easing.OutCubic }
     NumberAnimation {
         id: anim
         target: Shell; property: "lockT"

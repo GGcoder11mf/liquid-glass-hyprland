@@ -27,6 +27,7 @@ Singleton {
     property real hudX: -1                   // … and this is where that stands (screen-local, -1: no such symbol)
     property bool clockEdit: false           // the desktop clock: frame, handles and toolbar shown
     property bool locked: false              // our lock screen is up (LockScreen.qml)
+    property real wallT: 0                   // 0 desktop … 1 locked: how close the wallpaper stands; it settles after the lock screen is gone
     property real lockT: 0                   // 0 desktop … 1 locked: Dock, menu bar and island follow it
     signal lockRequested(bool instant)
     function lock(): void { run("loginctl lock-session"); }      // hypridle answers with scripts/lock.sh

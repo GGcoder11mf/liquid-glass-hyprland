@@ -10,6 +10,9 @@ Item {
     property bool playing: true
     property bool small: false              // a scaled-down preview
     property real lock: 0                   // 1 on the lock screen
+    // Locked, the scene stands a little closer; unlocking lets it glide back while the clock stays where it is. The zoom is inside
+    // `back` and `front`, so the glass clock bends exactly what is seen.
+    readonly property real zoom: small ? 1 : 1 + 0.085 * Shell.wallT
     readonly property alias backItem: back
     readonly property alias clockItem: clk
     readonly property alias frontItem: front
@@ -17,11 +20,15 @@ Item {
     // picture deleted or unreadable: Glass Hills instead of a black screen
     readonly property bool hills: Wall.kind === "hills" || Wall.setFailed || (Wall.image !== "" && (stack.flip ? b : a).status === Image.Error)
     clip: true
+    property bool settled: false            // just made (the screen is being locked): everything is there at once
+    Timer { interval: 600; running: true; onTriggered: view.settled = true }
 
     Item {
         id: back
         anchors.fill: parent
         Rectangle { anchors.fill: parent; color: "black" }
+      Item {
+        anchors.fill: parent; scale: view.zoom
         Hills { anchors.fill: parent; visible: view.hills }
         Loader {
             id: video
@@ -38,18 +45,23 @@ Item {
             property bool flip: false
             readonly property string src: Wall.image
             readonly property int fade: Wall.kind === "set" ? 4000 : 700
-            onSrcChanged: { if (src === "") return; (flip ? a : b).source = "file://" + src; flip = !flip; }
+            property bool up: false                       // the first picture is simply there; only a change cross-fades
+            Component.onCompleted: up = true
+            onSrcChanged: { if (src === "" || !up) return; (flip ? a : b).source = "file://" + src; flip = !flip; }
             component Pic: Image {
                 property bool on: false
+                property Item other
+                z: on ? 1 : 0
                 anchors.fill: parent
                 fillMode: ({ fill: Image.PreserveAspectCrop, fit: Image.PreserveAspectFit, center: Image.Pad, stretch: Image.Stretch })[Prefs.wallFit] ?? Image.PreserveAspectCrop
                 asynchronous: true
                 sourceSize: Prefs.wallFit === "center" ? undefined : Qt.size(view.width, view.height)
-                opacity: on && status === Image.Ready ? 1 : 0
+                opacity: on ? (status === Image.Ready ? 1 : 0) : other && other.opacity < 1 ? 1 : 0      // the old picture lies below until the new one covers it
             }
-            Pic { id: a; on: !stack.flip; Component.onCompleted: if (Wall.image) source = "file://" + Wall.image; Behavior on opacity { NumberAnimation { duration: a.status === Image.Ready && b.status !== Image.Null ? stack.fade : 0; easing.type: Easing.InOutQuad } } }
-            Pic { id: b; on: stack.flip; Behavior on opacity { NumberAnimation { duration: stack.fade; easing.type: Easing.InOutQuad } } }
+            Pic { id: a; on: !stack.flip; other: b; Component.onCompleted: if (Wall.image) source = "file://" + Wall.image; Behavior on opacity { enabled: a.on; NumberAnimation { duration: b.status === Image.Ready ? stack.fade : 0; easing.type: Easing.InOutQuad } } }
+            Pic { id: b; on: stack.flip; other: a; Behavior on opacity { enabled: b.on; NumberAnimation { duration: a.status === Image.Ready ? stack.fade : 0; easing.type: Easing.InOutQuad } } }
         }
+      }
     }
 
     DepthClock {
@@ -68,22 +80,25 @@ Item {
         id: front
         anchors.fill: parent
         // what stands in front of the clock: the near hills, or the near part of the picture
-        Hills { anchors.fill: parent; front: true; visible: view.hills && Prefs.depthEffect && clk.visible; opacity: clk.frontT }
+        Hills { anchors.fill: parent; scale: view.zoom; front: true; visible: view.hills && Prefs.depthEffect && clk.visible; opacity: clk.frontT }
         Loader {
             id: cutaway
             anchors.fill: parent
             active: !view.hills && Wall.layered && clk.visible
             sourceComponent: Item {
-                Image {
+                Item {
+                    id: mapBox
+                    anchors.fill: parent; visible: false
+                  Image {
                     id: map
-                    anchors.fill: parent
+                    anchors.fill: parent; scale: view.zoom
                     source: "file://" + Wall.mask
                     fillMode: a.fillMode
                     sourceSize: a.sourceSize
                     asynchronous: true
-                    visible: false
+                  }
                 }
-                ShaderEffectSource { id: mapTex; anchors.fill: parent; sourceItem: map; visible: false }
+                ShaderEffectSource { id: mapTex; anchors.fill: parent; sourceItem: mapBox; visible: false }
                 ShaderEffectSource { id: picTex; anchors.fill: parent; sourceItem: back; visible: false }
                 ShaderEffect {
                     anchors.fill: parent
@@ -95,7 +110,7 @@ Item {
                     Behavior on wNear { NumberAnimation { duration: 260 } }
                     Behavior on wSubject { NumberAnimation { duration: 260 } }
                     opacity: map.status === Image.Ready ? clk.frontT : 0
-                    Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
+                    Behavior on opacity { enabled: view.settled; NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
                     fragmentShader: Qt.resolvedUrl("../shaders/depthcut.frag.qsb")
                 }
             }
