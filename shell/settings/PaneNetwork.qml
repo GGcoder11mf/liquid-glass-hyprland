@@ -4,7 +4,7 @@ import qs.widgets
 
 Column {
     spacing: 22
-    Component.onCompleted: Net.scan()
+    Component.onCompleted: { Net.scan(); Firewall.read(); }
     Group {
         title: "Network"
         SRow {
@@ -19,6 +19,16 @@ Column {
             icon: "wifi"; iconColor: "#0a84ff"
             checked: Net.wifiOn
             onToggled: v => Net.setWifi(v)
+        }
+    }
+    Group {
+        visible: Firewall.here
+        title: "Firewall"
+        footer: Firewall.on ? "Other computers can't open connections to this one, except for what is switched on here." : "Connections from other devices are let in."
+        SToggle { label: "Firewall"; sub: Firewall.busy ? "Waiting for your password…" : Firewall.on ? "On" : "Off"; icon: "local_fire_department"; iconColor: Theme.orange; enabled: !Firewall.busy; checked: Firewall.on; onToggled: v => Firewall.set(v) }
+        Repeater {
+            model: Firewall.on ? Firewall.services : []
+            SToggle { required property var modelData; label: modelData.name; sub: modelData.sub; enabled: !Firewall.busy; checked: Firewall.open.includes(modelData.id); onToggled: v => Firewall.allow(modelData.id, v) }
         }
     }
     Group {

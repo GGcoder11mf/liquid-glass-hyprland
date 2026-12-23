@@ -210,6 +210,10 @@ Singleton {
     property bool stickyKeys: false
     property bool zoomKeys: true
     property real voiceRate: 1
+    property bool ambience: false            // background sounds (services/Ambience.qml)
+    property string ambienceSound: "rain"
+    property real ambienceVolume: 0.5
+    property bool ambiencePause: true
     property bool replaceText: true
     property var replacements: [{ from: "omw", to: "On my way!" }]      // Typer.qml
     property bool spotClip: true             // Spotlight: clipboard history
@@ -231,7 +235,8 @@ Singleton {
         "desktopClock", "deskIcons", "deskStacks", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
         "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements",
-        "contrast", "pointerSize", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys", "voiceRate"]
+        "contrast", "pointerSize", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys", "voiceRate",
+        "ambience", "ambienceSound", "ambienceVolume", "ambiencePause"]
     property bool loaded: false
     readonly property var defaults: ({})
 

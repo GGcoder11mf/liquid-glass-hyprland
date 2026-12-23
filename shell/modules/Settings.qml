@@ -11,13 +11,13 @@ Scope {
     id: root
 
     readonly property var sections: [
-        { id: "network", title: "Network", sym: "lan", color: "#0a84ff", keys: "wifi ethernet internet vpn" },
+        { id: "network", title: "Network", sym: "lan", color: "#0a84ff", keys: "wifi ethernet internet vpn firewall ports security" },
         { id: "bluetooth", title: "Bluetooth", sym: "bluetooth", color: "#0a84ff", keys: "devices headphones pair" },
         { sep: true },
         { id: "notifications", title: "Notifications", sym: "notifications", color: "#ff3b30", keys: "banners focus do not disturb dnd" },
         { id: "sound", title: "Sound", sym: "volume_up", color: "#ff2d55", keys: "volume output input microphone speakers" },
         { sep: true },
-        { id: "accessibility", title: "Accessibility", sym: "accessibility_new", color: "#0a84ff", keys: "zoom magnify pointer cursor size contrast colour color filter blind invert grayscale sticky keys speak voice read aloud motion transparency" },
+        { id: "accessibility", title: "Accessibility", sym: "accessibility_new", color: "#0a84ff", keys: "background sounds rain ocean noise zoom magnify pointer cursor size contrast colour color filter blind invert grayscale sticky keys speak voice read aloud motion transparency" },
         { id: "appearance", title: "Appearance", sym: "contrast", color: "#3a3a3c", keys: "dark light accent colour liquid glass transparency refraction blur motion" },
         { id: "desktop", title: "Desktop & Dock", sym: "dock_to_bottom", color: "#3a3a3c", keys: "dock windows tiling titlebars corners gaps shadows animation hot corners focus" },
         { id: "widgets", title: "Widgets & Island", sym: "widgets", color: "#ff9f0a", keys: "desktop widgets dynamic island timer music" },

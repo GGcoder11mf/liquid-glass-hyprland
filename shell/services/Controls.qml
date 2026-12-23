@@ -19,6 +19,7 @@ Singleton {
         sound:     { g: 1, name: "Sound",            icon: "volume_up",         s: ["4x1", "2x1"] },
         mute:      { g: 1, name: "Mute",             icon: "volume_off",        s: small },
         mic:       { g: 1, name: "Microphone",       icon: "mic",               s: small },
+        ambience:  { g: 1, name: "Background Sounds", icon: "spa",              s: ["2x1", "1x1"] },
         dark:      { g: 2, name: "Dark Mode",        icon: "contrast",          s: small },
         night:     { g: 2, name: "Night Shift",      icon: "wb_twilight",       s: small },
         glass:     { g: 2, name: "Tinted Glass",     icon: "blur_on",           s: small },
@@ -103,6 +104,7 @@ Singleton {
         case "bluetooth": return Bt.on;
         case "mute": return Audio.muted;
         case "mic": return Audio.micMuted;
+        case "ambience": return Prefs.ambience;
         case "dark": return Prefs.dark;
         case "night": return Prefs.nightShift;
         case "glass": return Prefs.glassTint >= 0.5;
@@ -123,6 +125,7 @@ Singleton {
         case "wifi": return !Net.hasWifi ? "Not Available" : Net.wifiLabel === "Not Connected" ? "On" : Net.wifiLabel;
         case "bluetooth": return !Bt.on ? "Off" : Bt.connected.length ? Bt.connected[0].name : "On";
         case "mic": return Audio.micMuted ? "Off" : "On";
+        case "ambience": return Ambience.label(Prefs.ambienceSound);
         case "focus": return Prefs.dnd ? "On" : "";
         case "mute": case "dark": case "night": case "glass": case "awake": case "stage": case "tiling": return lit(id) ? "On" : "Off";
         case "capture": case "record": return Cap.recording ? "Stop" : "";
@@ -142,6 +145,7 @@ Singleton {
         case "bluetooth": Bt.toggle(); break;
         case "mute": Audio.toggleMute(); break;
         case "mic": Audio.toggleMic(); break;
+        case "ambience": Prefs.ambience = !Prefs.ambience; break;
         case "dark": Prefs.dark = !Prefs.dark; break;
         case "night": Shell.setNightShift(!Prefs.nightShift); break;
         case "glass": Prefs.glassTint = Prefs.glassTint >= 0.5 ? 0 : 1; break;
@@ -173,6 +177,7 @@ Singleton {
     function details(id: string): void {
         const panel = { network: "network", wifi: "network", bluetooth: "bluetooth", mute: "sound", mic: "sound" }[id];
         if (panel) Shell.togglePopup(panel, -1);
+        else if (id === "ambience") { Shell.closePopup(); Shell.openSettings("accessibility"); }
         else if (id === "timer") app("clock");
         else if (["dark", "glass"].includes(id)) { Shell.closePopup(); Shell.openSettings("appearance"); }
         else if (id === "wallpaper") { Shell.closePopup(); Shell.openSettings("wallpaper"); }

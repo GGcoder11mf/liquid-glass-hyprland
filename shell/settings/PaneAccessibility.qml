@@ -37,6 +37,14 @@ Column {
         SRow { label: "Try the voice"; SButton { text: Words.speaking ? "Stop" : "Play"; onClicked: Words.say("This is how selected text sounds. You can change the speed above.") } }
     }
     Group {
+        title: "Background Sounds"
+        footer: "Masks what is going on around you. Also in Control Centre (Edit Controls)."
+        SToggle { label: "Background sounds"; icon: "spa"; key: "ambience" }
+        SChoice { label: "Sound"; key: "ambienceSound"; options: Ambience.sounds.map(s => ({ value: s.id, label: s.name })) }
+        SSlider { label: "Volume"; key: "ambienceVolume"; from: 0.05; to: 1; step: 0.05; fmt: v => Math.round(v * 100) + " %" }
+        SToggle { label: "Pause while music or a video plays"; key: "ambiencePause" }
+    }
+    Group {
         title: "Keyboard"
         footer: "Press ⇧ ⌃ ⌥ or ⌘ and let go: it stays down for the next key. Press it twice to keep it down, ⎋ lets go."
         SToggle { label: "Sticky Keys"; sub: "Press the keys of a shortcut one after the other"; icon: "keyboard_command_key"; key: "stickyKeys" }
