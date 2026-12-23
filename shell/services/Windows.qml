@@ -33,6 +33,7 @@ Singleton {
     // true full screen only (mode 2). A zoomed window (green button, mode 1) keeps the menu bar and Dock, like macOS.
     readonly property bool fullscreen: (Hyprland.focusedWorkspace?.hasFullscreen ?? false)
         && all.some(t => t.workspace?.id === Hyprland.focusedWorkspace?.id && (t.lastIpcObject?.fullscreen ?? 0) >= 2)
+    readonly property bool split: (Hyprland.focusedWorkspace?.id ?? 1) > 100      // a full-screen Split View space (windows.lua)
     readonly property var minimized: all.filter(t => wsName(t) === "special:minimized")
     property var mru: []                     // addresses, most recent first
 
@@ -107,12 +108,12 @@ Singleton {
     function windowOp(op: string): void {
         // ops on the focused window (menu bar Window menu)
         const map = {
-            fullscreen: `hl.dsp.window.fullscreen({ mode = "fullscreen" })`,
             center: `hl.dsp.window.center()`,
             float: `hl.dsp.window.float({ action = "toggle" })`,
             pin: `hl.dsp.window.pin()`,
         };
-        if (op === "zoom") Shell.hypr("MAC.zoom()");
+        if (op === "fullscreen") Shell.hypr("MAC.full_screen()");
+        else if (op === "zoom") Shell.hypr("MAC.zoom()");
         else if (map[op]) Hyprland.dispatch(map[op]);
     }
 

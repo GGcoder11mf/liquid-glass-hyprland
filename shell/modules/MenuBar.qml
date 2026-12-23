@@ -29,7 +29,18 @@ Variants {
         // something of the menu bar is open: the pointer only has to pass over another item to open that one
         property real lastX: -1
         readonly property bool sliding: menuFromBar || ["control", "notifs", "network", "bluetooth", "sound", "media", "focus"].includes(Shell.popup)
-        readonly property color ink: Theme.barText
+        readonly property color ink: Windows.split ? Theme.text : Theme.barText
+        // over a full-screen Split View it waits above the screen until the pointer comes to the top edge
+        property bool peek: false
+        property real hideT: Windows.split && !peek && !(Shell.popup !== "" && !Shell.hudOn) ? 1 : 0
+        Behavior on hideT { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        mask: Region { width: bar.width; height: bar.hideT > 0.5 ? 2 : Theme.barHeight }
+        Item {
+            anchors.fill: parent
+            HoverHandler { id: over; onHoveredChanged: if (!Windows.split) bar.peek = false; else dwell.restart() }
+            Timer { id: dwell; interval: over.hovered ? 130 : 350; onTriggered: bar.peek = over.hovered && Windows.split }
+        }
+        Rectangle { visible: Windows.split && bar.hideT < 1; width: parent.width; height: Theme.barHeight; y: -bar.hideT * height; color: Theme.dark ? Qt.rgba(0.13, 0.13, 0.15, 0.94) : Qt.rgba(0.95, 0.95, 0.96, 0.94) }
         readonly property color pillActive: Theme.barDarkText ? Qt.rgba(0, 0, 0, 0.12) : Qt.rgba(1, 1, 1, 0.22)
 
         function openMenu(id: string, item: Item, items: var): void {
@@ -38,7 +49,7 @@ Variants {
         }
 
         Glass {
-            visible: Prefs.menuBarBackground
+            visible: Prefs.menuBarBackground && !Windows.split
             anchors.fill: parent
             radius: 0
             rim: 0
@@ -103,7 +114,8 @@ Variants {
         Item {
             id: content
             opacity: 1 - Shell.lockT
-            anchors.fill: parent
+            width: parent.width; height: parent.height
+            y: -bar.hideT * height
             layer.enabled: !Prefs.menuBarBackground
             layer.effect: MultiEffect {
                 shadowEnabled: true

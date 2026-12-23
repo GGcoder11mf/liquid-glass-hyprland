@@ -145,7 +145,7 @@ Variants {
         Behavior on removeShrink { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
         // ── autohide ──
-        readonly property bool shown: !Prefs.dockAutohide || hovered || menuOpen || dragIndex >= 0 || Shell.overlay === "launchpad"
+        readonly property bool shown: !Prefs.dockAutohide && !Windows.split || hovered || menuOpen || dragIndex >= 0 || Shell.overlay === "launchpad"
         property real hideT: shown ? 0 : 1
         Behavior on hideT { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
         readonly property real hideY: Math.max(hideT, Shell.lockT) * (dockH + bottomGap + 6)
@@ -241,7 +241,7 @@ Variants {
         PanelWindow {
             id: vis
             screen: dock.modelData
-            visible: !dock.fullscreen && dock.hideT < 0.999 && !Shell.away
+            visible: !dock.fullscreen && (dock.hideT < 0.999 || !Prefs.dockAutohide) && !Shell.away
             WlrLayershell.layer: WlrLayer.Top
             WlrLayershell.namespace: "macos-glass-dock:in:f34:clear"
             exclusiveZone: Prefs.dockAutohide ? 0 : dock.dockH + dock.bottomGap

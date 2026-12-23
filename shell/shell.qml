@@ -42,6 +42,7 @@ ShellRoot {
     Island {}
     LockScreen {}
     Snap {}
+    SplitBar {}
     Capture {}
     SaverWindow {}
     ShelfPanel {}

@@ -55,13 +55,16 @@ hl.layer_rule({ match = { namespace = "^macos-glass-banner(:.*)?$" }, animation 
 hl.layer_rule({ match = { namespace = "^macos-glass-(switcher|spotlight|spotmode).*$" }, animation = "popin 86%" })
 hl.layer_rule({ match = { namespace = "^macos-glass-(bar|dock|widget|widgetdrag)(:.*)?$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^macos-glass-gallery(:.*)?$" }, animation = "slide bottom" })
-hl.layer_rule({ match = { namespace = "^macos-(wall|bar|catcher|content|hud-shadow|dock-ui|hotcorner|island|stage|stackfan|genie|capture|capture-thumb|capture-marks)$" }, no_anim = true })
+hl.layer_rule({ match = { namespace = "^macos-(wall|bar|catcher|content|hud-shadow|dock-ui|hotcorner|island|stage|stackfan|genie|capture|capture-thumb|capture-marks|splitbar)$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^macos-full(:.*)?$" }, blur = true, ignore_alpha = 0.01, animation = "fade", order = 2 })   -- Launchpad / Mission Control backdrop (widgets/Backdrop.qml)
 hl.layer_rule({ match = { namespace = "^macos-dock-ui$" }, order = 3 })     -- higher = further back: Dock icons, then the backdrop, then everything else
 hl.layer_rule({ match = { namespace = "^macos-over$" }, no_anim = true })
 hl.layer_rule({ match = { namespace = "^macos-dim$" }, animation = "fade" })
 hl.layer_rule({ match = { namespace = "^(selection|hyprpicker)$" }, animation = "fade" })
 hl.layer_rule({ match = { namespace = "^notifications$" }, blur = true, ignore_alpha = 0.3 })
+
+-- Split View (windows.lua): edge to edge, square corners
+rule({ workspace = "r[101-199]", float = false }, { rounding = 0, border_size = 0, no_shadow = true })
 
 -- The rice's own apps (Cove, Ripple, Notes, Calculator…): their own titlebar; they float or tile like any other window
 rule({ class = "^(rice\\..*)$" }, { border_size = 0 })

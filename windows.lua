@@ -57,6 +57,7 @@ end
 function MAC.zoom(w)
     w = w or active()
     if not w then return end
+    if MAC.in_split(w) then MAC.unsplit(w) return end
     if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = sel(w) })) return end
     local bar = MAC.bar_of and MAC.bar_of(w) or 0
     local x, y, W, H = workarea(w, 0)
@@ -74,7 +75,8 @@ function MAC.zoom(w)
 end
 
 function MAC.drop(addr, zone, cx, cy)
-    if MAC.tiling then return end
+    local here = hl.get_active_workspace()
+    if MAC.tiling or here and here.id >= 101 then return end
     for _, w in ipairs(hl.get_windows({ mapped = true })) do
         if (w.address:gsub("^0x", "")) == addr then
             if zone ~= "" then MAC.tile(zone, w) return end
@@ -149,6 +151,173 @@ function MAC.cycle_app()
     table.sort(same, function(a, b) return a.focus_history_id < b.focus_history_id end)
     if #same > 1 then hl.dispatch(hl.dsp.focus({ window = sel(same[#same]) })) end
 end
+
+-- ── Split View ── two apps side by side as one full-screen space: no menu bar, no Dock, a divider to drag.
+-- Desktops 101-199 are such spaces. The windows in them are tiled by this layout, edge to edge over the whole screen
+-- (also over the room the menu bar and Dock reserve, which stays reserved so that nothing else moves).
+local SPLIT, LAST = 101, 199
+local GAP = 8
+local spaces = {}            -- id → { ratio, home = desktop to go back to, flip = the first window is on the right, wait = side being chosen }
+local function is_split(ws) return ws ~= nil and type(ws.id) == "number" and ws.id >= SPLIT and ws.id <= LAST end
+local function space(id) spaces[id] = spaces[id] or { ratio = 0.5, home = 1 }; return spaces[id] end
+function MAC.in_split(w) return w ~= nil and is_split(w.workspace) and not w.floating end
+
+hl.layout.register("split", {
+    recalculate = function(ctx)
+        local list = {}
+        for _, t in ipairs(ctx.targets) do list[#list + 1] = t end
+        local n = #list
+        if n == 0 then return end
+        local first = list[1].window
+        local id = first and first.workspace and first.workspace.id or SPLIT
+        local m = first and first.monitor or hl.get_active_monitor()
+        local k = m.scale or 1
+        local X, Y, W, H = m.x, m.y, m.width / k, m.height / k
+        local s = space(id)
+        local function put(t, x, w)
+            t:place({ x = X + math.floor(x), y = Y, w = math.floor(w), h = H })
+        end
+        local left = math.floor((W - GAP) * s.ratio)
+        if n == 1 then
+            if s.wait then if s.flip then put(list[1], left + GAP, W - left - GAP) else put(list[1], 0, left) end
+            else put(list[1], 0, W) end
+        elseif n == 2 then
+            local a, b = list[1], list[2]
+            if s.flip then a, b = b, a end
+            put(a, 0, left)
+            put(b, left + GAP, W - left - GAP)
+        else
+            local cw = (W - GAP * (n - 1)) / n
+            for i, t in ipairs(list) do put(t, (i - 1) * (cw + GAP), cw) end
+        end
+    end,
+    layout_msg = function(ctx, msg)
+        local v = tonumber(msg:match("^ratio ([%d.]+)$"))
+        local w = ctx.targets[1] and ctx.targets[1].window
+        if v and w and w.workspace then space(w.workspace.id).ratio = math.max(0.2, math.min(0.8, v)) end
+        return true
+    end,
+})
+hl.workspace_rule({ workspace = "r[" .. SPLIT .. "-" .. LAST .. "]", layout = "lua:split", gaps_in = 0, gaps_out = 0, border_size = 0, no_rounding = true, no_shadow = true })
+
+local function tiled_in(id)
+    local out = {}
+    for _, o in ipairs(hl.get_windows({ mapped = true })) do
+        if not o.floating and o.workspace and o.workspace.id == id then out[#out + 1] = o end
+    end
+    return out
+end
+local function remember(w)
+    if not before[w.address] or not before[w.address][3] then
+        before[w.address] = { w.size.x or w.size[1], w.size.y or w.size[2], w.at.x or w.at[1], w.at.y or w.at[2] }
+    end
+end
+local function relayout() hl.dispatch(hl.dsp.layout("again")) end
+
+-- side "left"/"right": this window takes that half of a new full-screen space; the shell then offers the others for the rest
+function MAC.split(side, w)
+    w = w or active()
+    if not w or w.pinned then return end
+    if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ action = "unset", window = sel(w) })) end
+    local s
+    if MAC.in_split(w) then
+        s = space(w.workspace.id)
+        local n = #tiled_in(w.workspace.id)
+        if n > 1 then hl.dispatch(hl.dsp.window.swap({ next = true })) return end
+        s.flip, s.wait = side == "right", true
+        relayout()
+    else
+        local id, used = SPLIT, {}
+        for _, x in ipairs(hl.get_workspaces()) do used[x.id] = true end
+        while used[id] and id < LAST do id = id + 1 end
+        remember(w)
+        local home = w.workspace and w.workspace.id or 1
+        spaces[id] = { ratio = 0.5, home = (home > 0 and home < SPLIT) and home or 1, flip = side == "right", wait = true }
+        hl.dispatch(hl.dsp.window.move({ window = sel(w), workspace = id, follow = true }))
+        hl.dispatch(hl.dsp.window.float({ window = sel(w), action = "off" }))
+    end
+    hl.dispatch(hl.dsp.event("macos-split," .. w.address:gsub("^0x", "") .. "," .. side))
+end
+-- the second window (or a window dropped on such a space in Mission Control)
+function MAC.split_add(addr, id, focus)
+    local w = MAC.by_address(addr)
+    if not w then return end
+    if not id then local ws = hl.get_active_workspace(); id = ws and ws.id or 0 end
+    if id < SPLIT or id > LAST then return end
+    if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ action = "unset", window = sel(w) })) end
+    remember(w)
+    space(id).wait = nil
+    hl.dispatch(hl.dsp.window.move({ window = sel(w), workspace = id, follow = false }))
+    hl.dispatch(hl.dsp.window.float({ window = sel(w), action = "off" }))
+    if focus then hl.dispatch(hl.dsp.focus({ window = sel(w) })) end
+end
+-- nothing chosen: the window keeps the whole space
+function MAC.split_alone()
+    local ws = hl.get_active_workspace()
+    for _, s in pairs(spaces) do s.wait = nil end
+    if is_split(ws) then relayout() end
+end
+hl.on("workspace.active", function(ws) if is_split(ws) then relayout() end end)
+-- the divider is being dragged: the windows follow the pointer at once instead of gliding after it
+local still = hl.window_rule({ match = { workspace = "r[" .. SPLIT .. "-" .. LAST .. "]", float = false }, no_anim = true })
+still:set_enabled(false)
+function MAC.split_drag(on) still:set_enabled(on) end
+-- this window goes back to the desktop it came from; the other one stays full screen
+function MAC.unsplit(w)
+    w = w or active()
+    if not MAC.in_split(w) then return end
+    local s = space(w.workspace.id)
+    s.wait = nil
+    hl.dispatch(hl.dsp.window.move({ window = sel(w), workspace = s.home, follow = true }))
+end
+function MAC.full_screen()
+    local w = active()
+    if not w then return end
+    if MAC.in_split(w) then MAC.unsplit(w) else hl.dispatch(hl.dsp.window.fullscreen({ mode = "fullscreen" })) end
+end
+-- ⌘← ⌘→: the desktops, then the full-screen spaces
+function MAC.space(dir)
+    local ws = hl.get_active_workspace()
+    local cur, top, list = ws and ws.id or 1, 1, {}
+    for _, x in ipairs(hl.get_workspaces()) do
+        if x.id >= SPLIT and x.id <= LAST then list[#list + 1] = x.id elseif x.id > top then top = x.id end
+    end
+    table.sort(list)
+    local to = cur + dir
+    if cur >= SPLIT then
+        to = nil
+        for i, id in ipairs(list) do if id == cur then to = list[i + dir] or (dir < 0 and top or nil) end end
+    elseif dir > 0 and cur >= top and #list > 0 then to = list[1] end
+    if to and to >= 1 then hl.dispatch(hl.dsp.focus({ workspace = to })) end
+end
+-- however a window leaves such a space (moved, minimised, hidden), it is an ordinary window again, in its old size
+hl.on("window.move_to_workspace", function(w, ws)
+    if not w or w.floating or MAC.tiling then return end
+    ws = ws or w.workspace
+    if is_split(ws) then return end
+    local b = before[w.address]
+    hl.dispatch(hl.dsp.window.float({ window = sel(w), action = "on" }))
+    before[w.address] = nil
+    local function back()
+        if b and b[3] then place(w, b[3], b[4], b[1], b[2])
+        else local x, y, W, H = workarea(w, 0); place(w, x + W * 0.15, y + H * 0.12, W * 0.7, H * 0.76) end
+    end
+    back()
+    hl.timer(back, { timeout = 1, type = "oneshot" })       -- the move that is under way would leave it at the edge of the old half
+end)
+-- the last window is gone: back to the desktop
+local function emptied()
+    local ws = hl.get_active_workspace()
+    if not is_split(ws) then return end
+    for _, o in ipairs(hl.get_windows({ mapped = true })) do if o.workspace and o.workspace.id == ws.id then return end end
+    local home = space(ws.id).home
+    spaces[ws.id] = nil
+    hl.dispatch(hl.dsp.focus({ workspace = home }))
+end
+local function check_empty() hl.timer(emptied, { timeout = 60, type = "oneshot" }) end
+hl.on("window.close", check_empty)
+hl.on("window.destroy", check_empty)
+hl.on("window.move_to_workspace", check_empty)
 
 -- Night Shift (screen shader)
 function MAC.night_shift(on)

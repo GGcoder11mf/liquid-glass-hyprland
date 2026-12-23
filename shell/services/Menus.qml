@@ -151,7 +151,7 @@ Singleton {
     ]
 
     readonly property var view: [
-        { text: "Enter Full Screen", shortcut: "⌃⌘F", enabled: win !== null, action: () => Windows.windowOp("fullscreen") },
+        { text: Windows.split ? "Exit Full Screen" : "Enter Full Screen", shortcut: "⌃⌘F", enabled: win !== null, action: () => Windows.windowOp("fullscreen") },
         ...own("View"),
         { sep: true },
         { text: "Stage Manager", icon: "view_sidebar", checked: Prefs.stageManager, action: () => { if (!Prefs.stageManager) Prefs.tiling = false; Prefs.stageManager = !Prefs.stageManager; } },
@@ -175,7 +175,7 @@ Singleton {
     ]
 
     function desktops(): var {
-        const ids = Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id);
+        const ids = Hyprland.workspaces.values.filter(w => w.id > 0 && w.id < 101).map(w => w.id);
         const n = Math.max(4, ...ids) + 1;
         const cur = win?.workspace?.id ?? -1;
         const out = [];
@@ -203,6 +203,10 @@ Singleton {
                 { text: "Top Right", action: () => lua("MAC.tile('tr')") },
                 { text: "Bottom Left", action: () => lua("MAC.tile('bl')") },
                 { text: "Bottom Right", action: () => lua("MAC.tile('br')") }
+            ] },
+            { text: "Full-Screen Split", enabled: win !== null, sub: [
+                { text: "Left of Screen", icon: "splitscreen_left", shortcut: "⌃⇧⌘←", action: () => lua("MAC.split('left')") },
+                { text: "Right of Screen", icon: "splitscreen_right", shortcut: "⌃⇧⌘→", action: () => lua("MAC.split('right')") }
             ] },
             { text: "Move to Desktop", enabled: win !== null, sub: desktops() },
             { text: "Keep on All Desktops", checked: win?.lastIpcObject?.pinned ?? false, enabled: win !== null, action: () => Windows.windowOp("pin") },
@@ -232,7 +236,7 @@ Singleton {
     readonly property var symbols: ({ "System Settings…": "settings", "Settings…": "settings", "Software Update…": "deployed_code_update", "Force Quit…": "dangerous", "Sleep": "bedtime", "Restart…": "restart_alt", "Shut Down…": "power_settings_new",
         "Lock Screen": "lock", "Log Out": "account_circle", "About": "info", "About This Computer": "computer", "Empty Trash…": "delete_sweep", "Hide": "visibility_off", "Hide Others": "filter_none", "Show All": "visibility", "Quit": "cancel",
         "New Finder Window": "add_to_photos", "New Window": "add_to_photos", "New Terminal Here": "terminal", "Close Window": "close", "Undo": "undo", "Redo": "redo", "Cut": "content_cut", "Copy": "content_copy", "Paste": "content_paste",
-        "Select All": "select_all", "Emoji & Symbols": "mood", "Look Up": "menu_book", "Start Speaking": "text_to_speech", "Stop Speaking": "stop_circle", "Find": "search", "Enter Full Screen": "open_in_full", "Tiling Mode": "grid_view", "Show Dock": "dock_to_bottom", "Mission Control": "view_carousel", "Launchpad": "apps", "Minimize": "remove_circle", "Zoom": "add_circle",
+        "Select All": "select_all", "Emoji & Symbols": "mood", "Look Up": "menu_book", "Start Speaking": "text_to_speech", "Stop Speaking": "stop_circle", "Find": "search", "Enter Full Screen": "open_in_full", "Exit Full Screen": "close_fullscreen", "Full-Screen Split": "vertical_split", "Tiling Mode": "grid_view", "Show Dock": "dock_to_bottom", "Mission Control": "view_carousel", "Launchpad": "apps", "Minimize": "remove_circle", "Zoom": "add_circle",
         "Fill": "fullscreen", "Center": "center_focus_weak", "Move & Resize": "splitscreen_left", "Move to Desktop": "desktop_windows", "Keep on All Desktops": "push_pin", "Float Window": "picture_in_picture", "Bring All to Front": "flip_to_front",
         "Keyboard Shortcuts": "keyboard", "Open": "open_in_new", "Keep in Dock": "dock_to_bottom", "Rename…": "edit", "Show All Windows": "select_window" })
     function sym(t: string): var { return symbols[t] ?? symbols[["Log Out ", "About ", "Hide ", "Quit "].find(p => t.startsWith(p))?.trim() ?? ""]; }

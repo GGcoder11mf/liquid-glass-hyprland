@@ -24,7 +24,7 @@ Scope {
         id: strip
         property bool raised: false          // windows cover it: the pointer at the edge brings it up
         screen: Shell.screen
-        visible: Stage.on && Stage.groups.length > 0 && !Windows.fullscreen && Shell.lockT < 0.05
+        visible: Stage.on && Stage.groups.length > 0 && !Windows.fullscreen && !Windows.split && Shell.lockT < 0.05
         WlrLayershell.layer: raised ? WlrLayer.Top : WlrLayer.Bottom
         WlrLayershell.namespace: "macos-stage"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None

@@ -28,9 +28,16 @@ PanelWindow {
     readonly property var mon: Hyprland.monitors.values.find(m => m.name === screen?.name) ?? null
     readonly property int curWs: Hyprland.focusedWorkspace?.id ?? 1
     readonly property var desktops: {
-        const ids = Hyprland.workspaces.values.filter(w => w.id > 0 && (!w.monitor || w.monitor.name === screen?.name)).map(w => w.id);
-        if (!ids.includes(curWs)) ids.push(curWs);
+        const ids = Hyprland.workspaces.values.filter(w => w.id > 0 && w.id < 101 && (!w.monitor || w.monitor.name === screen?.name)).map(w => w.id);
+        if (!ids.includes(curWs) && curWs < 101) ids.push(curWs);
         return ids.sort((a, b) => a - b);
+    }
+    // full-screen Split View spaces come after the desktops, named after what is in them
+    readonly property var splits: Hyprland.workspaces.values.filter(w => w.id > 100 && w.id < 200 && (!w.monitor || w.monitor.name === screen?.name)).map(w => w.id).sort((a, b) => a - b)
+    function spaceName(id) {
+        if (id < 101) return "Desktop " + id;
+        const l = Windows.all.filter(t => t.workspace?.id === id).sort((a, b) => geo(a).x - geo(b).x).map(t => Apps.name(Apps.idOf(Windows.cls(t))));
+        return l.join(" & ") || "Split View";
     }
     readonly property var wins: Windows.all.filter(t => t.workspace?.id === curWs && !Windows.isSpecial(t))
     property var dragging: null
@@ -80,8 +87,8 @@ PanelWindow {
         Keys.onEscapePressed: Shell.closeAll()
         Keys.onPressed: e => {
             if (e.key >= Qt.Key_1 && e.key <= Qt.Key_9) { Windows.goWorkspace(e.key - Qt.Key_0); }
-            else if (e.key === Qt.Key_Left) Windows.goWorkspace(Math.max(1, mc.curWs - 1));
-            else if (e.key === Qt.Key_Right) Windows.goWorkspace(mc.curWs + 1);
+            else if (e.key === Qt.Key_Left) Shell.hypr("MAC.space(-1)");
+            else if (e.key === Qt.Key_Right) Shell.hypr("MAC.space(1)");
         }
     }
 
@@ -101,7 +108,7 @@ PanelWindow {
             readonly property real thumbH: thumbW * (screenArea.height / Math.max(1, screenArea.width))
 
             Repeater {
-                model: mc.desktops
+                model: [...mc.desktops, ...mc.splits]
                 Column {
                     id: sp
                     required property int modelData
@@ -162,7 +169,8 @@ PanelWindow {
                     }
                     Txt {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Desktop " + sp.modelData
+                        width: Math.min(implicitWidth, spaces.thumbW); elide: Text.ElideRight
+                        text: mc.spaceName(sp.modelData)
                         font.pixelSize: 12
                         font.weight: sp.current ? Font.DemiBold : Font.Medium
                         color: "white"
@@ -203,7 +211,7 @@ PanelWindow {
         Txt {
             visible: mc.wins.length === 0
             anchors.centerIn: area
-            text: "No windows on Desktop " + mc.curWs
+            text: "No windows on " + mc.spaceName(mc.curWs)
             font.pixelSize: Theme.textLg
             color: Qt.rgba(1, 1, 1, 0.7)
         }
@@ -290,7 +298,8 @@ PanelWindow {
                     }
                     drag.threshold: 6
                     onReleased: {
-                        if (mc.dropWs > 0 && mc.dropWs !== mc.curWs) Windows.moveTo(w.t, mc.dropWs);
+                        if (mc.dropWs > 100 && mc.dropWs !== mc.curWs) Shell.hypr(`MAC.split_add("${w.t.address}", ${mc.dropWs})`);
+                        else if (mc.dropWs > 0 && mc.dropWs !== mc.curWs) Windows.moveTo(w.t, mc.dropWs);
                         else if (!drag.active) { Windows.focus(w.t); Shell.closeAll(); }
                         mc.dropWs = -1; mc.dragging = null;
                     }

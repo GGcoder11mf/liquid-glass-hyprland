@@ -30,9 +30,10 @@ GlassHost {
     Connections {
         target: Hyprland
         function onRawEvent(e: HyprlandEvent): void {
+            if (e.name === "custom" && e.data.startsWith("macos-split,")) { const [, a, side] = e.data.split(","); root.offerSplit(a, side === "left" ? "right" : "left"); return; }
             if (e.name !== "custom" || !/^macos-(snap|drop),/.test(e.data)) return;
             const [what, zone, addr, x, y] = e.data.split(",");
-            const on = Prefs.edgeTiling && !Prefs.tiling;
+            const on = Prefs.edgeTiling && !Prefs.tiling && !Windows.split;
             if (what === "macos-snap") {
                 if (on && zone !== "") {
                     root.side = "";
@@ -59,30 +60,44 @@ function offer(addr: string, half: string): void {
     if (!others.length) return;
     late.half = half; late.restart();
 }
+// Split View: the other half of a whole screen, and every window from every desktop to choose from
+property bool full: false
+property int splitWs: 101
+function offerSplit(addr: string, half: string): void {
+    others = Windows.all.filter(t => t.address !== addr && !Windows.isSpecial(t) && (t.workspace?.id ?? 0) < 101).sort((a, b) => Windows.rank(a) - Windows.rank(b)).slice(0, 6);
+    full = true; late.half = half; late.interval = 480; late.restart();
+}
+onSideChanged: if (side === "" && full) { full = false; late.interval = 260; Shell.hypr("MAC.split_alone()"); }
 function choose(t: var): void {
     const half = side;
+    if (full) { full = false; side = ""; late.interval = 260; Shell.hypr(`MAC.split_add("${t.address}", ${splitWs}, true)`); return; }
     side = "";
     Shell.hypr(`MAC.drop("${t.address}", "${half}", 0, 0)`);
     Windows.focus(t);
 }
-Timer { id: late; property string half; interval: 260; onTriggered: root.side = half }        // the first window lands first
+Timer { id: late; property string half; interval: 260; onTriggered: { root.splitWs = Hyprland.focusedWorkspace?.id ?? 101; root.side = half; } }        // the first window lands first
 Connections { target: Shell; function onAnyOpenChanged(): void { if (Shell.anyOpen) root.side = ""; } }
 Connections { target: Hyprland; function onRawEvent(e: HyprlandEvent): void { if (["workspacev2", "openwindow", "closewindow"].includes(e.name)) root.side = ""; } }
 
 GlassHost {
     id: pickr
     name: "snapassist"; uid: 32
-    keys: WlrKeyboardFocus.None
+    keys: root.full ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     radius: Math.max(12, Prefs.rounding)
     tint: Theme.glassThick
     origin: root.side === "left" ? 1 : 0
     shown: root.side !== ""
-    onShownChanged: if (shown) want = snap.area(root.side)
+    onShownChanged: if (shown) {
+        const W = screen?.width ?? 1920, H = screen?.height ?? 1080, w = Math.floor((W - 8) / 2);
+        want = root.full ? Qt.rect(root.side === "left" ? 10 : w + 18, 10, w - 20, H - 20) : snap.area(root.side);
+        esc.forceActiveFocus();
+    }
+    Item { id: esc; focus: true; Keys.onEscapePressed: root.side = "" }
     MouseArea { anchors.fill: parent; onClicked: root.side = "" }
     Column {
         anchors.centerIn: parent
         spacing: 18
-        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: "Choose a window for this side"; font.pixelSize: Theme.textLg; font.weight: Font.DemiBold }
+        Txt { anchors.horizontalCenter: parent.horizontalCenter; text: root.others.length ? "Choose a window for this side" : "No other windows are open"; font.pixelSize: Theme.textLg; font.weight: Font.DemiBold }
         Grid {
             id: g
             anchors.horizontalCenter: parent.horizontalCenter

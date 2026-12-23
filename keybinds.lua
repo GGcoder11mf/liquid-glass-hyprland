@@ -80,7 +80,9 @@ b(mod .. " + W",              hl.dsp.window.close(),         "Windows › Close 
 b(mod .. " + M",              lua(MAC.minimize),             "Windows › Minimise to the Dock")
 b(mod .. " + H",              during_switch("switcherHide", MAC.hide_app), "Windows › Hide app")
 b(mod .. " + Grave",          lua(MAC.cycle_app),            "Windows › Next window of this app")
-b(mod .. " + CTRL + F",       hl.dsp.window.fullscreen({ mode = "fullscreen" }), "Windows › Full screen")
+b(mod .. " + CTRL + F",       lua(MAC.full_screen),          "Windows › Full screen")
+b(mod .. " + CTRL + SHIFT + Left",  function() MAC.split("left") end,  "Windows › Split View: this window left, choose one for the right")
+b(mod .. " + CTRL + SHIFT + Right", function() MAC.split("right") end, "Windows › Split View: this window right, choose one for the left")
 b(mod .. " + F",              hl.dsp.window.float({ action = "toggle" }),        "Windows › Float / tile this window")
 b(mod .. " + SHIFT + T",      global("tiling"),              "Windows › Tiling mode on / off")
 b(mod .. " + P",              hl.dsp.window.pin(),           "Windows › Keep on all desktops")
@@ -96,8 +98,8 @@ b(mod .. " + ALT + Up",       hl.dsp.focus({ direction = "u" }), "Windows › Fo
 b(mod .. " + ALT + Down",     hl.dsp.focus({ direction = "d" }), "Windows › Focus down")
 
 -- ── Desktops (Spaces) ───────────────────────────────────────
-b(mod .. " + Left",           during_switch("switcherPrev", function() hl.dispatch(hl.dsp.focus({ workspace = "r-1" })) end), "Desktops › Previous desktop")
-b(mod .. " + Right",          during_switch("switcher", function() hl.dispatch(hl.dsp.focus({ workspace = "r+1" })) end), "Desktops › Next desktop")
+b(mod .. " + Left",           during_switch("switcherPrev", function() MAC.space(-1) end), "Desktops › Previous desktop")
+b(mod .. " + Right",          during_switch("switcher", function() MAC.space(1) end), "Desktops › Next desktop")
 b(mod .. " + SHIFT + Left",   hl.dsp.window.move({ workspace = "r-1" }), "Desktops › Move window to previous desktop")
 b(mod .. " + SHIFT + Right",  hl.dsp.window.move({ workspace = "r+1" }), "Desktops › Move window to next desktop")
 for i = 1, 9 do

@@ -60,7 +60,7 @@ Singleton {
     function guest(c: var): bool { return c.pinned || !c.class || /portal|polkit|zenity|yad|pinentry|picker|portal/i.test(c.class) || /^(Open|Save|Choose|Select)\b.*(File|Folder|As)/i.test(c.title); }
     function arrange(list: var): void {
         const a = ask; ask = null;
-        if (!on || !a || flights.length) return;
+        if (!on || !a || flights.length || ws > 100) return;
         const here = list.filter(c => c.workspace.id === ws && c.mapped && !guest(c)), wait = list.filter(c => c.workspace.name === "special:stage" && (home[c.address.slice(2)] ?? 1) === ws);
         if (here.some(c => c.fullscreen >= 2)) return;
         const sid = c => stageOf(c.address.slice(2), c.class);
