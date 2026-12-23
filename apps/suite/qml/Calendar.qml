@@ -6,6 +6,7 @@ Frame {
     title: "Calendar"
     side: 210
     readonly property color hot: Theme.red
+    readonly property int ws: Os.prefs.weekStart ?? 1      // first day of the week, as in System Settings
     readonly property bool h24: Os.prefs.clock24h ?? false
     property string view: Os.setting("view", "month")
     onViewChanged: Os.setSetting("view", view)
@@ -17,7 +18,7 @@ Frame {
     property int rev: 0
     function strip(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
     function add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
-    function monday(d) { return add(d, -((d.getDay() + 6) % 7)); }
+    function monday(d) { return add(d, -((d.getDay() - ws + 7) % 7)); }
     function key(d) { return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); }
     function same(a, b) { return key(a) === key(b); }
     function time(d) { return Qt.formatTime(d, h24 ? "HH:mm" : d.getMinutes() ? "h:mm AP" : "h AP"); }
@@ -55,7 +56,7 @@ Frame {
             Row { anchors.right: parent.right; IconBtn { width: 22; height: 22; size: 16; icon: "chevron_left"; onClicked: mini.m = new Date(mini.m.getFullYear(), mini.m.getMonth() - 1, 1) } IconBtn { width: 22; height: 22; size: 16; icon: "chevron_right"; onClicked: mini.m = new Date(mini.m.getFullYear(), mini.m.getMonth() + 1, 1) } }
             Connections { target: w; function onDayChanged() { mini.m = new Date(w.day.getFullYear(), w.day.getMonth(), 1); } }
             Grid { y: 26; columns: 7
-                Repeater { model: ["M", "T", "W", "T", "F", "S", "S"]; Txt { required property string modelData; width: mini.width / 7; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.text3 } }
+                Repeater { model: [0, 1, 2, 3, 4, 5, 6].map(i => "SMTWTFS"[(i + w.ws) % 7]); Txt { required property string modelData; width: mini.width / 7; height: 18; horizontalAlignment: Text.AlignHCenter; text: modelData; font.pixelSize: 10; font.weight: Font.DemiBold; color: Theme.text3 } }
                 Repeater { model: 42; Item { id: md; required property int index; readonly property date d: w.add(mini.first, index); readonly property bool now: w.same(d, w.today); readonly property bool sel: w.same(d, w.day); width: mini.width / 7; height: 22
                     Rectangle { anchors.centerIn: parent; width: 21; height: 21; radius: 11; color: md.now ? w.hot : md.sel ? Theme.fillPress : "transparent" }
                     Txt { anchors.centerIn: parent; text: md.d.getDate(); font.pixelSize: 11; font.weight: md.now ? Font.Bold : Font.Normal; color: md.now ? "white" : md.d.getMonth() === mini.m.getMonth() ? Theme.text : Theme.text3 }
@@ -97,7 +98,7 @@ Frame {
             visible: w.view === "month" && !sr.visible; y: 54; width: parent.width; height: parent.height - y
             readonly property date first: w.range[0]
             id: mv
-            Row { Repeater { model: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; Txt { required property string modelData; width: mv.width / 7; height: 22; horizontalAlignment: Text.AlignRight; rightPadding: 10; text: modelData; font.pixelSize: 11; color: Theme.text2 } } }
+            Row { Repeater { model: [0, 1, 2, 3, 4, 5, 6].map(i => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][(i + w.ws) % 7]); Txt { required property string modelData; width: mv.width / 7; height: 22; horizontalAlignment: Text.AlignRight; rightPadding: 10; text: modelData; font.pixelSize: 11; color: Theme.text2 } } }
             Repeater {
                 model: 42
                 Item {
@@ -109,7 +110,7 @@ Frame {
                     readonly property var ev: w.on(d)
                     readonly property int fit: Math.max(0, Math.floor((height - 30) / 19))
                     x: (index % 7) * mv.width / 7; y: 24 + Math.floor(index / 7) * (mv.height - 24) / 6; width: mv.width / 7; height: (mv.height - 24) / 6
-                    Rectangle { anchors.fill: parent; color: w.same(c.d, w.day) ? Theme.fill : index % 7 > 4 ? Theme.stripe : "transparent" }
+                    Rectangle { anchors.fill: parent; color: w.same(c.d, w.day) ? Theme.fill : [0, 6].includes((index + w.ws) % 7) ? Theme.stripe : "transparent" }
                     Rectangle { width: parent.width; height: 1; color: Theme.separator } Rectangle { visible: c.index % 7 > 0; width: 1; height: parent.height; color: Theme.separator }
                     MouseArea { anchors.fill: parent; onClicked: { w.day = c.d; keys.forceActiveFocus(); } onDoubleClicked: w.create(c.d) }
                     Rectangle { visible: c.now; x: parent.width - 30; y: 4; width: 24; height: 22; radius: 11; color: w.hot }

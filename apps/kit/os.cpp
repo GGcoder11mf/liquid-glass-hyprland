@@ -60,7 +60,7 @@ void Os::load() {
     const auto o = QJsonDocument::fromJson(f.readAll()).object();
     if (o.isEmpty()) return;
     QVariantMap m;
-    for (const char* k : {"dark", "accent", "glassStyle", "reduceTransparency", "reduceMotion", "clock24h", "tiling"})
+    for (const char* k : {"dark", "accent", "glassStyle", "reduceTransparency", "reduceMotion", "clock24h", "tiling", "contrast", "weekStart"})
         if (o.contains(QLatin1String(k))) m[QLatin1String(k)] = o[QLatin1String(k)].toVariant();
     if (m == m_prefs) return;
     m_prefs = m;

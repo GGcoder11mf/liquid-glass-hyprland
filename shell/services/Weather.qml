@@ -8,6 +8,8 @@ Singleton {
     id: root
 
     property bool ok: false
+    readonly property string unit: Prefs.fahrenheit ? "F" : "C"
+    onUnitChanged: if (ok) proc.running = true
     property string temp: "--"
     property string feels: "--"
     property string desc: "Loading weather…"
@@ -48,17 +50,17 @@ Singleton {
                 try {
                     const j = JSON.parse(text);
                     const cur = j.current_condition[0], day = j.weather[0];
-                    root.temp = cur.temp_C;
-                    root.feels = cur.FeelsLikeC;
+                    root.temp = cur["temp_" + root.unit];
+                    root.feels = cur["FeelsLike" + root.unit];
                     root.desc = cur.weatherDesc[0].value;
                     root.code = Number(cur.weatherCode);
                     root.humidity = cur.humidity;
                     root.wind = cur.windspeedKmph;
-                    root.high = day.maxtempC;
-                    root.low = day.mintempC;
+                    root.high = day["maxtemp" + root.unit];
+                    root.low = day["mintemp" + root.unit];
                     root.location = j.nearest_area?.[0]?.areaName?.[0]?.value ?? "";
-                    root.hourly = day.hourly.map(h => ({ time: String(Math.floor(Number(h.time) / 100)).padStart(2, "0") + ":00", temp: h.tempC, code: Number(h.weatherCode) }));
-                    root.days = j.weather.map(d => ({ date: d.date, high: Number(d.maxtempC), low: Number(d.mintempC), code: Number(d.hourly[4]?.weatherCode ?? 113), rain: Math.max(...d.hourly.map(h => Number(h.chanceofrain))) }));
+                    root.hourly = day.hourly.map(h => ({ time: String(Math.floor(Number(h.time) / 100)).padStart(2, "0") + ":00", temp: h["temp" + root.unit], code: Number(h.weatherCode) }));
+                    root.days = j.weather.map(d => ({ date: d.date, high: Number(d["maxtemp" + root.unit]), low: Number(d["mintemp" + root.unit]), code: Number(d.hourly[4]?.weatherCode ?? 113), rain: Math.max(...d.hourly.map(h => Number(h.chanceofrain))) }));
                     root.sun = [day.astronomy?.[0]?.sunrise ?? "", day.astronomy?.[0]?.sunset ?? ""];
                     root.uv = cur.uvIndex ?? "";
                     root.ok = true;

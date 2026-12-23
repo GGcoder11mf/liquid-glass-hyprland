@@ -210,6 +210,8 @@ Singleton {
     property bool stickyKeys: false
     property bool zoomKeys: true
     property real voiceRate: 1
+    property int weekStart: 1                // 0 Sunday, 1 Monday, 6 Saturday
+    property bool fahrenheit: false
     property var loginItems: []              // services/LoginItems.qml
     property bool ambience: false            // background sounds (services/Ambience.qml)
     property string ambienceSound: "rain"
@@ -237,7 +239,7 @@ Singleton {
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
         "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements",
         "contrast", "pointerSize", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys", "voiceRate",
-        "ambience", "ambienceSound", "ambienceVolume", "ambiencePause", "loginItems"]
+        "ambience", "ambienceSound", "ambienceVolume", "ambiencePause", "loginItems", "weekStart", "fahrenheit"]
     property bool loaded: false
     readonly property var defaults: ({})
 

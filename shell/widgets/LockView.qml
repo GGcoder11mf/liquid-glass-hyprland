@@ -98,7 +98,7 @@ Item {
         y: field.y - 100
         opacity: v.ui
         color: Qt.rgba(1, 1, 1, 0.2)
-        Image { anchors.fill: parent; source: "file://" + Sys.avatar; sourceSize: Qt.size(116, 116); fillMode: Image.PreserveAspectCrop }
+        Image { anchors.fill: parent; cache: false; source: Sys.avatarUrl; sourceSize: Qt.size(116, 116); fillMode: Image.PreserveAspectCrop }
     }
     Txt { anchors.horizontalCenter: parent.horizontalCenter; y: field.y - 34; opacity: v.ui; text: Sys.userName; color: "white"; font.pixelSize: 15; font.weight: Font.DemiBold; style: Text.Raised; styleColor: Qt.rgba(0, 0, 0, 0.25) }
 

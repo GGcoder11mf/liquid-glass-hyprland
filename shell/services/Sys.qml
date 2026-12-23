@@ -17,7 +17,9 @@ Singleton {
     property string uptime: ""
     property string userName: Quickshell.env("USER") ?? ""
     readonly property string login: Quickshell.env("USER") ?? ""
-    readonly property string avatar: Quickshell.env("HOME") + "/.face"
+    readonly property string avatar: Quickshell.env("MACOS_FACE") || Quickshell.env("HOME") + "/.face"
+    property int faceRev: 0                  // the picture was changed
+    readonly property string avatarUrl: "file://" + avatar + (faceRev ? "?" + faceRev : "")
 
     function refresh(): void { info.running = true; }
     Component.onCompleted: refresh()

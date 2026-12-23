@@ -18,7 +18,7 @@ Item {
     implicitHeight: head.height + 6 + 7 * cell
     Timer { interval: 60000; running: true; repeat: true; onTriggered: root.today = new Date() }
 
-    readonly property int firstDow: (new Date(year, month, 1).getDay() + 6) % 7     // Monday first
+    readonly property int firstDow: (new Date(year, month, 1).getDay() - Prefs.weekStart + 7) % 7
     readonly property int days: new Date(year, month + 1, 0).getDate()
 
     Txt {
@@ -32,7 +32,7 @@ Item {
         y: head.height + 6
         columns: 7
         Repeater {
-            model: ["M", "T", "W", "T", "F", "S", "S"]
+            model: [0, 1, 2, 3, 4, 5, 6].map(i => "SMTWTFS"[(i + Prefs.weekStart) % 7])
             Txt {
                 required property string modelData
                 width: root.cell; height: root.cell

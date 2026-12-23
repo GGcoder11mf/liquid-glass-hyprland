@@ -22,6 +22,8 @@ Scope {
         { id: "desktop", title: "Desktop & Dock", sym: "dock_to_bottom", color: "#3a3a3c", keys: "dock windows tiling titlebars corners gaps shadows animation hot corners focus" },
         { id: "widgets", title: "Widgets & Island", sym: "widgets", color: "#ff9f0a", keys: "desktop widgets dynamic island timer music" },
         { id: "apps", title: "Apps", sym: "apps", color: "#0a84ff", keys: "names rename ios dock pin keep icons" },
+        { id: "region", title: "Language, Date & Time", sym: "language", color: "#0a84ff", keys: "language region time zone date clock format week temperature celsius fahrenheit ntp" },
+        { id: "users", title: "Users", sym: "group", color: "#8e8e93", keys: "users groups accounts password picture avatar name administrator" },
         { id: "defaults", title: "Login & Default Apps", sym: "login", color: "#8e8e93", keys: "startup autostart open at login items default browser mail pdf video music opens with" },
         { id: "menubar", title: "Menu Bar", sym: "top_panel_open", color: "#3a3a3c", keys: "clock date items tray" },
         { id: "displays", title: "Displays", sym: "desktop_windows", color: "#0a84ff", keys: "night shift resolution monitor" },
@@ -38,7 +40,7 @@ Scope {
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
         desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, clock: paneClock, spotlight: paneSpotlight,
-        lock: paneLock, defaults: paneDefaults, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
+        lock: paneLock, defaults: paneDefaults, region: paneRegion, users: paneUsers, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
     Component { id: paneBluetooth; PaneBluetooth {} }
@@ -56,6 +58,8 @@ Scope {
     Component { id: paneLock; PaneLock {} }
     Component { id: paneKeyboard; PaneKeyboard {} }
     Component { id: paneAccessibility; PaneAccessibility {} }
+    Component { id: paneRegion; PaneRegion {} }
+    Component { id: paneUsers; PaneUsers {} }
     Component { id: paneDefaults; PaneDefaults {} }
     Component { id: paneMouse; PaneMouse {} }
     Component { id: paneAbout; PaneAbout {} }
@@ -150,7 +154,7 @@ Scope {
                                 ClippingRectangle {
                                     width: 38; height: 38; radius: 19
                                     color: Theme.accent
-                                    Image { anchors.fill: parent; source: "file://" + Sys.avatar; sourceSize: Qt.size(76, 76); fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
+                                    Image { anchors.fill: parent; cache: false; source: Sys.avatarUrl; sourceSize: Qt.size(76, 76); fillMode: Image.PreserveAspectCrop; visible: status === Image.Ready }
                                     Txt { anchors.centerIn: parent; visible: parent.children[0].status !== Image.Ready; text: (Sys.userName[0] ?? "?").toUpperCase(); color: "white"; font.weight: Font.Bold; font.pixelSize: 17 }
                                 }
                                 Column {
