@@ -40,7 +40,7 @@ Singleton {
     function rect(d: var): rect { const s = sizes[d.size] ?? sizes.s; return Qt.rect(d.x, d.y, s[0], s[1]); }
     function hits(r: rect, except: string): bool {
         return Prefs.widgetOrder.some(id => {
-            if (id === except) return false;
+            if (id === except || !Prefs.widgetData[id]) return false;
             const o = rect(Prefs.widgetData[id]);
             return r.x < o.x + o.width && o.x < r.x + r.width && r.y < o.y + o.height && o.y < r.y + r.height;
         });
