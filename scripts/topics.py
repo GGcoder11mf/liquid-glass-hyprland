@@ -52,6 +52,6 @@ def main():
     for r, s in zip(rows, sim):
         best = {}
         for n, v in zip(names, s): best[n] = max(best.get(n, -1), float(v))
-        l = sorted(best.items(), key=lambda x: -x[1]); sure = len(re.findall(r"\w+", r[-1])) >= 3 and l[0][1] >= 0.29 and l[0][1] - l[1][1] >= 0.03
+        l = sorted(best.items(), key=lambda x: -x[1]); sure = len(re.findall(r"\w+", r[-1])) >= 3 and l[0][1] >= 0.29 and l[0][1] - l[1][1] >= 0.06
         print((l[0][0] if sure else "") + (f"\t{l[0][0]} {l[0][1]:.2f}, {l[1][0]} {l[1][1]:.2f}\t{r[-1]}" if debug else ""))
 main()
