@@ -91,6 +91,7 @@ Popover {
                 }
                 Card {
                     width: (col.width - 10) / 2; height: width
+                    TapHandler { onTapped: { Shell.closeAll(); Weather.open(); } }
                     Column {
                         x: 14; y: 12
                         width: parent.width - 28

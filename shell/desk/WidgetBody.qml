@@ -97,6 +97,11 @@ Item {
             }
         }
     }
+    // a click opens the app behind the widget
+    TapHandler {
+        enabled: w.live && ["weather", "calendar", "system"].includes(w.type)
+        onTapped: w.type === "weather" ? Weather.open() : Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-suite", w.type === "system" ? "monitor" : "calendar"])
+    }
     // ── calendar ──
     Component {
         id: cCalendar
@@ -204,7 +209,7 @@ Item {
             Grid {
                 x: 356; y: 24; columns: 2; columnSpacing: 12; rowSpacing: 10
                 Repeater {
-                    model: [["thermostat", "Feels like", Weather.feels + "°"], ["humidity_percentage", "Humidity", Weather.humidity + "%"], ["air", "Wind", Weather.wind + " km/h"], ["wb_twilight", "Sunset", Weather.sun[1]]]
+                    model: [["thermostat", "Feels like", Weather.feels + "°"], ["humidity_percentage", "Humidity", Weather.humidity + "%"], ["air", "Wind", Weather.wind], ["wb_twilight", "Sunset", Weather.sun[1]]]
                     Rectangle {
                         required property var modelData
                         width: 154; height: 50; radius: 14; color: Desk.lightInk ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.05)

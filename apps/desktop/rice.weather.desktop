@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+GenericName=Weather
+Comment=Forecast, air quality and maps of rain, temperature and wind
+Exec=@BIN@/rice-suite weather
+Icon=rice.weather
+Terminal=false
+Categories=Utility;Qt;
+Keywords=forecast;rain;temperature;wind;storm;snow;uv;air quality;map;
+StartupWMClass=rice.weather
+Actions=map;
+
+[Desktop Action map]
+Name=Maps
+Exec=@BIN@/rice-suite weather map

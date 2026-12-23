@@ -20,7 +20,7 @@ static const App apps[] = {
     {"textedit", "Text Editor", "Editor", true}, {"notes", "Notes", "Notes", true},       {"calculator", "Calculator", "Calculator", true},
     {"clock", "Clock", "Clock", true},           {"calendar", "Calendar", "Calendar", true}, {"preview", "Preview", "Preview", false},
     {"player", "Player", "Player", true},        {"monitor", "Activity Monitor", "Monitor", true}, {"memos", "Voice Memos", "Memos", true},
-    {"ring", "Alarm", "Ring", false},
+    {"weather", "Weather", "Weather", true}, {"ring", "Alarm", "Ring", false},
 };
 int main(int argc, char** argv) {
     QString id = QFileInfo(QString::fromLocal8Bit(argv[0])).fileName().mid(5);         // rice-notes → notes
