@@ -55,6 +55,10 @@ Every glass surface is refracted by the **compositor**, not painted on:
   a quick tap goes straight to the previous app, holding shows the shelf (Tab/⇧Tab/←/→, Q quit, H hide, ⎋ cancel).
 - Drag a window to a side, corner or the top of the screen: a pane of glass shows where it will go. After a half, the other windows
   line up in the free half to pick from. Dragging a tiled window away gives it its old size back.
+- Stage Manager (Window or View menu, Control Centre, Settings): one app in the middle, the others wait at the left edge as tilted pictures. Shift-click one to put it beside
+- Stacks: folders beside the Trash open as a fan or a pane of glass. Right-click a folder in Files > Add to Dock. Files can be dropped on Dock folders, apps and the Trash
+- Desktop files: `~/Desktop` lies on the wallpaper; lasso, rename, drag. Right-click the desktop > Use Stacks piles them by kind
+- A grey dot under a Dock icon: no window, but still running (tray or music)
 - Shelf: shake a file, picture or text you are dragging, or hold it at the top of the screen; drop it there and drag it out again
   later, anywhere. It only remembers where things are (nothing is moved) and forgets them when you log out.
 - Dynamic Island: shows one activity, a second one drips off as a bubble (scroll or click to swap). Anything can report progress:
