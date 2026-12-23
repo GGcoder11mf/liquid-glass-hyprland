@@ -37,6 +37,7 @@ Scope {
 
     // key: typed on its own it goes straight to the top ("dm" → dark mode)
     readonly property var actions: [
+        { key: "sv", text: "Start Screen Saver", icon: "nights_stay", run: () => Saver.start() },
         { key: "ls", text: "Lock Screen", icon: "lock", run: () => Quickshell.execDetached(["loginctl", "lock-session"]) },
         { key: "sl", text: "Sleep", icon: "bedtime", run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
         { key: "rs", text: "Restart…", icon: "restart_alt", run: () => Shell.confirm("restart") },

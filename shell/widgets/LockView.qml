@@ -195,5 +195,6 @@ Item {
             }
         }
     }
+    SaverCover { anchors.fill: parent; z: 10; onVisibleChanged: if (!visible) input.forceActiveFocus() }
     Corner { s: Audio.muted ? "volume_off" : "volume_up"; x: 24; onHit: Audio.toggleMute() }
 }

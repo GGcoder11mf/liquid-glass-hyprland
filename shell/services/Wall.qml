@@ -133,8 +133,8 @@ Singleton {
         [20.5, "#090c26", "#261d54", "#61376e", "#32306e", "#283b7d", "#4e3086", "#92417c", "#ba624c", "#2c1b58", "#cfd8ff", 0.00, 0.24, 0.32, 0.8],
         [22.0, "#050817", "#0d1440", "#2a2560", "#2b2f6e", "#233a7c", "#4a2f86", "#8c3f7e", "#b8624c", "#2a1a55", "#cfd8ff", 0.26, 0.24, 0.20, 1.0]
     ]
-    readonly property var palette: {
-        const h = Prefs.hillsMode === "time" || fakeHour >= 0 ? hour : Prefs.dark ? 23 : 12;
+    readonly property var palette: paletteAt(Prefs.hillsMode === "time" || fakeHour >= 0 ? hour : Prefs.dark ? 23 : 12)
+    function paletteAt(h: real): var {
         const K = _keys, n = K.length;
         let i = K.findIndex(k => k[0] > h), a, b, f;
         if (i <= 0) { a = K[n - 1]; b = K[0]; const span = b[0] + 24 - a[0]; f = ((h < b[0] ? h + 24 : h) - a[0]) / span; }

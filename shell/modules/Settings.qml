@@ -28,6 +28,7 @@ Scope {
         { id: "menubar", title: "Menu Bar", sym: "top_panel_open", color: "#3a3a3c", keys: "clock date items tray" },
         { id: "displays", title: "Displays", sym: "desktop_windows", color: "#0a84ff", keys: "night shift resolution monitor" },
         { id: "wallpaper", title: "Wallpaper", sym: "wallpaper", color: "#32ade6", keys: "background picture clock depth dynamic video live time" },
+        { id: "saver", title: "Screen Saver", sym: "nights_stay", color: "#5e5ce6", keys: "screensaver idle drops silk photos flip clock" },
         { id: "clock", title: "Clock", sym: "schedule", color: "#5e5ce6", keys: "face digital time font digits tall wide flip seconds date position lock screen" },
         { id: "spotlight", title: "Spotlight", sym: "search", color: "#8e8e93", keys: "search engine calculator files" },
         { sep: true },
@@ -39,7 +40,7 @@ Scope {
     ]
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
-        desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, clock: paneClock, spotlight: paneSpotlight,
+        desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, saver: paneSaver, clock: paneClock, spotlight: paneSpotlight,
         lock: paneLock, defaults: paneDefaults, region: paneRegion, users: paneUsers, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
@@ -52,6 +53,7 @@ Scope {
     Component { id: paneWidgets; PaneWidgets {} }
     Component { id: paneApps; PaneApps {} }
     Component { id: paneDisplays; PaneDisplays {} }
+    Component { id: paneSaver; PaneSaver {} }
     Component { id: paneWallpaper; PaneWallpaper {} }
     Component { id: paneClock; PaneClock {} }
     Component { id: paneSpotlight; PaneSpotlight {} }

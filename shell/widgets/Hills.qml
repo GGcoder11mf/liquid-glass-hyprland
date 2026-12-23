@@ -4,7 +4,7 @@ import qs.services
 // Glass Hills. front = only the hills, for drawing over the clock.
 ShaderEffect {
     property bool front: false
-    readonly property var pal: Wall.palette
+    property var pal: Wall.palette
     property color skyTop: pal.top
     property color skyMid: pal.mid
     property color skyLow: pal.low

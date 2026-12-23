@@ -16,7 +16,7 @@ Singleton {
         "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "keepSizes", "glassButtons", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
         "titlebarCenter", "nightShift", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
         "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "dark", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys"]
-    readonly property var idleKeys: ["lockAfter", "screenOffAfter", "sleepAfter", "lockOnSleep"]
+    readonly property var idleKeys: ["saverAfter", "lockAfter", "screenOffAfter", "sleepAfter", "lockOnSleep"]
 
     function q(s: string): string { return JSON.stringify(String(s)); }      // Lua-safe string literal
     function n(v: real): string { return Number(v).toFixed(3); }
@@ -129,6 +129,11 @@ general {
     ${P.lockOnSleep ? `before_sleep_cmd = ${lock} instant` : ""}
     after_sleep_cmd = hyprctl dispatch 'hl.dsp.dpms({ action = "on" })'
     ignore_dbus_inhibit = false
+}
+`;
+        if (P.saverAfter > 0) c += `listener {
+    timeout = ${P.saverAfter * 60 - (P.saverAfter === P.lockAfter ? 2 : 0)}
+    on-timeout = qs -p ${rice}/shell ipc call saver start
 }
 `;
         if (P.lockAfter > 0) c += `listener {

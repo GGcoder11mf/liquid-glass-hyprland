@@ -9,7 +9,7 @@ Column {
     readonly property var cornerOpts: [
         { value: "none", label: "—" }, { value: "mission", label: "Mission Control" }, { value: "launchpad", label: "Launchpad" },
         { value: "spotlight", label: "Spotlight" }, { value: "notifs", label: "Notification Centre" }, { value: "control", label: "Control Centre" },
-        { value: "desktop", label: "Desktop" }, { value: "note", label: "Quick Note" }, { value: "clip", label: "Clipboard History" }, { value: "lock", label: "Lock Screen" }, { value: "sleep", label: "Put Display to Sleep" }]
+        { value: "desktop", label: "Desktop" }, { value: "note", label: "Quick Note" }, { value: "clip", label: "Clipboard History" }, { value: "saver", label: "Screen Saver" }, { value: "lock", label: "Lock Screen" }, { value: "sleep", label: "Put Display to Sleep" }]
 
     Group {
         title: "Dock"

@@ -42,6 +42,7 @@ ShellRoot {
     LockScreen {}
     Snap {}
     Capture {}
+    SaverWindow {}
     ShelfPanel {}
     Settings {}
 }
