@@ -71,7 +71,9 @@ b(mod .. " + B",              exec(browser), "Apps › Browser")
 b(mod .. " + SHIFT + N",      exec("$HOME/.local/bin/rice-suite notes --new"), "Apps › Quick note")
 
 -- ── Windows (⌘Q ⌘W ⌘M ⌘H like macOS) ────────────────────────
-b(mod .. " + Q",              during_switch("switcherQuit", MAC.quit_app), "Windows › Quit app (all its windows)")
+-- ⌘Q closes only the window in front (the user keeps several terminals open); ⌥⌘Q quits the whole app
+b(mod .. " + Q",              during_switch("switcherQuit", function() hl.dispatch(hl.dsp.window.close()) end), "Windows › Close window")
+b(mod .. " + ALT + Q",        lua(MAC.quit_app),             "Windows › Quit app (all its windows)")
 b(mod .. " + W",              hl.dsp.window.close(),         "Windows › Close window")
 b(mod .. " + M",              lua(MAC.minimize),             "Windows › Minimise to the Dock")
 b(mod .. " + H",              during_switch("switcherHide", MAC.hide_app), "Windows › Hide app")

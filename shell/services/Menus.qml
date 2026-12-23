@@ -119,7 +119,7 @@ Singleton {
         { text: "Hide Others", shortcut: "⌥⌘H", action: () => Windows.hideOthers(app) },
         { text: "Show All", action: () => Windows.showAll() },
         { sep: true },
-        { text: "Quit " + appName, shortcut: "⌘Q", action: () => Windows.quitApp(app) }
+        { text: "Quit " + appName, shortcut: "⌥⌘Q", action: () => Windows.quitApp(app) }
     ]
 
     readonly property var file: [
@@ -127,7 +127,7 @@ Singleton {
         ...own("File"),
         { text: "New Terminal Here", action: () => Quickshell.execDetached(["foot"]) },
         { sep: true },
-        { text: "Close Window", shortcut: "⌘W", enabled: win !== null, action: () => Windows.close(win) }
+        { text: "Close Window", shortcut: "⌘Q", enabled: win !== null, action: () => Windows.close(win) }
     ]
 
     readonly property var edit: [

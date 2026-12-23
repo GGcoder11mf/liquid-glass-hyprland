@@ -80,7 +80,7 @@ function MAC.set_tiling(on)
     end
 end
 
--- ⌘Q: close every window of the active app
+-- ⌥⌘Q: close every window of the active app
 function MAC.quit_app()
     local w = active()
     if not w then return end

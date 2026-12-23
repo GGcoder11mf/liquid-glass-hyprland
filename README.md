@@ -115,7 +115,7 @@ can't load, the rice still works: square-cornered lens and no titlebars until it
 
 ## Keys (⌘ = Super)
 ⌘Space Spotlight (⌃1–4: apps, files, actions, clipboard) · ⌘V clipboard history · ⇧⌘N quick note · ⇧⌘O copy text from the screen · ⌘A Launchpad · ⌘↑ Mission Control · ⌘Tab apps · ⌘C Control Center · ⌘N Notifications ·
-⌘, Settings · ⌘/ all shortcuts · ⌘Q quit · ⌘W close · ⌘M minimise · ⌘H hide · ⇧⌘3/4/5 screenshots · ⌥⌘1–9 move window to a desktop · ⌃⌘Q lock.
+⌘, Settings · ⌘/ all shortcuts · ⌘Q or ⌘W close the window · ⌥⌘Q quit the app (all its windows) · ⌘M minimise · ⌘H hide · ⇧⌘3/4/5 screenshots · ⌥⌘1–9 move window to a desktop · ⌃⌘Q lock.
 
 ## Lock screen, wallpaper, widgets
 - Lock screen: `shell/modules/LockScreen.qml`, started by `scripts/lock.sh`. `scripts/lock-guard.sh` starts hyprlock if the shell crashes or hangs while locked. Prefer hyprlock: `qs -p ~/.config/hypr/rices/macos/shell ipc call shell set lockEngine hyprlock`.

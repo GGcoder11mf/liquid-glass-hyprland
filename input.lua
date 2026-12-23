@@ -5,7 +5,7 @@ hl.config({
         repeat_rate        = 35,
         follow_mouse       = 2,      -- macOS: click to focus; scrolling still reaches the window under the pointer
         float_switch_override_focus = 0,
-        focus_on_close     = 1,
+        focus_on_close     = 2,      -- the window used before gets the focus, wherever the pointer is
         numlock_by_default = false,
         touchpad = {
             natural_scroll       = true,
