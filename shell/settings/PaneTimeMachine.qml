@@ -18,7 +18,7 @@ Column {
         return m < 1 ? "just now" : m < 60 ? m + (m === 1 ? " minute ago" : " minutes ago") : d.toDateString() === clk.date.toDateString() ? "today at " + Qt.formatTime(d, Prefs.clock24h ? "HH:mm" : "h:mm ap") : Qt.formatDate(d, "d MMMM yyyy");
     }
     Group {
-        footer: Backup.set ? "" : "Every hour what has changed in your home folder is copied to another disk, so that you can go back: hourly for a day, daily for a month, then weekly. When the disk is full, the oldest backups go. Games, caches and other things that can be downloaded again are left out."
+        footer: Backup.set ? "" : "Every hour what has changed in your home folder is copied to the disk you choose, so that you can go back: hourly for a day, daily for a month, then weekly. When the disk is full, the oldest backups go. Games, caches and other things that can be downloaded again are left out."
         Item {
             width: parent.width; height: Math.max(88, words.implicitHeight + 32)
             Rectangle {
@@ -52,8 +52,8 @@ Column {
             SRow {
                 id: dr
                 required property var modelData
-                label: modelData.name; icon: modelData.removable ? "usb" : "hard_drive"; iconColor: "#8e8e93"
-                sub: Backup.size(modelData.free) + " of " + Backup.size(modelData.size) + " free" + (modelData.same ? ". The same disk your files are on: no help if it breaks" : "") + (modelData.has ? ". Has " + modelData.has + (modelData.has === 1 ? " backup" : " backups") : "")
+                label: modelData.name; icon: modelData.home ? "home" : modelData.removable ? "usb" : "hard_drive"; iconColor: "#8e8e93"
+                sub: Backup.size(modelData.free) + " of " + Backup.size(modelData.size) + " free" + (modelData.home ? ". Your files are on it too: brings back what you delete or change, but is lost with them if the disk breaks" : modelData.same ? ". On the same drive as your files: no help if it breaks" : "") + (modelData.has ? ". Has " + modelData.has + (modelData.has === 1 ? " backup" : " backups") : "")
                 SButton { text: Backup.set ? (pane.leave ? "Really Stop Using It" : "Stop Using") : "Use This Disk"; primary: !Backup.set || pane.leave; onClicked: { if (!Backup.set) Backup.choose(dr.modelData.uuid); else if (!pane.leave) pane.leave = true; else { pane.leave = false; if (Backup.running) Backup.stop(); Prefs.tmDisk = ""; } } }
             }
         }

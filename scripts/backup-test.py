@@ -14,6 +14,15 @@ def w(p, s, m=0o644):
 def snaps(): return json.loads(bk("list", D).stdout)
 def ls(s, p=""): r = bk("ls", D, s, p, ok=False); return {e[0]: e for e in json.loads(r.stdout)} if r.returncode == 0 else None
 state = lambda: json.load(open(T + "/state/backup.json"))
+def going(q):
+    """until this very run copies (a busy computer takes longer to get there)"""
+    for _ in range(400):
+        try:
+            j = state()
+            if j.get("pid") == q.pid and j["stage"] == "run" and j["done"] > 60 << 20: return
+        except (OSError, ValueError): pass
+        if q.poll() is not None: return
+        time.sleep(0.02)
 def objs(): return sum(len(f) for _, _, f in os.walk(D + "/b/objects"))
 def same(a, b): return subprocess.run(["diff", "-r", "--no-dereference", a, b], capture_output=True, text=True).stdout == ""
 random.seed(1)
@@ -39,8 +48,8 @@ t(json.loads(bk("check", D, "--all").stdout)["bad"] == [], "check: all good"); h
 r = bk("check", D, "--all", ok=False); t(r.returncode == 1 and json.loads(r.stdout)["bad"] == [["/secret", "damaged"]], "check finds the damaged one"); r = bk("restore", D, s1, "secret", "--to", O + "3", ok=False); t(r.returncode == 1 and os.listdir(O + "3") == [], "and it is not handed out as good"); os.unlink(p)
 time.sleep(1.1); bk("run", D, "--skip", "mine/skip"); t(open(p).read() == "s", "lost content is stored again")
 # stopped in the middle, then again
-w("huge", random.randbytes(1) * (600 << 20)); q = subprocess.Popen([sys.executable, here + "/backup.py", "run", D], env=env); time.sleep(0.55); k = len(snaps()); bk("stop"); q.wait(); t(state()["stage"] == "stopped" and len(snaps()) == k, f"stopped: does not count ({state()['stage']})")
-q = subprocess.Popen([sys.executable, here + "/backup.py", "run", D], env=env); time.sleep(0.4); t(bk("run", D, ok=False).returncode == 3, "never two at once"); q.kill(); q.wait(); os.unlink(H + "/huge"); time.sleep(1.1)
+w("huge", random.randbytes(1) * (600 << 20)); q = subprocess.Popen([sys.executable, here + "/backup.py", "run", D], env=env); going(q); k = len(snaps()); bk("stop"); q.wait(); t(state()["stage"] == "stopped" and len(snaps()) == k, f"stopped: does not count ({state()['stage']})")
+q = subprocess.Popen([sys.executable, here + "/backup.py", "run", D], env=env); going(q); t(bk("run", D, ok=False).returncode == 3, "never two at once"); q.kill(); q.wait(); os.unlink(H + "/huge"); time.sleep(1.1)
 bk("run", D, "--skip", "mine/skip"); t(len(snaps()) == k + 1 and not [f for f in os.listdir(D + "/b/objects") if len(f) != 2], "after a crash: goes on"); t(json.loads(bk("check", D, "--all").stdout)["bad"] == [], "and everything is whole")
 # thinning
 spec = importlib.util.spec_from_file_location("b", here + "/backup.py"); b = importlib.util.module_from_spec(spec); spec.loader.exec_module(b)

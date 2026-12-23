@@ -12,7 +12,7 @@
   backup.py check DISK [--all]           read files back and compare their fingerprints
   backup.py stop
 
-On the disk, in "Liquid Glass Backups/COMPUTER-USER":
+On the disk, in "Liquid Glass Backups/COMPUTER-USER" (on the disk the home folder is on: in ~/.local/share there):
   objects/ab/<sha256>    one file each, exactly as it was (so it can be read without this program); the same content is kept once
   a folder is an object too: a JSON list of [name, kind, size, mtime_ns, mode, sha256 or link target], sorted by name
   snapshots/<time>.json  { time, root: <sha256 of the home folder>, files, size, added, addedSize, skipped }
@@ -34,6 +34,15 @@ class Stop(Exception): pass
 class Full(Exception): pass
 
 
+def own(disk): return HOME == disk or HOME.startswith(disk.rstrip("/") + "/")          # the disk the files themselves are on
+
+
+def clone(a, b):
+    """b gets a's content without a copy being made: on one btrfs or xfs disk the two share it until one of them changes"""
+    try: fcntl.ioctl(b, 0x40049409, a); return True                                       # FICLONE
+    except OSError: return False
+
+
 def human(n): return f"{n / 1e9:.1f} GB" if n >= 1e9 else f"{n / 1e6:.0f} MB" if n >= 1e6 else f"{max(1, round(n / 1e3))} kB" if n else "nothing"
 
 
@@ -50,11 +59,12 @@ class Report:
 
 class Store:
     def __init__(self, disk, make=False):
-        self.disk = disk; self.dir = os.environ.get("BACKUP_DIR") or os.path.join(disk, FOLDER, f"{os.uname().nodename}-{os.environ.get('USER') or os.getuid()}")
+        self.disk = disk; self.dir = os.environ.get("BACKUP_DIR") or os.path.join(HOME + "/.local/share" if own(disk) else disk, FOLDER, f"{os.uname().nodename}-{os.environ.get('USER') or os.getuid()}")
         self.obj = self.dir + "/objects"; self.snaps = self.dir + "/snapshots"; self.known = None; self.near = {}; self.new = {}; self.cache = STATE + "/backup-folders"
         if make:
             os.makedirs(self.obj, exist_ok=True); os.makedirs(self.snaps, exist_ok=True)
-            with open(self.dir + "/READ ME.txt", "w") as f: f.write(__doc__.split("On the disk", 1)[1])
+            if own(disk): os.chmod(self.dir, 0o700)
+            with open(self.dir + "/READ ME.txt", "w") as f: f.write(__doc__.split("On the disk", 1)[1].split("\n", 1)[1])
     def warm(self, root):
         """What is stored, listed once, and the folders of the last backup from a copy on this computer: asking a slow disk for each of them takes minutes"""
         self.known = set()
@@ -126,11 +136,14 @@ class Run:
                 st = os.fstat(f.fileno())
                 if not stat.S_ISREG(st.st_mode): return None
                 h = hashlib.sha256(); n = 0; v = memoryview(self.buf); tmp = self.s.temp()
-                if self.s.room() < KEEP_FREE // 5 + st.st_size: raise Full
-                with open(tmp, "wb", buffering=0) as o:
-                    while k := f.readinto(v): 
+                room = self.s.room()
+                if room < KEEP_FREE // 5: raise Full
+                with open(tmp, "w+b", buffering=0) as o:
+                    shared = clone(f.fileno(), o.fileno()); src = o if shared else f      # shared: the fingerprint is taken of what is in the store
+                    if not shared and room < KEEP_FREE // 5 + st.st_size: raise Full
+                    while k := src.readinto(v):
                         if stopped: raise Stop
-                        h.update(v[:k]); w = 0
+                        h.update(v[:k]); w = k if shared else 0
                         while w < k: w += o.write(v[w:k])
                         n += k
                         if k == len(v): self.rep(done=self.size + n)
@@ -267,6 +280,7 @@ def run(disk, skip):
                 drop(store, [old.pop(0)]); store.warm(last["root"])                                               # the oldest makes room, as in Time Machine; the last one stays
         if not root: raise OSError("the home folder could not be read")
         os.sync()                                                                       # everything is really on the disk before it counts
+        if stopped: raise Stop
         now = time.time(); name = time.strftime("%Y-%m-%dT%H-%M-%S", time.localtime(now))
         s = {"time": now, "root": root, "files": r.files, "size": r.size, "added": r.added, "addedSize": r.addedSize, "missed": r.missed[:200]}
         with open(f"{store.snaps}/{name}.new", "w") as f: json.dump(s, f); f.flush(); os.fsync(f.fileno())
@@ -296,8 +310,11 @@ def bring(store, e, dst):
         return n
     tmp = dst + ".restoring"; s = hashlib.sha256()
     try:
-        with open(store.path(h), "rb") as f, open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as o:
-            while b := f.read(4 << 20): s.update(b); o.write(b)
+        with open(store.path(h), "rb") as f, open(os.open(tmp, os.O_RDWR | os.O_CREAT | os.O_EXCL, 0o600), "w+b") as o:
+            shared = clone(f.fileno(), o.fileno()); src = o if shared else f
+            while b := src.read(4 << 20):
+                s.update(b)
+                if not shared: o.write(b)
         if s.hexdigest() != h: raise ValueError(f"“{name}” is damaged in this backup. Try an earlier one.")
         os.chmod(tmp, mode); os.utime(tmp, ns=(mt, mt)); os.rename(tmp, dst); return 1
     except BaseException:
@@ -352,6 +369,11 @@ def disks():
     for d, t, m in all_:
         if not m.startswith(("/run/media/", "/media/", "/mnt/")) or not os.access(m, os.W_OK): continue
         s = os.statvfs(m); r.append({"mount": m, "uuid": d["uuid"], "name": d["label"] or os.path.basename(m), "fs": d["fstype"], "size": s.f_blocks * s.f_frsize, "free": s.f_bavail * s.f_frsize, "same": t["name"] == me, "removable": bool(d["rm"] or d["hotplug"]), "has": len(Store(m).list()) if os.path.isdir(f"{m}/{FOLDER}") else 0})
+    # and the one the files are on: brings back what was deleted or changed, but is no help when the disk breaks
+    l = [(d, t, m) for d, t, m in all_ if own(m) and os.stat(m).st_dev == home and not m.startswith("/run/media/")]
+    if l:
+        d, t, m = max(l, key=lambda x: len(x[2])); s = os.statvfs(m)
+        r.append({"mount": m, "uuid": d["uuid"], "name": "Home", "fs": d["fstype"], "size": s.f_blocks * s.f_frsize, "free": s.f_bavail * s.f_frsize, "same": True, "home": True, "removable": False, "has": len(Store(m).list())})
     print(json.dumps(r))
 
 
@@ -361,7 +383,8 @@ def where():
     try:
         with open(STATE + "/prefs.json") as f: p = json.load(f)
     except (OSError, ValueError): p = {}
-    u = p.get("tmDisk"); m = subprocess.run(["findmnt", "-rno", "TARGET", "-S", "UUID=" + u], capture_output=True, text=True).stdout.split("\n")[0].encode().decode("unicode_escape") if u else ""
+    u = p.get("tmDisk"); m = subprocess.run(["findmnt", "-rno", "TARGET", "-S", "UUID=" + u], capture_output=True, text=True).stdout.split("\n") if u else [""]
+    m = [x.encode("latin1", "replace").decode("unicode_escape") for x in m if x] or [""]; mine = [x for x in m if own(x) and os.stat(x).st_dev == os.stat(HOME).st_dev]; m = max(mine, key=len) if mine else m[0]
     print(json.dumps({"mount": m, "name": p.get("tmName", ""), "set": bool(u), "objects": Store(m).obj if m else ""}))
 
 
