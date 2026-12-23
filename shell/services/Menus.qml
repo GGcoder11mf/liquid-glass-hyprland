@@ -49,7 +49,7 @@ Singleton {
         { text: "About This Computer", action: () => Shell.aboutOpen = true },
         { sep: true },
         { text: "System Settings…", shortcut: "⌘ ,", action: () => Shell.openSettings("") },
-        { text: "Software Update…", action: () => Quickshell.execDetached(["foot", "-T", "Software Update", "sh", "-c", "command -v garuda-update >/dev/null && garuda-update || paru -Syu; echo; read -p 'Done — press Return to close'"]) },
+        { text: Updates.running ? "Software Update: " + Math.floor((Updates.now.frac ?? 0) * 100) + " %" : "Software Update…", icon: "deployed_code_update", shortcut: Updates.count && !Updates.running ? Updates.count + " new" : "", action: () => Shell.openSettings("update") },
         { sep: true },
         { text: "Force Quit…", shortcut: "⌥⌘⎋", action: () => Quickshell.execDetached(["hyprctl", "kill"]) },
         { sep: true },

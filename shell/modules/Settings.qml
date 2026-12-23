@@ -37,12 +37,13 @@ Scope {
         { id: "keyboard", title: "Keyboard", sym: "keyboard", color: "#8e8e93", keys: "text replacement shortcuts layout repeat" },
         { id: "mouse", title: "Mouse & Trackpad", sym: "mouse", color: "#8e8e93", keys: "pointer scrolling tap gestures" },
         { sep: true },
+        { id: "update", title: "Software Update", sym: "deployed_code_update", color: "#8e8e93", keys: "system update upgrade packages pacman garuda version kernel" },
         { id: "general", title: "About", sym: "info", color: "#8e8e93", keys: "system computer info reset" }
     ]
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
         desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, saver: paneSaver, focus: paneFocus, clock: paneClock, spotlight: paneSpotlight,
-        lock: paneLock, defaults: paneDefaults, region: paneRegion, users: paneUsers, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
+        lock: paneLock, defaults: paneDefaults, region: paneRegion, users: paneUsers, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, update: paneUpdate, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
     Component { id: paneBluetooth; PaneBluetooth {} }
@@ -66,6 +67,7 @@ Scope {
     Component { id: paneUsers; PaneUsers {} }
     Component { id: paneDefaults; PaneDefaults {} }
     Component { id: paneMouse; PaneMouse {} }
+    Component { id: paneUpdate; PaneUpdate {} }
     Component { id: paneAbout; PaneAbout {} }
 
     LazyLoader {

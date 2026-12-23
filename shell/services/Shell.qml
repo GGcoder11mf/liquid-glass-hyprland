@@ -127,7 +127,7 @@ Singleton {
         toggleOverlay("spotlight"); spotMode = mode;
     }
     function closeAll(): void { popup = ""; overlay = ""; menuOwner = ""; trayMenu = null; }
-    function confirm(kind: string): void { closeAll(); confirmKind = kind; overlay = "confirm"; }
+    function confirm(kind: string): void { if (Updates.running && (kind === "restart" || kind === "shutdown")) { openSettings("update"); return; } closeAll(); confirmKind = kind; overlay = "confirm"; }
     // compositor-side state is applied by HyprSync whenever these prefs change
     function setTiling(on: bool): void { Prefs.tiling = on; }
     function setNightShift(on: bool): void { Prefs.nightShift = on; }
