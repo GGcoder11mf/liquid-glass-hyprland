@@ -24,7 +24,7 @@ target_include_directories(kit PUBLIC kit)
 target_link_libraries(kit PUBLIC Qt6::Quick Qt6::QuickControls2 Qt6::Network Qt6::DBus)
 
 # every folder with a CMakeLists.txt is an app
-set(APPS "cove;ripple;suite;kitdemo" CACHE STRING "which apps to build")
+set(APPS "cove;ripple;suite;keys;kitdemo" CACHE STRING "which apps to build")
 foreach(app ${APPS})
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/${app}/CMakeLists.txt)
     add_subdirectory(${app})

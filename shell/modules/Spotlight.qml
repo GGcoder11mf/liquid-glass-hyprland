@@ -55,6 +55,7 @@ Scope {
         { key: "sr", text: Cap.recording ? "Stop Recording" : "Record the Screen", icon: Cap.recording ? "stop_circle" : "screen_record", run: () => { if (Cap.recording) Cap.stop(); else Cap.show("rec-screen"); } },
         { key: "pc", text: "Pick Colour", icon: "colorize", run: () => Shell.run("sleep 0.3; hyprpicker -a -f hex") },
         { key: "ks", text: "Keyboard Shortcuts", icon: "keyboard", run: () => Shell.openSettings("keyboard") },
+        { key: "ok", text: "On-Screen Keyboard", icon: "keyboard", run: () => Prefs.keyPanel = !Prefs.keyPanel },
         { key: "qn", text: "Quick Note", icon: "edit_note", run: () => Shell.run("\"$HOME/.local/bin/rice-suite\" notes --new") },
         { key: "ct", text: "Copy Text from Screen", icon: "text_fields", run: () => Shell.run("sleep 0.3; exec " + Menus.filesCmd.replace("files.sh", "ocr.sh")) },
         { key: "dt", text: "Show Desktop", icon: "desktop_windows", run: () => Windows.showDesktop() },
@@ -295,7 +296,7 @@ Scope {
             id: list
             x: 8; y: 8
             width: parent.width - 16
-            height: Math.min(460, sp.shownResults.reduce((a, r, i) => a + sp.rowH(r) + sp.headH(r, i), 0))
+            height: Math.min(460, Math.max(150, Shell.keysTop - sp.top - sp.fieldH - 34), sp.shownResults.reduce((a, r, i) => a + sp.rowH(r) + sp.headH(r, i), 0))
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: sp.shownResults

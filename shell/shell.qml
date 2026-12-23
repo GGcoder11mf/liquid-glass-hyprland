@@ -47,5 +47,6 @@ ShellRoot {
     Capture {}
     SaverWindow {}
     ShelfPanel {}
+    KeyPanel {}
     Settings {}
 }

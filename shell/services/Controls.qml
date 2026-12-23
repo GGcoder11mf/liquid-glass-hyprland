@@ -47,6 +47,7 @@ Singleton {
         memos:     { g: 6, name: "Voice Memo",       icon: "graphic_eq",        s: small },
         monitor:   { g: 6, name: "Activity Monitor", icon: "monitoring",        s: small },
         clipboard: { g: 6, name: "Clipboard",        icon: "content_paste",     s: small },
+        keyboard:  { g: 6, name: "Keyboard",         icon: "keyboard",          s: small },
         shelf:     { g: 6, name: "Shelf",            icon: "inventory_2",       s: small },
         apps:      { g: 6, name: "Launchpad",        icon: "apps",              s: small },
         widgets:   { g: 6, name: "Edit Widgets",     icon: "widgets",           s: small }
@@ -115,6 +116,7 @@ Singleton {
         case "capture": case "record": return Cap.recording;
         case "timer": return Shell.timerEnd > 0;
         case "shelf": return Shelf.open;
+        case "keyboard": return Prefs.keyPanel;
         }
         return false;
     }
@@ -168,6 +170,7 @@ Singleton {
         case "calculator": case "clock": case "memos": case "monitor": app(id); break;
         case "note": app("notes --new"); break;
         case "clipboard": Shell.closePopup(); Shell.spotlight("clip"); break;
+        case "keyboard": Shell.closeAll(); Prefs.keyPanel = !Prefs.keyPanel; break;
         case "shelf": Shell.closeAll(); Shelf.open = !Shelf.open; break;
         case "apps": Shell.toggleOverlay("launchpad"); break;
         case "widgets": Shell.closeAll(); Shell.widgetEdit = true; break;

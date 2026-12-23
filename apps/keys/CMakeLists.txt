@@ -1,0 +1,13 @@
+# rice-keys: types for the on-screen keyboard (shell/modules/KeyPanel.qml)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(KEYS REQUIRED IMPORTED_TARGET wayland-client xkbcommon)
+find_program(WAYLAND_SCANNER wayland-scanner REQUIRED)
+set(P ${CMAKE_CURRENT_SOURCE_DIR}/virtual-keyboard-unstable-v1.xml)
+add_custom_command(OUTPUT vk-client.h COMMAND ${WAYLAND_SCANNER} client-header ${P} vk-client.h DEPENDS ${P})
+add_custom_command(OUTPUT vk.cpp COMMAND ${WAYLAND_SCANNER} private-code ${P} vk.c.in COMMAND ${CMAKE_COMMAND} -E copy vk.c.in vk.cpp DEPENDS ${P})
+add_executable(rice-keys main.cpp ${CMAKE_CURRENT_BINARY_DIR}/vk.cpp ${CMAKE_CURRENT_BINARY_DIR}/vk-client.h)
+set_target_properties(rice-keys PROPERTIES AUTOMOC OFF)
+target_include_directories(rice-keys PRIVATE ${CMAKE_CURRENT_BINARY_DIR})
+target_link_libraries(rice-keys PRIVATE PkgConfig::KEYS)
+# compiled as C++ the tables would be private to their file; the header declares them for everybody
+set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/vk.cpp PROPERTIES COMPILE_OPTIONS "-include;${CMAKE_CURRENT_BINARY_DIR}/vk-client.h" OBJECT_DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/vk-client.h)

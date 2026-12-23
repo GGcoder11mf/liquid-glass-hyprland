@@ -46,7 +46,8 @@ Column {
     }
     Group {
         title: "Keyboard"
-        footer: "Press ⇧ ⌃ ⌥ or ⌘ and let go: it stays down for the next key. Press it twice to keep it down, ⎋ lets go."
+        footer: "Press ⇧ ⌃ ⌥ or ⌘ and let go: it stays down for the next key. Press it twice to keep it down, Esc lets go. The on-screen keyboard types with your own layout; drag it by its top, resize it at the corner. Alt + Win + F5 shows and hides it."
         SToggle { label: "Sticky Keys"; sub: "Press the keys of a shortcut one after the other"; icon: "keyboard_command_key"; key: "stickyKeys" }
+        SToggle { label: "On-screen keyboard"; sub: "Type and use shortcuts with the mouse"; icon: "keyboard"; key: "keyPanel" }
     }
 }

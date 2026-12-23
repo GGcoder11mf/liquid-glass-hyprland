@@ -25,6 +25,7 @@ Singleton {
     property bool ccEdit: false              // Control Centre: its gallery is open, controls can be moved
     property bool hudOn: false               // the volume panel is up: its symbol in the menu bar is highlighted …
     property real hudX: -1                   // … and this is where that stands (screen-local, -1: no such symbol)
+    property real keysTop: 99999              // where the on-screen keyboard begins: lists end above it
     property bool clockEdit: false           // the desktop clock: frame, handles and toolbar shown
     property bool locked: false              // our lock screen is up (LockScreen.qml)
     property real wallT: 0                   // 0 desktop … 1 locked: how close the wallpaper stands; it settles after the lock screen is gone

@@ -10,6 +10,7 @@ Scope {
     Sc { name: "spotlight";    description: "Spotlight";             onPressed: Shell.toggleOverlay("spotlight") }
     Sc { name: "emoji";        description: "Emoji & Symbols";       onPressed: Shell.toggleOverlay("emoji") }
     Sc { name: "lookup";       description: "Look Up";               onPressed: Shell.toggleOverlay("lookup") }
+    Sc { name: "keyboard";     description: "On-Screen Keyboard";     onPressed: Prefs.keyPanel = !Prefs.keyPanel }
     Sc { name: "speak";        description: "Read the selection aloud"; onPressed: Words.speakSelection() }
     Sc { name: "clipboard";    description: "Clipboard history";     onPressed: Shell.spotlight("clip") }
     Sc { name: "launchpad";    description: "Launchpad";             onPressed: Shell.toggleOverlay("launchpad") }

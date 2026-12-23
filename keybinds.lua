@@ -25,6 +25,7 @@ b(mod .. " + Space",          global("spotlight"),  "System › Spotlight search
 b(mod .. " + CTRL + Space",   global("emoji"),      "System › Emoji & Symbols")
 b(mod .. " + period",         global("emoji"),      "System › Emoji & Symbols (short way)")
 b(mod .. " + CTRL + D",       global("lookup"),     "System › Look up the selected word")
+b(mod .. " + ALT + F5",        global("keyboard"),   "System › On-screen keyboard")
 b(mod .. " + V",              global("clipboard"),  "System › Clipboard history")
 b(mod .. " + A",              global("launchpad"),  "System › Launchpad")
 b(mod .. " + Up",             global("mission"),    "System › Mission Control")
