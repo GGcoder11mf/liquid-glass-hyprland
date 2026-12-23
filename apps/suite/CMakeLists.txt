@@ -4,7 +4,7 @@ qt_add_executable(rice-suite main.cpp calc.cpp calc.h suite.cpp suite.h textdoc.
   calendar.cpp calendar.h picture.cpp picture.h sysmon.cpp sysmon.h media.cpp media.h)
 set(Q qml/Plotter.qml qml/Frame.qml qml/SideRow.qml qml/ScrollBar.qml qml/FilePicker.qml qml/Ask.qml qml/TabStrip.qml
       qml/Editor.qml qml/EditorTab.qml qml/Notes.qml qml/Calculator.qml qml/Converter.qml qml/Clock.qml qml/Ring.qml
-      qml/Calendar.qml qml/EventSheet.qml qml/Preview.qml qml/PdfPane.qml qml/PdfPages.qml qml/Player.qml qml/Monitor.qml qml/Memos.qml)
+      qml/Calendar.qml qml/EventSheet.qml qml/Preview.qml qml/PdfPane.qml qml/PdfPages.qml qml/Player.qml qml/Monitor.qml qml/Memos.qml qml/DrawPad.qml)
 foreach(f ${Q})
   get_filename_component(n ${f} NAME)
   set_source_files_properties(${f} PROPERTIES QT_RESOURCE_ALIAS ${n})

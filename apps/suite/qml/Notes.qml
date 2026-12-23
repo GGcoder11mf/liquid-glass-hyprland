@@ -23,11 +23,12 @@ Frame {
     }
     function open(p) {
         if (p === path) return;
+        endDraw();
         const old = path, txt = ed.getText(0, ed.length);
         saver.stop();
         if (old && txt.trim() === "" && Sys.exists(old)) { dirty = false; path = ""; st.remove(old); }      // empty notes don't pile up
         else if (old) flush(true);
-        loading = true; path = p; saved = p ? st.read(p) : ""; touched = false; ed.text = saved; st.style(ed.textDocument, Theme.dark, Theme.accent); ed.cursorPosition = 0; dirty = false; loading = false; fl.contentY = 0;
+        loading = true; path = p; saved = p ? st.read(p) : ""; touched = false; st.style(ed.textDocument, Theme.dark, Theme.accent); ed.text = saved; st.style(ed.textDocument, Theme.dark, Theme.accent); ed.cursorPosition = 0; dirty = false; loading = false; fl.contentY = 0;
         Os.setSetting("last", p);
     }
     function create(text) { const p = st.create(st.folder, text ?? ""); if (!p) return; st.filter = ""; sf.text = ""; open(p); ed.forceActiveFocus(); ed.cursorPosition = ed.length; }
@@ -42,23 +43,45 @@ Frame {
         st.folder = "Daily"; create("# " + t + "\n\n- [ ] ");
     }
     function follow(t) { const p = st.find(t); if (p) return open(p); create("# " + t + "\n\n"); }
+    // a picture or drawing always has a line for itself
+    function putLine(t) { if (!t) return; const a = ed.getText(0, ed.length), p = ed.cursorPosition; let e = a.indexOf("\n", p); if (e < 0) e = a.length; const empty = a.slice(a.lastIndexOf("\n", p - 1) + 1, e) === ""; ed.insert(e, (empty && e > 0 ? "" : "\n") + t + "\n"); ed.cursorPosition = Math.min(ed.length, e + t.length + (empty && e > 0 ? 1 : 2)); }
+    property int rev: 0
+    property var drawing: null              // the one being edited: { file, at }
+    function draw(pic) {
+        if (drawing) endDraw();
+        if (pic) { pad.load(st.drawing(pic.file)); drawing = { file: pic.file, at: pic.at }; return; }
+        pad.load(""); const l = st.saveDrawing("", pad.svg()); if (!l) return;
+        const before = ed.getText(0, ed.length); putLine(l); const at = ed.getText(0, ed.length).indexOf(l);
+        const f = st.pictures(ed.textDocument).find(x => x.at === at); if (f) drawing = { file: f.file, at: f.at };
+    }
+    function endDraw() {
+        const d = drawing; if (!d) return; drawing = null;
+        if (!pad.strokes.length) { const p = st.pictures(ed.textDocument).find(x => x.at === d.at); if (p) ed.remove(p.at, Math.min(ed.length, p.to + 1)); }
+        else { st.saveDrawing(d.file, pad.svg()); const p = ed.cursorPosition; st.style(ed.textDocument, Theme.dark, Theme.accent); }
+        rev++; ed.forceActiveFocus();
+    }
+    function paste() { const l = st.addPicture(); l ? putLine(l) : ed.paste(); }
     function put(t) { ed.insert(ed.cursorPosition, t); ed.forceActiveFocus(); }
     readonly property var templates: [["Meeting", "# Meeting\n\n**Who:** \n**When:** " + todayT + "\n\n## Notes\n\n- \n\n## To do\n\n- [ ] "], ["To-Do List", "# To do\n\n- [ ] \n- [ ] \n- [ ] "], ["Journal", "# " + todayT + "\n\n## What happened\n\n\n## What was good\n\n\n## Tomorrow\n\n- [ ] "], ["Project", "# Project\n\n**Goal:** \n**Until:** \n\n## Steps\n\n- [ ] \n\n## Ideas\n\n- "], ["Recipe", "# Recipe\n\n**For:** 2\n\n## Ingredients\n\n- [ ] \n\n## Steps\n\n1. "]]
     function extras(b) {
         const t = note?.title ?? "", all = st.titles().filter(x => x !== t);
         menu.popupAt(b, [{ text: "Link to a Note", icon: "link", enabled: all.length > 0, sub: all.slice(0, 30).map(x => ({ text: x, action: () => put("[[" + x + "]]") })) }, { text: "Notes That Link Here", icon: "account_tree", enabled: !!t, action: () => { st.folder = ""; sf.text = "[[" + Sys.baseName(path).replace(/\.[^.]+$/, "") + "]]"; } }, { sep: true },
-            { text: "Table", icon: "table", action: () => put("\n| Name | Value |\n| --- | --- |\n|  |  |\n") }, { text: "Divider", icon: "horizontal_rule", action: () => put("\n---\n") }, { text: "Today’s Date", icon: "today", action: () => put(todayT) }, { text: "Time", icon: "schedule", action: () => put(Qt.formatTime(new Date(), "h:mm AP")) }]);
+            { text: "Drawing", icon: "draw", shortcut: "⌃D", action: () => w.draw(null) }, { text: "Picture…", icon: "image", action: () => w.picker.show({ mode: "open", multi: true, title: "Insert Picture", dir: Sys.folder("pictures"), globs: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.gif", "*.bmp", "*.svg"], done: l => l.forEach(x => w.putLine(st.addPicture(x))) }) }, { text: "Table", icon: "table", action: () => put("\n| Name | Value |\n| --- | --- |\n|  |  |\n") }, { text: "Divider", icon: "horizontal_rule", action: () => put("\n---\n") }, { text: "Today’s Date", icon: "today", action: () => put(todayT) }, { text: "Time", icon: "schedule", action: () => put(Qt.formatTime(new Date(), "h:mm AP")) }]);
     }
     function fmt(kind) { sel(st.prefix(ed.textDocument, ed.selectionStart, ed.selectionEnd, kind)); }
     function wrap(m) { sel(st.wrap(ed.textDocument, ed.selectionStart, ed.selectionEnd, m)); }
     function sel(r) { ed.select(r[0], r[1]); ed.forceActiveFocus(); }
     Timer { id: saver; interval: 500; onTriggered: w.flush(false) }
-    onClosing: { saver.stop(); if (path && ed.length === 0) { const p = path; path = ""; st.remove(p); } else flush(true); }
+    onClosing: { endDraw(); saver.stop(); if (path && ed.length === 0) { const p = path; path = ""; st.remove(p); } else flush(true); }
     onActiveChanged: if (!active && dirty) flush(false)
     Component.onCompleted: { st.sort = Os.setting("sort", "modified"); const l = Os.setting("last", ""); if (Sys.args[0] === "--new") create(Sys.args[1]); else open(l && Sys.exists(l) ? l : st.notes[0]?.path ?? ""); }
     Connections { target: Os; function onCommand(a) { if (a[0] === "--new") w.create(a[1]); } }
     Connections { target: Theme; function onDarkChanged() { st.style(ed.textDocument, Theme.dark, Theme.accent); } function onAccentChanged() { st.style(ed.textDocument, Theme.dark, Theme.accent); } }
     Shortcut { sequence: "Ctrl+N"; onActivated: w.create() }
+    Shortcut { sequence: "Ctrl+D"; onActivated: w.drawing ? w.endDraw() : w.draw(null) }
+    Shortcut { sequence: "Escape"; enabled: !!w.drawing; onActivated: w.endDraw() }
+    Shortcut { sequence: "Ctrl+Z"; enabled: !!w.drawing; onActivated: pad.undo() }
+    Shortcut { sequence: "Ctrl+Shift+Z"; enabled: !!w.drawing; onActivated: pad.redo() }
     Shortcut { sequence: "Ctrl+T"; onActivated: w.daily() }
     Shortcut { sequence: "Ctrl+F"; onActivated: sf.input.forceActiveFocus() }
     Shortcut { sequence: "Ctrl+B"; onActivated: w.wrap("**") }
@@ -147,6 +170,7 @@ Frame {
             IconBtn { icon: "checklist"; tip: "Checklist"; onClicked: w.fmt("check") }
             IconBtn { icon: "format_list_bulleted"; tip: "Bullets"; onClicked: w.fmt("bullet") }
             IconBtn { icon: "format_list_numbered"; tip: "Numbers"; onClicked: w.fmt("number") }
+            IconBtn { icon: "draw"; tip: "Draw  ⌃D"; active: !!w.drawing; onClicked: w.drawing ? w.endDraw() : w.draw(null) }
             IconBtn { id: xb; icon: "add_circle"; tip: "Insert"; onClicked: w.extras(xb) }
         }
         Row { anchors.right: parent.right; anchors.rightMargin: 12; y: 10; spacing: 2; enabled: w.path !== ""; opacity: enabled ? 1 : 0.4
@@ -158,19 +182,70 @@ Frame {
             id: fl
             y: w.barH + 18; width: parent.width; height: parent.height - y; visible: w.path !== ""
             clip: true; acceptedButtons: Qt.NoButton; boundsBehavior: Flickable.StopAtBounds
-            contentHeight: Math.max(height, ed.height + 80)
+            contentHeight: Math.max(height, ed.height + 80, w.drawing ? pad.y + pad.height + 80 : 0)
+            DropArea { anchors.fill: parent; keys: ["text/uri-list"]; onDropped: d => { for (const u of d.urls) { const l = st.addPicture(Sys.local(u.toString())); if (l) w.putLine(l); } d.accept(Qt.CopyAction); } }
             TapHandler { onTapped: { ed.forceActiveFocus(); if (point.position.y > ed.height) ed.cursorPosition = ed.length; } }
             TextEdit {
                 id: ed
                 x: Math.max(28, (fl.width - 720) / 2); width: fl.width - 2 * x
                 topPadding: 8; textFormat: TextEdit.PlainText; wrapMode: TextEdit.Wrap; selectByMouse: true; persistentSelection: true
                 font.family: Theme.font; font.pixelSize: 15; color: Theme.text; selectionColor: Theme.dark ? "#7a5410" : "#ffd98a"; selectedTextColor: Theme.text; renderType: Text.NativeRendering
-                cursorDelegate: Rectangle { width: 2; radius: 1; color: "#ff9f0a"; visible: ed.activeFocus; SequentialAnimation on opacity { running: ed.activeFocus; loops: Animation.Infinite; PauseAnimation { duration: 530 } PropertyAction { value: 0 } PauseAnimation { duration: 470 } PropertyAction { value: 1 } } }
+                cursorDelegate: Rectangle { width: 2; radius: 1; color: "#ff9f0a"; visible: ed.activeFocus && !w.drawing && height < 60; SequentialAnimation on opacity { running: ed.activeFocus; loops: Animation.Infinite; PauseAnimation { duration: 530 } PropertyAction { value: 0 } PauseAnimation { duration: 470 } PropertyAction { value: 1 } } }
                 onTextChanged: if (!w.loading) { w.dirty = ed.getText(0, ed.length) !== w.saved; if (w.dirty) { w.touched = true; saver.restart(); } }
                 onCursorRectangleChanged: if (activeFocus) { const y = cursorRectangle.y; if (y < fl.contentY) fl.contentY = Math.max(0, y - 20); else if (y + cursorRectangle.height > fl.contentY + fl.height - 20) fl.contentY = y + cursorRectangle.height - fl.height + 50; }
                 Keys.onReturnPressed: { if (selectionStart !== selectionEnd) remove(selectionStart, selectionEnd); cursorPosition = st.newline(textDocument, cursorPosition); }
+                // a picture is one thing: deleting any part of it takes all of it
+                Keys.onPressed: e => {
+                    if (e.matches(StandardKey.Paste)) { w.paste(); e.accepted = true; return; }
+                    if (selectionStart !== selectionEnd || e.key !== Qt.Key_Backspace && e.key !== Qt.Key_Delete) return;
+                    const c = cursorPosition, bk = e.key === Qt.Key_Backspace, p = st.pictures(textDocument).find(x => bk ? c > x.at && c <= x.to + 1 : c >= x.at && c < x.to);
+                    if (p) { remove(p.at, Math.min(length, p.to + (bk && c === p.to + 1 ? 0 : 1))); e.accepted = true; }
+                }
                 Keys.onTabPressed: insert(cursorPosition, "    ")
                 HoverHandler { cursorShape: Qt.IBeamCursor }
+                Repeater {
+                    model: { ed.text; ed.width; ed.contentHeight; w.rev; return st.pictures(ed.textDocument); }
+                    Item {
+                        id: pv
+                        required property var modelData
+                        readonly property rect r: { ed.contentHeight; ed.width; return ed.positionToRectangle(modelData.at); }
+                        x: 0; y: r.y + 6; width: Math.min(ed.width, modelData.w); height: modelData.h * width / modelData.w
+                        visible: !(w.drawing && w.drawing.at === modelData.at)
+                        Rectangle { visible: pv.modelData.draw; anchors.fill: parent; radius: 12; color: pm.containsMouse ? Theme.fill : "transparent" }
+                        DrawPad { visible: pv.modelData.draw; width: parent.width; Component.onCompleted: if (pv.modelData.draw) load(st.drawing(pv.modelData.file)) }
+                        Image { visible: !pv.modelData.draw; anchors.fill: parent; source: pv.modelData.draw ? "" : Sys.url(pv.modelData.file); sourceSize: Qt.size(1360, 1360); fillMode: Image.PreserveAspectFit; horizontalAlignment: Image.AlignLeft; asynchronous: true; mipmap: true }
+                        MouseArea {
+                            id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: m => { if (m.button === Qt.RightButton) w.menu.popup([pv.modelData.draw ? { text: "Edit Drawing", icon: "draw", action: () => w.draw(pv.modelData) } : { text: "Open in Preview", icon: "visibility", action: () => Qt.openUrlExternally(Sys.url(pv.modelData.file)) }, { text: "Show in Files", icon: "folder_open", action: () => Sys.reveal(pv.modelData.file) }, { sep: true }, { text: "Remove", icon: "delete", danger: true, action: () => ed.remove(pv.modelData.at, Math.min(ed.length, pv.modelData.to + 1)) }]); else if (pv.modelData.draw) w.draw(pv.modelData); }
+                            onDoubleClicked: if (!pv.modelData.draw) Qt.openUrlExternally(Sys.url(pv.modelData.file))
+                        }
+                    }
+                }
+                DrawPad {
+                    id: pad
+                    editing: true; visible: !!w.drawing
+                    readonly property rect r: { ed.contentHeight; ed.width; return ed.positionToRectangle(w.drawing ? w.drawing.at : 0); }
+                    y: r.y + 6; width: Math.min(ed.width, 680); z: 5
+                }
+                Rectangle {                  // the pens, right under it
+                    visible: pad.visible; z: 6; x: (pad.width - width) / 2; y: pad.y + pad.height + 8
+                    width: pens.width + 20; height: 44; radius: 22; color: Theme.popup; border.width: 1; border.color: Theme.separator
+                    MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.ArrowCursor }
+                    Row {
+                        id: pens
+                        anchors.centerIn: parent; spacing: 2
+                        Repeater { model: [["pen", "stylus", "Pen"], ["marker", "ink_highlighter", "Highlighter"], ["eraser", "ink_eraser", "Eraser"]]; IconBtn { required property var modelData; anchors.verticalCenter: parent.verticalCenter; icon: modelData[1]; tip: modelData[2]; active: pad.tool === modelData[0]; onClicked: pad.tool = modelData[0] } }
+                        Item { width: 6; height: 1 }
+                        Repeater { model: ["", "#ff3b30", "#ff9f0a", "#ffd60a", "#34c759", "#0a84ff", "#bf5af2"]
+                            Item { id: pc; required property string modelData; width: 26; height: 44; Rectangle { anchors.centerIn: parent; width: pad.col === pc.modelData ? 24 : 18; height: width; radius: width / 2; color: pad.ink(pc.modelData); border.width: pad.col === pc.modelData ? 3 : 0; border.color: Theme.fill } TapHandler { onTapped: { pad.col = pc.modelData; if (pad.tool === "eraser") pad.tool = "pen"; } } } }
+                        Item { width: 6; height: 1 }
+                        Repeater { model: [2, 3.5, 6]; Item { id: pw; required property real modelData; width: 24; height: 44; Rectangle { anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: pad.thick === pw.modelData ? Theme.fill : "transparent" } Rectangle { anchors.centerIn: parent; width: pw.modelData * 2; height: width; radius: width / 2; color: Theme.text } TapHandler { onTapped: pad.thick = pw.modelData } } }
+                        Item { width: 6; height: 1 }
+                        IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "undo"; tip: "Undo"; enabled: pad.past.length > 0; onClicked: pad.undo() }
+                        IconBtn { anchors.verticalCenter: parent.verticalCenter; icon: "redo"; tip: "Redo"; enabled: pad.undone.length > 0; onClicked: pad.redo() }
+                        Btn { anchors.verticalCenter: parent.verticalCenter; text: "Done"; primary: true; implicitWidth: 58; onClicked: w.endDraw() }
+                    }
+                }
                 Repeater {
                     model: { ed.text; ed.width; ed.contentHeight; return st.checks(ed.textDocument); }
                     Rectangle {

@@ -12,15 +12,40 @@
 #include <QSet>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QClipboard>
+#include <QFontMetricsF>
+#include <QGuiApplication>
+#include <QImage>
+#include <QImageReader>
 #include <QSyntaxHighlighter>
+#include <QUrl>
 #include <QTextBlock>
 #include <QTextCursor>
 #include <QTextDocument>
 #include <utility>
+// A line that is only a picture. Drawings and pasted pictures live in <root>/.drawings, so they stay with the notes when those move.
+struct NotePic { QString file; bool draw = false; int w = 0, h = 0; };
+static NotePic notePic(const QString& line, const QString& root, const QString& dir) {
+    static const QRegularExpression r("^!\\[[^\\]]*\\]\\(([^)]+)\\)\\s*$");
+    const auto m = r.match(line);
+    if (!m.hasMatch()) return {};
+    QString u = QUrl::fromPercentEncoding(m.captured(1).toUtf8());
+    if (u.startsWith("file://")) u = QUrl(u).toLocalFile();
+    const int i = u.lastIndexOf(".drawings/");
+    NotePic p;
+    p.file = i >= 0 ? root + "/" + u.mid(i) : u.startsWith('/') ? u : dir + "/" + u;
+    if (!QFile::exists(p.file)) return {};
+    p.draw = i >= 0 && u.endsWith(".svg");
+    const QSize s = QImageReader(p.file).size();
+    if (s.isEmpty()) return {};
+    p.w = p.draw ? 680 : std::min(s.width(), 680); p.h = qRound(double(p.w) * s.height() / s.width());
+    if (!p.draw && p.h > 460) { p.w = p.w * 460 / p.h; p.h = 460; }
+    return p;
+}
 // Live Markdown styling: the marks stay in the text (so the file is what you see) but step back visually.
 class NoteStyle : public QSyntaxHighlighter {
   public:
-    bool dark = true; QColor accent;
+    bool dark = true; QColor accent; QString root, dir;
     using QSyntaxHighlighter::QSyntaxHighlighter;
     void highlightBlock(const QString& t) override {
         const QColor dim = dark ? QColor(255, 255, 255, 77) : QColor(0, 0, 0, 72), soft = dark ? QColor(255, 255, 255, 143) : QColor(0, 0, 0, 133);
@@ -30,6 +55,11 @@ class NoteStyle : public QSyntaxHighlighter {
         setCurrentBlockState(previousBlockState() == 1 ? 1 : 0);
         if (t.startsWith("```")) { setCurrentBlockState(previousBlockState() == 1 ? 0 : 1); setFormat(0, t.size(), f(dim)); return; }
         if (previousBlockState() == 1) { QTextCharFormat m = f(dark ? QColor("#a5d6ff") : QColor("#0a3069")); m.setFontFamilies({"JetBrainsMono Nerd Font"}); setFormat(0, t.size(), m); return; }
+        if (const auto p = notePic(t, root, dir); p.h > 0) {      // room for the picture: one invisible character as high as it is
+            static const double lh = [] { QFont q("Inter Variable"); q.setPixelSize(100); return QFontMetricsF(q).height() / 100; }();
+            QTextCharFormat a = f(QColor(0, 0, 0, 0)), b = a; a.setFontFamilies({"Inter Variable"}); a.setProperty(QTextFormat::FontPixelSize, int((p.h + 12) / lh)); b.setProperty(QTextFormat::FontPixelSize, 1);
+            setFormat(0, 1, a); setFormat(1, t.size() - 1, b); return;
+        }
         static const QRegularExpression head("^(#{1,3}) +(.*)$"), item("^\\s*([-*+]|\\d+[.)]) "), check("^(\\s*[-*+] \\[)([ xX])(\\] )(.*)$"), quote("^> ?"), bold("(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1"), ital("(?<![*\\w])([*_])(?=[^\\s*_])(.+?)(?<=[^\\s*_])\\1(?![*\\w])"), strike("(~~)(.+?)~~"), code("`([^`]+)`"), link("\\[([^\\]]+)\\]\\(([^)]+)\\)|(https?://[^\\s)>]+)"), under("(<u>)(.+?)(</u>)"), wiki("\\[\\[([^\\]]+)\\]\\]"), tag("(?:^|(?<=\\s))#[^\\W\\d_][\\w/-]*", QRegularExpression::UseUnicodePropertiesOption);
         QTextCharFormat all;
         int off = 0;
@@ -138,7 +168,7 @@ void NoteStore::scan() {
     for (auto& n : v) m_list << n.m;
     emit changed();
 }
-QString NoteStore::read(const QString& p) { QFile f(p); if (!f.open(QIODevice::ReadOnly)) return {}; m_seen[p] = QFileInfo(p).lastModified(); return QString::fromUtf8(f.readAll()).replace("\r\n", "\n"); }
+QString NoteStore::read(const QString& p) { m_dir = QFileInfo(p).absolutePath(); QFile f(p); if (!f.open(QIODevice::ReadOnly)) return {}; m_seen[p] = QFileInfo(p).lastModified(); return QString::fromUtf8(f.readAll()).replace("\r\n", "\n"); }
 bool    NoteStore::stale(const QString& p) const { return m_seen.contains(p) && QFileInfo(p).lastModified() != m_seen[p]; }
 static QString fileName(const QString& text) {
     for (const auto& l : text.split('\n')) {
@@ -213,7 +243,7 @@ void NoteStore::style(QQuickTextDocument* q, bool dark, const QString& accent) {
     auto* d = q->textDocument();
     auto* h = static_cast<NoteStyle*>(d->property("noteStyle").value<QObject*>());
     if (!h) { h = new NoteStyle(d); d->setProperty("noteStyle", QVariant::fromValue<QObject*>(h)); }
-    h->dark = dark; h->accent = QColor(accent);
+    h->dark = dark; h->accent = QColor(accent); h->root = m_root; h->dir = m_dir;
     h->rehighlight();
 }
 QVariantList NoteStore::wrap(QQuickTextDocument* q, int a, int b, const QString& m) {
@@ -253,6 +283,25 @@ QVariantList NoteStore::prefix(QQuickTextDocument* q, int a, int b, const QStrin
     }
     c.endEditBlock();
     return {a, qMax(a, b)};
+}
+QVariantList NoteStore::pictures(QQuickTextDocument* q) const {
+    QVariantList l;
+    for (auto b = q->textDocument()->begin(); b.isValid(); b = b.next())
+        if (b.text().startsWith("![") && b.userState() != 1) if (const auto p = notePic(b.text(), m_root, m_dir); p.h > 0) l << QVariantMap{{"at", b.position()}, {"to", b.position() + b.length() - 1}, {"file", p.file}, {"draw", p.draw}, {"w", p.w}, {"h", p.h}};
+    return l;
+}
+QString NoteStore::drawing(const QString& file) const { QFile f(file); return f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll()) : QString(); }
+static QString freshPic(const QString& root, const QString& ext) { QDir().mkpath(root + "/.drawings"); return root + "/.drawings/" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss-zzz") + "." + ext; }
+QString NoteStore::saveDrawing(const QString& file, const QString& svg) {
+    const QString p = file.isEmpty() ? freshPic(m_root, "svg") : file;
+    if (!writeAtomic(p, svg.toUtf8())) return {};
+    return "![Drawing](../.drawings/" + QFileInfo(p).fileName() + ")";
+}
+QString NoteStore::addPicture(const QString& path) {
+    QString p;
+    if (path.isEmpty()) { const QImage i = QGuiApplication::clipboard()->image(); if (i.isNull()) return {}; p = freshPic(m_root, "png"); if (!i.save(p)) return {}; }
+    else { if (QImageReader(path).size().isEmpty()) return {}; p = freshPic(m_root, QFileInfo(path).suffix().toLower() == "svg" ? "png" : QFileInfo(path).suffix().toLower()); if (path.endsWith(".svg", Qt::CaseInsensitive) ? !QImageReader(path).read().save(p) : !QFile::copy(path, p)) return {}; }
+    return "![Picture](../.drawings/" + QFileInfo(p).fileName() + ")";
 }
 QVariantList NoteStore::checks(QQuickTextDocument* q) const {
     static const QRegularExpression r("^(\\s*[-*+] )\\[([ xX])\\] ");

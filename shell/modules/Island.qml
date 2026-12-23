@@ -26,7 +26,7 @@ PanelWindow {
     property bool hover: false
     readonly property bool hasMedia: Prefs.islandMedia && Media.player !== null && (Media.playing || lingering)
     property bool lingering: false
-    readonly property bool hasTimer: Shell.timerEnd > 0
+    readonly property bool hasTimer: Shell.liveEnd > 0
     readonly property var task: Shell.tasks[Shell.tasks.length - 1] ?? null
     // what is going on, most important first. The first has the pill, the next one a bubble beside it; scroll or click the bubble to swap
     readonly property var acts: { const a = [Cap.recording ? "rec" : "", task ? "task" : "", hasMedia ? "media" : "", hasTimer ? "timer" : "", Shelf.items.length && !Shelf.open ? "shelf" : ""].filter(x => x), k = a.length ? turn % a.length : 0; return a.slice(k).concat(a.slice(0, k)); }
@@ -80,7 +80,7 @@ PanelWindow {
     Timer { interval: 3000; running: true; onTriggered: if (win.btBefore === null) win.btBefore = win.btNow ? win.btNow.split("\n") : [] }
 
     property real left: 0
-    Timer { interval: 500; repeat: true; triggeredOnStart: true; running: win.hasTimer && win.visible; onTriggered: win.left = Math.max(0, Shell.timerEnd - Date.now()) }
+    Timer { interval: 500; repeat: true; triggeredOnStart: true; running: win.hasTimer && win.visible; onTriggered: win.left = Math.max(0, Shell.liveEnd - Date.now()) }
     readonly property string leftText: { const s = Math.ceil(left / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
 
     ShaderEffect {
@@ -179,7 +179,7 @@ PanelWindow {
         Face {
             on: win.face === "timerBig" && win.t > (win.out ? 0.6 : 0.88)
             Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 44; height: 44; radius: 22; color: Qt.rgba(1, 0.62, 0.04, 0.25); Sym { anchors.centerIn: parent; text: "close"; size: 22; color: Theme.orange } MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Shell.stopTimer() } }
-            Txt { x: 72; anchors.verticalCenter: parent.verticalCenter; width: 90; text: Shell.timerName || "Timer"; color: Theme.orange; font.weight: Font.Medium }
+            Txt { x: 72; anchors.verticalCenter: parent.verticalCenter; width: 90; text: Shell.liveName || "Timer"; color: Theme.orange; font.weight: Font.Medium }
             Txt { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: win.leftText; color: Theme.orange; font.family: Theme.display; font.pixelSize: 32; font.features: { "tnum": 1 } }
         }
         // the screen is being recorded

@@ -22,6 +22,9 @@ one() {
     esac && printf '%s\n' "$o"
 }
 case $act in
+    frame) # VIDEO SECONDS → a picture of that moment
+        d=${RICE_SHOTS:-$HOME/Pictures/Screenshots}; mkdir -p "$d"; n=$(basename "$1"); o=$(free "$d/${n%.*} frame" png)
+        ffmpeg -v error -nostdin -ss "$2" -i "$1" -frames:v 1 -update 1 "$o" && printf '%s\n' "$o" ;;
     text) for f; do magick "$f[0]" -auto-orient -colorspace gray -resize '200%>' png:- | tesseract - - 2>/dev/null; done ;;
     sum)  sha256sum -- "$@" | cut -c1-64 ;;
     pdf)  o=$(free "$(dirname "$1")/Pictures" pdf); magick "$@" -auto-orient -background white -alpha remove -quality 90 "$o" && printf '%s\n' "$o" ;;

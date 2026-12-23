@@ -25,6 +25,7 @@ int main(int argc, char** argv) {
     QStringList args;
     for (int i = skip; i < argc; i++) args << QString::fromLocal8Bit(argv[i]);
     if (id == "clock" && args.value(0) == "--daemon") return ringerMain(argc, argv);
+    if (id == "clock" && args.value(0) == "--stop-timer") { QCoreApplication a(argc, argv); ClockStore().delTimer(args.value(1)); return 0; }     // from the island
     const App* app = nullptr;
     for (const auto& a : apps) if (id == a.id) app = &a;
     if (!app) { fprintf(stderr, "usage: rice-suite APP [files…]\napps:"); for (const auto& a : apps) fprintf(stderr, " %s", a.id); fprintf(stderr, "\n"); return 2; }

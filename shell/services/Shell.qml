@@ -43,8 +43,22 @@ Singleton {
     property real timerEnd: 0                // ms since epoch, 0 = none
     property real timerLength: 0
     property string timerName: ""
+    // the soonest timer of all: ours, or one from the Clock app (it rings by itself)
+    property var clockApp: ({})
+    FileView {
+        path: (Quickshell.env("MACOS_STATE") || Quickshell.env("HOME") + "/.local/state/macos") + "/clock.json"
+        watchChanges: true; printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { root.clockApp = JSON.parse(text()); } catch (e) {} root.soonest(); }
+    }
+    property var appTimer: null
+    function soonest(): void { const n = Date.now(); appTimer = (clockApp.timers ?? []).filter(t => t.end > n).sort((a, b) => a.end - b.end)[0] ?? null; }
+    Timer { interval: Math.max(1, (root.appTimer?.end ?? 0) - Date.now() + 30); running: !!root.appTimer; onTriggered: root.soonest() }
+    readonly property bool ownTimer: timerEnd > 0 && (!appTimer || timerEnd <= appTimer.end)
+    readonly property real liveEnd: ownTimer ? timerEnd : appTimer?.end ?? 0
+    readonly property string liveName: ownTimer ? timerName : appTimer?.label || "Timer"
     function startTimer(sec: real, name: string): void { timerLength = sec * 1000; timerName = name; timerEnd = Date.now() + sec * 1000; }
-    function stopTimer(): void { timerEnd = 0; }
+    function stopTimer(): void { if (ownTimer) timerEnd = 0; else if (appTimer) run("\"$HOME/.local/bin/rice-suite\" clock --stop-timer " + appTimer.id); }
     Timer {
         interval: Math.max(1, root.timerEnd - Date.now()); running: root.timerEnd > 0
         onTriggered: {

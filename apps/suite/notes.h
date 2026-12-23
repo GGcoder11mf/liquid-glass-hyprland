@@ -45,12 +45,17 @@ class NoteStore : public QObject {
     Q_INVOKABLE QVariantList prefix(QQuickTextDocument* d, int a, int b, const QString& kind);     // h1 h2 h3 bullet number check quote
     Q_INVOKABLE QVariantList checks(QQuickTextDocument* d) const;
     Q_INVOKABLE bool         toggleCheck(QQuickTextDocument* d, int pos);
+    Q_INVOKABLE QVariantList pictures(QQuickTextDocument* d) const;                  // lines that are only ![](file): [{ at, to, file, draw, w, h }]
+    Q_INVOKABLE QString      drawing(const QString& file) const;                        // the .svg as text
+    Q_INVOKABLE QString      saveDrawing(const QString& file, const QString& svg);       // file "" = new; returns the Markdown line
+    Q_INVOKABLE QString      addPicture(const QString& path = {});                        // copies it in; "" = from the clipboard
     Q_INVOKABLE int          newline(QQuickTextDocument* d, int pos);
   signals:
     void changed();
   private:
     void    scan();
     void    savePins();
+    QString m_dir;      // of the open note
     QString m_root, m_folder, m_filter, m_sort = "modified";
     QStringList m_pins;
     QVariantList m_list;
