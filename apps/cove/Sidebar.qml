@@ -11,7 +11,7 @@ Item {
         const r = [], sec = (k, t, l) => { if (!l.length) return; r.push({ head: k, text: t }); if (!folded[k]) r.push(...l); };
         r.push({ icon: "schedule", text: "Recents", path: "recents:" });
         sec("fav", "Favourites", Fs.places.map(p => ({ icon: p.icon, text: p.name, path: p.path, drop: true })).concat(app.cfg.favourites.filter(f => f).map(f => ({ icon: "folder", text: f.split("/").pop(), path: f, fav: true, drop: true }))));
-        sec("dev", "Locations", Fs.devices.map(d => ({ icon: d.icon, text: d.name, path: d.mount, dev: d, drop: !!d.mount })).concat([{ icon: Fs.trashFull ? "delete" : "delete", fill: Fs.trashFull, text: "Trash", path: "trash:", drop: true }]));
+        sec("dev", "Locations", Fs.devices.map(d => ({ icon: d.icon, text: d.name, path: d.mount, dev: d, drop: !!d.mount })).concat(win.picker ? [] : [{ icon: Fs.trashFull ? "delete" : "delete", fill: Fs.trashFull, text: "Trash", path: "trash:", drop: true }]));
         sec("tag", "Tags", ["Red", "Orange", "Yellow", "Green", "Blue", "Purple", "Grey"].map(t => ({ color: { Red: Theme.red, Orange: Theme.orange, Yellow: Theme.yellow, Green: Theme.green, Blue: Theme.accents.blue, Purple: Theme.accents.purple, Grey: Theme.accents.graphite }[t], text: t, path: "tag:" + t, tag: t, drop: true })));
         return r;
     }

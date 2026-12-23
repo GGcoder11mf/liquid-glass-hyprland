@@ -49,6 +49,27 @@ function MAC.tile(where, w)
     end
 end
 
+-- The green button, a double click on a title bar and "Zoom": the window fills the space between menu bar and Dock,
+-- and goes back on the second time. It stays an ordinary window: its edges resize, it can be dragged away.
+function MAC.zoom(w)
+    w = w or active()
+    if not w then return end
+    if w.fullscreen ~= 0 then hl.dispatch(hl.dsp.window.fullscreen({ mode = "maximized", action = "unset", window = sel(w) })) return end
+    local bar = MAC.bar_of and MAC.bar_of(w) or 0
+    local x, y, W, H = workarea(w, 0)
+    y, H = y + bar, H - bar
+    local wx, wy, ww, wh = w.at.x or w.at[1], w.at.y or w.at[2], w.size.x or w.size[1], w.size.y or w.size[2]
+    local b = before[w.address]
+    if math.abs(wx - x) + math.abs(wy - y) + math.abs(ww - W) + math.abs(wh - H) < 8 then
+        before[w.address] = nil
+        if b and b[3] then place(w, b[3], b[4], b[1], b[2])
+        else place(w, x + W * 0.15, y + H * 0.12, W * 0.7, H * 0.76) end
+        return
+    end
+    before[w.address] = { ww, wh, wx, wy }
+    place(w, x, y, W, H)
+end
+
 function MAC.drop(addr, zone, cx, cy)
     if MAC.tiling then return end
     for _, w in ipairs(hl.get_windows({ mapped = true })) do

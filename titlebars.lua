@@ -35,7 +35,7 @@ hl.config({
             bar_precedence_over_border = true,
             icon_on_hover              = true,
             inactive_button_color      = "rgba(5a5a5eff)",
-            on_double_click            = [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']],
+            on_double_click            = [[hyprctl eval 'MAC.zoom()']],
         },
     },
 })
@@ -47,7 +47,7 @@ end
 if not MAC.bars_added then
     btn("rgb(ff5f57)", "×", [[hyprctl dispatch 'hl.dsp.window.close()']])
     btn("rgb(febc2e)", "−", [[hyprctl eval 'MAC.minimize()']])
-    btn("rgb(28c840)", "+", [[hyprctl dispatch 'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })']])
+    btn("rgb(28c840)", "+", [[hyprctl eval 'MAC.zoom()']])
     MAC.bars_added = true
 end
 

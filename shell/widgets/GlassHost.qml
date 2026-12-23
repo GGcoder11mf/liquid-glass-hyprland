@@ -20,6 +20,8 @@ PanelWindow {
     property rect start                      // where it grows out of; empty: the corner given by origin and up
     property bool scales: false              // the content grows with the glass (alerts) instead of being uncovered (menus)
     property int inMs: 180
+    property var pieces: []                  // GlassPiece items: then there is no pane, only these, each a lens of its own
+    readonly property bool loose: pieces.length > 0
     property real radius: Theme.radiusMenu
     property int uid: 1                      // the lens is matched by surface size (±2 px): every host needs its own
     property int keys: WlrKeyboardFocus.Exclusive       // while it is open
@@ -48,6 +50,7 @@ PanelWindow {
 
     function seed(r: rect): rect {           // a drop of glass at the corner it comes out of
         if (start.width > 0) return start;
+        if (loose) return Qt.rect(r.x + r.width * 0.45 * origin, r.y, r.width * 0.55, r.height * 0.55);
         const w = Math.max(Math.min(r.width, 48), r.width * 0.42), h = Math.max(Math.min(r.height, 26), r.height * 0.3);
         return Qt.rect(r.x + (r.width - w) * origin, up ? r.y + r.height - h : r.y, w, h);
     }
@@ -79,8 +82,30 @@ PanelWindow {
     ShaderEffect {
         y: host.height - 8; width: 32; height: 8
         property real amount: host.show
-        property vector4d lens: Qt.vector4d(box.x, box.y, box.width, box.height)
+        property vector4d lens: host.loose ? Qt.vector4d(box.x, box.y, body.width * body.scale, body.height * body.scale) : Qt.vector4d(box.x, box.y, box.width, box.height)
+        property real b2: host.loose ? host.pieces.length : 102
+        property real b3: 102
         fragmentShader: Qt.resolvedUrl("../shaders/lenscode.frag.qsb")
+    }
+    Repeater {
+        model: host.pieces
+        ShaderEffect {
+            required property int index
+            required property var modelData
+            readonly property rect r: {
+                let i = modelData, x = 0, y = 0;
+                for (; i && i !== body; i = i.parent) { x += i.x; y += i.y; }
+                if (modelData.view) { const b = Math.min(y + modelData.height, modelData.view.height), t = Math.max(0, y); return Qt.rect(box.x + x * body.scale, box.y + t * body.scale, modelData.width * body.scale, Math.max(0, b - t) * body.scale); }
+                const k = body.scale;
+                return Qt.rect(box.x + x * k, box.y + y * k, modelData.width * k, modelData.height * k);
+            }
+            x: 32 * (index + 1); y: host.height - 8; width: 32; height: 8
+            property real amount: modelData.visible ? host.show : 0
+            property vector4d lens: Qt.vector4d(r.x, r.y, r.width, r.height)
+            property real b2: 0
+            property real b3: modelData.capsule ? 255 : Math.min(200, modelData.radius * body.scale)
+            fragmentShader: Qt.resolvedUrl("../shaders/lenscode.frag.qsb")
+        }
     }
     Item {
         id: box
@@ -89,22 +114,23 @@ PanelWindow {
         height: host.show > 0 ? host.at.height : 0
         opacity: host.show
         // the compositor draws the glass and its edge
-        Shadow { anchors.fill: parent; radius: glass.radius }
+        Shadow { visible: !host.loose; anchors.fill: parent; radius: glass.radius }
         Rectangle {
             id: glass
             anchors.fill: parent
             radius: Math.min(host.radius, height / 2)
-            color: host.tint.a > 0.03 ? host.tint : Qt.rgba(0, 0, 0, 0.03)      // the lens is only drawn where there is something
+            color: "transparent"
+            Glass { visible: !host.loose; anchors.fill: parent; radius: glass.radius; sheen: 0; tint: host.tint.a > 0.03 ? host.tint : Qt.rgba(0, 0, 0, 0.03) }      // the lens is only drawn where there is something
             Item {                           // laid out for the final size: text never reflows while it grows
                 anchors.fill: parent
-                clip: true
+                clip: !host.loose
                 Item {
                     id: body
-                    x: (box.width - width) * host.origin
+                    x: host.loose ? 0 : (box.width - width) * host.origin
                     y: host.up ? box.height - height : 0
                     width: host.want.width; height: host.want.height
-                    transformOrigin: Item.Top
-                    scale: host.scales && width > 0 ? box.width / width : 1
+                    transformOrigin: host.loose ? Item.TopLeft : Item.Top
+                    scale: (host.scales || host.loose) && width > 0 ? box.width / width : 1
                 }
             }
         }

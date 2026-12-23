@@ -6,6 +6,7 @@ AppWindow {
     property string start: Os.home
     property var select: []
     property int tab: 0
+    readonly property bool picker: false
     property Item pane: null
     property alias menu: menu
     property bool dragCopy: false
@@ -82,9 +83,9 @@ AppWindow {
         id: tool
         anchors { left: parent.left; leftMargin: Math.max(w.sbw, 84) + 8; right: parent.right; rightMargin: 12; top: parent.top }
         height: 52
-        Row {
+        Group {
             id: nav
-            anchors.verticalCenter: parent.verticalCenter; spacing: 2
+            anchors.verticalCenter: parent.verticalCenter
             IconBtn { icon: "side_navigation"; tip: "Sidebar (⌃B)"; onClicked: w.app.cfg.put("sidebar", !w.app.cfg.sidebar) }
             IconBtn { icon: "chevron_left"; size: 22; enabled: !!w.pane && w.pane.past.length > 0; tip: "Back"; onClicked: w.pane.back(); onRightClicked: w.menu.popup(w.pane.past.slice().reverse().slice(0, 12).map(h => ({ text: h.loc.replace(Os.home, "~"), action: () => w.pane.go(h.loc) }))) }
             IconBtn { icon: "chevron_right"; size: 22; enabled: !!w.pane && w.pane.ahead.length > 0; tip: "Forward"; onClicked: w.pane.forward() }
@@ -113,10 +114,12 @@ AppWindow {
             id: acts
             anchors { right: parent.right; verticalCenter: parent.verticalCenter } spacing: 6
             Segmented { visible: w.width > 780; value: w.pane ? w.pane.view : ""; options: [{ value: "icons", icon: "grid_view", tip: "Icons" }, { value: "list", icon: "view_list", tip: "List" }, { value: "columns", icon: "view_column", tip: "Columns" }, { value: "gallery", icon: "view_carousel", tip: "Gallery" }]; onPicked: v => w.pane.setView(v) }
-            IconBtn { id: vb; icon: w.width > 780 ? "sort" : "grid_view"; tip: "View options"; onClicked: w.menu.popupAt(vb, w.pane.viewMenu()) }
-            IconBtn { id: nb; icon: "add"; size: 21; enabled: !!w.pane && !w.pane.virt; tip: "New"; onClicked: w.menu.popupAt(nb, w.pane.newMenu()) }
-            IconBtn { visible: w.width > 700; icon: "right_panel_open"; active: w.previewOn; tip: "Preview (⇧⌃P)"; onClicked: w.togglePreview() }
-            IconBtn { id: mb; icon: "more_horiz"; tip: "More"; onClicked: w.menu.popupAt(mb, w.moreMenu()) }
+            Group {
+                IconBtn { id: vb; icon: w.width > 780 ? "sort" : "grid_view"; tip: "View options"; onClicked: w.menu.popupAt(vb, w.pane.viewMenu()) }
+                IconBtn { id: nb; icon: "add"; size: 21; enabled: !!w.pane && !w.pane.virt; tip: "New"; onClicked: w.menu.popupAt(nb, w.pane.newMenu()) }
+                IconBtn { visible: w.width > 700; icon: "right_panel_open"; active: w.previewOn; tip: "Preview (⇧⌃P)"; onClicked: w.togglePreview() }
+                IconBtn { id: mb; icon: "more_horiz"; tip: "More"; onClicked: w.menu.popupAt(mb, w.moreMenu()) }
+            }
             Field {
                 id: find
                 width: input.activeFocus || text ? Math.min(230, w.width * 0.24) : 130; height: 28

@@ -216,7 +216,7 @@ Frame {
         function show() { rw.text = pic.w; rh.text = pic.h; open = true; rw.input.forceActiveFocus(); rw.input.selectAll(); }
         function go() { const a = parseInt(rw.text), b = parseInt(rh.text); if (a > 0 && b > 0) { pic.resizeTo(a, b); open = false; } }
         Row { spacing: 8; Field { id: rw; width: 90; onAccepted: rs.go(); onEscaped: rs.close(); onTextChanged: if (input.activeFocus && rs.keep && parseInt(text) > 0) rh.text = Math.max(1, Math.round(parseInt(text) * pic.h / pic.w)) } Txt { text: "×"; height: 28 } Field { id: rh; width: 90; onAccepted: rs.go(); onEscaped: rs.close(); onTextChanged: if (input.activeFocus && rs.keep && parseInt(text) > 0) rw.text = Math.max(1, Math.round(parseInt(text) * pic.w / pic.h)) } Txt { text: "pixels"; height: 28; color: Theme.text2 } }
-        Row { spacing: 8; Toggle { y: 5; checked: rs.keep; onToggled: v => rs.keep = v } Txt { height: 28; text: "Keep proportions" } }
+        Check { checked: rs.keep; onToggled: v => rs.keep = v; text: "Keep proportions" }
         Row { anchors.right: parent.right; spacing: 8; Btn { text: "Cancel"; onClicked: rs.close() } Btn { text: "Resize"; primary: true; onClicked: rs.go() } }
     }
     Sheet {

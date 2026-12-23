@@ -26,6 +26,12 @@ QtObject {
         property bool confirmTrash: Os.setting("confirmTrash", false)
         function put(k, v) { c[k] = v; Os.setSetting(k, v); }
     }
+    // file dialogs of other apps
+    readonly property Component pickerC: Component { Picker {} }
+    readonly property Connections portal: Connections {
+        target: FilePortal
+        function onRequest(r) { const w = pickerC.createObject(null, { app: root, req: r }); FilePortal.attach(w, r.parent); w.visible = true; w.requestActivate(); }
+    }
     function open(path, select) {
         const w = browser.createObject(null, { app: root, start: path || cfg.startAt, select: select ?? [] });
         windows = windows.concat([w]);

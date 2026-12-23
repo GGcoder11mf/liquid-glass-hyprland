@@ -28,11 +28,10 @@ void main() {
         col = mix(f / 20.0, col, cl);
     }
     col = mix(col, tint.rgb, tint.a * smoothstep(0.0, 0.6, t));
-    // one lamp, top-left; a faint glint where it leaves; a one-pixel dark outline (see acrylicfinish.frag)
-    float f = dot(n, vec2(-0.6, -0.8)), along = dot(c / b, vec2(-0.6, -0.8)) / 1.4, e = -d;
-    float key = smoothstep(-0.05, 1.0, along) * smoothstep(0.0, 0.5, f), glint = smoothstep(0.30, 1.0, -along) * smoothstep(0.0, 0.5, -f);
-    float in1 = smoothstep(0.7, 1.5, e);
-    col += in1 * (1.0 - smoothstep(1.7, 2.7, e)) * (0.035 + 0.62 * key + 0.20 * glint) + in1 * (1.0 - smoothstep(1.5, bz * 0.30, e)) * 0.035 * key;
-    col *= 1.0 - (1.0 - in1) * 0.5;
+    // rim measured on macOS Tahoe, see acrylicfinish.frag
+    float e = -d, in1 = smoothstep(0.3, 1.1, e);
+    float lobes = 0.08 + 0.19 * pow(max(dot(n, vec2(-0.906, -0.423)), 0.0), 1.5) + 0.16 * pow(max(dot(n, vec2(0.788, 0.616)), 0.0), 1.5);
+    col += in1 * (1.0 - smoothstep(1.6, 2.7, e)) * lobes + in1 * pow(1.0 - clamp(e / 6.5, 0.0, 1.0), 1.5) * 0.055;
+    col *= 1.0 - (1.0 - in1) * 0.35;
     fragColor = vec4(min(col, 1.0) * a, a) * qt_Opacity;
 }

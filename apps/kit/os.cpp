@@ -84,7 +84,7 @@ QByteArray Os::hypr(const QByteArray& cmd) {
     return out;
 }
 void Os::minimize() { hypr("/eval MAC.minimize()"); }
-void Os::zoom() { hypr("/dispatch hl.dsp.window.fullscreen({ mode = \"maximized\", action = \"toggle\" })"); }
+void Os::zoom() { hypr("/eval MAC.zoom()"); }
 void Os::fullscreen() { hypr("/dispatch hl.dsp.window.fullscreen({ mode = \"fullscreen\", action = \"toggle\" })"); }
 // Wayland popup anchored to a rectangle of its parent; the compositor flips or slides it to stay on screen
 void Os::placePopup(QObject* w, int x, int y, int rw, int rh, bool beside) {

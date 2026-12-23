@@ -59,6 +59,12 @@ Every glass surface is refracted by the **compositor**, not painted on:
   later, anywhere. It only remembers where things are (nothing is moved) and forgets them when you log out.
 - Dynamic Island: shows one activity, a second one drips off as a bubble (scroll or click to swap). Anything can report progress:
   `qs -p ~/.config/hypr/rices/macos/shell ipc call shell progress ID ICON TITLE 0.4 "3 min left"` (1 = done). Cove and Ripple do.
+- The pointer is one shape that flows into the next (arrow → resize handle → text → hand): distance-field morph in
+  `plugins/liquidglass/cursor.hpp`. Off with Reduce Motion.
+- Windows resize from every edge and corner, a few pixels inside as well as outside (`plugins/liquidglass/edges.hpp`). The green
+  button zooms: the window fills the space but stays an ordinary window (`MAC.zoom`).
+- Open and Save panels of other apps are ours too (Files, `apps/cove/portal.h`): GTK and Firefox/Chromium/Electron apps after the
+  next login; Qt apps keep their own dialog.
 - Windows grow out of their Dock (or Launchpad) icon and the last one shrinks back into it; dialogs and second windows
   zoom in place (`plugins/liquidglass`, part 5; timing in `look.lua`). Apps that blank their window before closing
   still fly with their last picture.

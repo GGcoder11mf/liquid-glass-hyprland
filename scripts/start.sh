@@ -13,7 +13,7 @@ stop_shell() {
     pkill -f "hypridle -c $R/" 2>/dev/null
     for _ in $(seq 30); do qs -p "$R/shell" list 2>/dev/null | grep -q "Process ID" || break; sleep 0.1; done
 }
-start_shell() { qs -p "$R/shell" -d >/dev/null 2>&1; }
+start_shell() { "$R/scripts/shell.sh"; }
 
 if [ "$1" = shell ]; then stop_shell; start_shell; exit 0; fi
 

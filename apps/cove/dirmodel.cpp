@@ -157,9 +157,29 @@ QString DirModel::section(const Entry& e, const QString& g) {
 DirModel::Rows DirModel::arrange(const Rows& all, const Order& o, bool ranked) {
     QVector<int> ix;
     ix.reserve(all.size());
+    QList<QRegularExpression> globs;
+    QStringList types;
+    for (const auto& a : o.accept) {
+        if (a.startsWith("m:")) types << a.mid(2);
+        else globs << QRegularExpression(QRegularExpression::wildcardToRegularExpression(a.mid(2), QRegularExpression::NonPathWildcardConversion), QRegularExpression::CaseInsensitiveOption);
+    }
+    QHash<QString, bool> known;
+    const auto wanted = [&](const Entry& e) {
+        if (e.dir) return true;
+        if (o.dirsOnly) return false;
+        if (o.accept.isEmpty()) return true;
+        for (const auto& g : globs) if (g.match(e.name).hasMatch()) return true;
+        if (types.isEmpty()) return false;
+        if (const auto k = known.constFind(e.k.mime); k != known.constEnd()) return *k;
+        const auto m = QMimeDatabase().mimeTypeForName(e.k.mime);
+        bool       ok = false;
+        for (const auto& t : types) ok = ok || t == "*/*" || (t.endsWith("/*") ? e.k.mime.startsWith(t.chopped(1)) : e.k.mime == t || (m.isValid() && m.inherits(t)));
+        return known[e.k.mime] = ok;
+    };
     for (int i = 0; i < all.size(); i++) {
         if (!o.hidden && all[i].hidden && !ranked) continue;
         if (!o.filter.isEmpty() && !all[i].name.contains(o.filter, Qt::CaseInsensitive)) continue;
+        if (!wanted(all[i])) continue;
         ix << i;
     }
     QCollator c;
@@ -428,6 +448,7 @@ void DirModel::touched(const QSet<QString>& before) {
 void DirModel::click(int i, bool toggle, bool range) {
     if (i < 0 || i >= m_rows.size()) return clear();
     const auto before = m_sel;
+    if (m_single) toggle = range = false;
     if (range) {
         const int a = m_anchor < 0 ? 0 : m_anchor;
         if (!toggle) m_sel.clear();
@@ -443,11 +464,12 @@ void DirModel::selectMany(const QVariantList& idx, const QStringList& keep) {
     const auto before = m_sel;
     m_sel = QSet<QString>(keep.begin(), keep.end());
     for (const auto& v : idx) if (const int i = v.toInt(); i >= 0 && i < m_rows.size()) m_sel << m_rows[i].path;
+    if (m_single && m_sel.size() > 1) m_sel = {m_rows[idx.last().toInt()].path};
     if (!idx.isEmpty()) { setCurrent(idx.last().toInt()); m_anchor = idx.first().toInt(); }
     touched(before);
 }
-void DirModel::selectAll() { const auto b = m_sel; for (const auto& e : m_rows) m_sel << e.path; touched(b); }
-void DirModel::invert() { const auto b = m_sel; QSet<QString> n; for (const auto& e : m_rows) if (!b.contains(e.path)) n << e.path; m_sel = n; touched(b); }
+void DirModel::selectAll() { if (m_single) return; const auto b = m_sel; for (const auto& e : m_rows) m_sel << e.path; touched(b); }
+void DirModel::invert() { if (m_single) return; const auto b = m_sel; QSet<QString> n; for (const auto& e : m_rows) if (!b.contains(e.path)) n << e.path; m_sel = n; touched(b); }
 void DirModel::clear() { const auto b = m_sel; m_sel.clear(); touched(b); }
 void DirModel::selectPaths(const QStringList& paths) {
     const auto b = m_sel;

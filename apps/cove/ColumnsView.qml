@@ -50,6 +50,7 @@ Item {
                     DirModel {
                         id: dm
                         sortKey: v.pane.main.sortKey; sortDesc: v.pane.main.sortDesc; foldersFirst: v.pane.main.foldersFirst; showHidden: v.pane.main.showHidden
+                        accept: v.pane.main.accept; dirsOnly: v.pane.main.dirsOnly; single: v.pane.main.single
                         path: c.path
                         Component.onCompleted: if (c.pick) selectPaths([c.pick])
                         onRevealed: i => l.positionViewAtIndex(i, ListView.Contain)

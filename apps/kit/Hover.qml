@@ -10,7 +10,7 @@ Rectangle {
     signal clicked(var mouse)
     signal rightClicked(var mouse)
     signal middleClicked(var mouse)
-    radius: 8
+    radius: Math.min(width, height) / 2 < 15 ? Math.min(width, height) / 2 : 8          // small buttons are round
     color: active ? activeColor : !enabled ? "transparent" : ma.pressed ? Theme.fillPress : hh.hovered ? Theme.fillHover : "transparent"
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     HoverHandler { id: hh }              // unlike MouseArea it notices the pointer leaving onto a web page

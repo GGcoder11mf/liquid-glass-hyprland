@@ -346,7 +346,7 @@ static void onDragEnd() {
 //   macos-carry,shake,<x>,<y>   the pointer is shaken with something in hand: open the shelf (shell/modules/Shelf.qml)
 //   macos-carry,top,<x>,<y>     … or rests at the middle of the top edge
 //   macos-carry,end,<x>,<y>     let go
-static CHyprSignalListener g_mouseMove;
+static CHyprSignalListener g_mouseMove, g_button;
 static bool                g_carry = false, g_carryTold = false;
 static double              g_turnX = 0;
 static int                 g_dir = 0, g_turns = 0;
@@ -533,6 +533,33 @@ static int luaFly(lua_State* L) {
     return 0;
 }
 
+#include "cursor.hpp"
+#include "edges.hpp"
+
+static CFunctionHook *g_nameHook = nullptr, *g_surfHook = nullptr;
+typedef void (*origName)(void*, const std::string&);
+typedef void (*origSurf)(void*, SP<Desktop::View::CWLSurface>, const Vector2D&);
+static void hkName(void* self, const std::string& wanted) {
+    // a Mac shows the double arrow on every edge; hovering and dragging then share one pointer
+    static const std::unordered_map<std::string_view, const char*> MAC = {
+        {"left_side", "size_hor"}, {"right_side", "size_hor"}, {"e-resize", "size_hor"}, {"w-resize", "size_hor"}, {"ew-resize", "size_hor"},
+        {"top_side", "size_ver"}, {"bottom_side", "size_ver"}, {"n-resize", "size_ver"}, {"s-resize", "size_ver"}, {"ns-resize", "size_ver"},
+        {"top_left_corner", "size_fdiag"}, {"bottom_right_corner", "size_fdiag"}, {"nw-resize", "size_fdiag"}, {"se-resize", "size_fdiag"}, {"nwse-resize", "size_fdiag"},
+        {"top_right_corner", "size_bdiag"}, {"bottom_left_corner", "size_bdiag"}, {"ne-resize", "size_bdiag"}, {"sw-resize", "size_bdiag"}, {"nesw-resize", "size_bdiag"}};
+    const auto        it   = MAC.find(wanted);
+    const std::string name = it == MAC.end() ? wanted : it->second;
+    // the spinning ones move by themselves
+    const bool still = name != "wait" && name != "progress" && name != "watch" && name != "left_ptr_watch";
+    Morph::to(name, still, [self, name] { ((origName)g_nameHook->m_original)(self, name); });
+}
+static void hkSurf(void* self, SP<Desktop::View::CWLSurface> surf, const Vector2D& hot) {
+    Morph::to("", !!surf, [self, weak = WP<Desktop::View::CWLSurface>(surf), hot] { ((origSurf)g_surfHook->m_original)(self, weak.lock(), hot); });
+}
+static int luaMorph(lua_State* L) {
+    Morph::g_on = lua_toboolean(L, 1);
+    return 0;
+}
+
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
 
 static CFunctionHook* hookByName(const std::string& name, const std::string& demangled, void* dest) {
@@ -573,6 +600,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         g_snapHook1 = hookByName("makeSnapshotFB", "CWindow>)", (void*)&hkSnap1);
         g_snapHook2 = hookByName("makeSnapshotFB", "CWindow>, Render::eSceneMode)", (void*)&hkSnap2);
     }
+    // optional: without them the pointer swaps pictures, and only the outside of a window edge resizes
+    Morph::g_timer = makeShared<CEventLoopTimer>(std::nullopt, [](SP<CEventLoopTimer>, void*) { Morph::tick(); }, nullptr);
+    g_pEventLoopManager->addTimer(Morph::g_timer);
+    g_nameHook = hookByName("setCursorFromName", "Cursor::CCursorManager::setCursorFromName", (void*)&hkName);
+    g_surfHook = hookByName("setCursorSurface", "Cursor::CCursorManager::setCursorSurface", (void*)&hkSurf);
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "morph", ::luaMorph);
+    Edges::g_iconHook  = hookByName("setCursorIconOnBorder", "CInputManager::setCursorIconOnBorder", (void*)&Edges::hkIcon);
+    Edges::g_beginHook = hookByName("beginDragTarget", "CLayoutManager::beginDragTarget", (void*)&Edges::hkBegin);
+    if (Edges::g_iconHook && Edges::g_beginHook)
+        g_button = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) { Edges::onButton(e, info); });
+
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "icons", ::luaIcons);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "from", ::luaFrom);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "fly", ::luaFly);
@@ -583,11 +621,16 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.7"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.8"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
     g_dragMotion.reset();
     g_dragEnd.reset();
     g_mouseMove.reset();
+    g_button.reset();
+    if (Morph::running() && Morph::g_finish) Morph::g_finish();
+    Morph::stop();
+    if (Morph::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Morph::g_timer);
+    Morph::g_timer.reset();
 }

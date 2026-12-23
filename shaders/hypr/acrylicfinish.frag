@@ -133,13 +133,41 @@ float lgCell(int i, out float extra) {
     extra = c.b;
     return (c.r * 256.0 + c.g) / 8.0 * lgSurf.z;
 }
+// A panel can be several separate pieces of glass (Control Center): the first box then goes round all of them and says how
+// many follow; every pixel belongs to the piece it is nearest to.
+float lgCorner = -1.0, lgPow = 2.0;
 vec4 lgLens() {
     if (lgSurf.w <= 0.0)
         return acrylicExtent;
-    float amount, check, unused;
-    vec4 b = vec4(lgCell(0, amount), lgCell(1, check), lgCell(2, unused), lgCell(3, unused));
+    float amount, check, count, unused;
+    vec4 b = vec4(lgCell(0, amount), lgCell(1, check), lgCell(2, count), lgCell(3, unused));
+    b.xy += lgSurf.xy;
     lgAmount = abs(check - 102.0) < 1.5 ? amount / 255.0 : 0.0;
-    return vec4(b.xy + lgSurf.xy, b.zw);
+    int n = int(count + 0.5);
+    if (lgAmount <= 0.0 || n == 0 || n > 40)
+        return b;
+    vec2 p = gl_FragCoord.xy;
+    if (any(lessThan(p, b.xy - 3.0)) || any(greaterThan(p, b.xy + b.zw + 3.0))) {
+        lgAmount = 0.0;
+        return b;
+    }
+    float best = 1e9;
+    vec4  hit  = b;
+    lgAmount   = 0.0;
+    for (int j = 1; j <= n; ++j) {
+        float am, ck, un, rad;
+        vec4  c = vec4(lgCell(4 * j, am), lgCell(4 * j + 1, ck), lgCell(4 * j + 2, un), lgCell(4 * j + 3, rad));
+        if (am < 0.5 || abs(ck - 102.0) > 1.5 || c.z < 1.0)
+            continue;
+        c.xy += lgSurf.xy;
+        vec2  h  = c.zw * 0.5;
+        float mh = min(h.x, h.y), cr = rad > 254.0 ? mh : min(rad * lgSurf.z, mh), pw = cr >= mh - 0.5 ? 2.0 : clamp(acrylicRoundingPower, 1.0, 10.0);
+        float d  = roundedBoxSDF(p - c.xy - h, h, cr, pw);
+        if (d < best) {
+            best = d; hit = c; lgAmount = am / 255.0; lgCorner = cr; lgPow = pw;
+        }
+    }
+    return hit;
 }
 float lgShape = 1.0;       // 1 on the glass, 0 beside it: no grain, no dimming there (it showed as a halo around menus)
 float lgHump(float x) {
@@ -166,9 +194,9 @@ vec4 applyAcrylic(vec4 blurred) {
         position.y += hump * k * k * (3.0 - 2.0 * k);
         humpSlope  *= k;
     }
-    float power       = clamp(acrylicRoundingPower, 1.0, 10.0);
+    float power       = lgCorner >= 0.0 ? lgPow : clamp(acrylicRoundingPower, 1.0, 10.0);
     float minHalf     = min(halfSize.x, halfSize.y);
-    float radius      = clamp(acrylicRadius, 0.0, minHalf);
+    float radius      = clamp(lgCorner >= 0.0 ? lgCorner : acrylicRadius, 0.0, minHalf);
     // bezel ≈ a quarter of the short side, capped by acrylicBulb (px)
     float bezel       = clamp(min(acrylicBulb, 0.52 * minHalf), 2.0, max(minHalf * 0.92, 2.0));
 
@@ -260,7 +288,7 @@ vec4 applyAcrylic(vec4 blurred) {
         float adapt   = (1.0 - smoothstep(0.80, 0.99, clamp(acrylicClarity, 0.0, 1.0))) * mix(0.45, 1.0, smoothstep(0.0, 0.8, t)) * effect;
         float bl      = lgLuma(col) / scaleL;
         if (darkUI) {
-            float target = 0.085;                                   // linear ≈ sRGB 0.32
+            float target = 0.14;                                    // linear ≈ sRGB 0.41: white text keeps 5.5:1 (Apple stays near 0.45)
             float k      = min(1.0, target / max(bl, 1e-4));
             col *= mix(1.0, k, adapt * 0.9);
         } else {
@@ -270,25 +298,22 @@ vec4 applyAcrylic(vec4 blurred) {
         }
     }
 
-    // light: ONE lamp, top-left (gl_FragCoord.y runs down here). The bright line is strongest in the lit corner and
-    // dies out along the edges; where the light leaves again, bottom-right, there is a faint glint. Everything else
-    // gets no white at all: an even glow around the whole pane reads as plastic. A one-pixel dark line outside it
-    // cuts the glass out of its background.
-    const vec2 L    = vec2(-0.6, -0.8);
-    float luma      = clamp(lgLuma(col) / max(acrylicLuminanceScale, 0.001), 0.0, 1.0);
-    bool  darkGlass = lgLuma(acrylicTint.rgb) / max(acrylicLuminanceScale, 0.001) < 0.3;
-    float along     = dot(position / halfSize, L) / 1.4;                       // 1 lit corner … -1 opposite corner
-    float facing    = dot(outward, L);
-    float key       = smoothstep(-0.05, 1.0, along) * smoothstep(0.0, 0.5, facing);
-    float exitGlint = smoothstep(0.30, 1.0, -along) * smoothstep(0.0, 0.5, -facing);
-    float px        = -sdf;                                                    // px in from the outline
-    float hairline  = 1.0 - smoothstep(0.7, 1.5, px);
-    float line      = smoothstep(0.7, 1.5, px) * (1.0 - smoothstep(1.7, 2.7, px));
-    float glow      = (1.0 - smoothstep(1.5, bezel * 0.30, px)) * smoothstep(0.7, 1.5, px);
-    float highlight = (line * (0.035 + 0.62 * key + 0.20 * exitGlint) + glow * 0.035 * key) * effect * mix(1.0, 0.55, luma);
-    float shade     = (1.0 - t) * 0.06 * max(-facing, 0.0) * effect;           // the far side of the bezel is a touch darker
-    col = col * (1.0 - shade) + vec3(acrylicLuminanceScale) * highlight;
-    col *= 1.0 - hairline * (darkGlass ? 0.62 : 0.34) * effect;
+    // light, measured on Apple's own macOS Tahoe screenshots (Control Center, rim brightness every 30 degrees): a line one
+    // point wide all the way round that ADDS light in gamma space, so it takes the hue of what is behind the glass. It is
+    // brightest up-left (155 deg), almost as bright where the light leaves (322 deg), faint at the two other corners; inside
+    // it a glow of 6 % that is gone after five points. gl_FragCoord.y runs down here.
+    float px       = -sdf;                                                     // px in from the outline
+    float lobes    = 0.08 + 0.19 * pow(max(dot(outward, vec2(-0.906, -0.423)), 0.0), 1.5) + 0.16 * pow(max(dot(outward, vec2(0.788, 0.616)), 0.0), 1.5);
+    float hairline = 1.0 - smoothstep(0.3, 1.1, px);
+    float line     = smoothstep(0.3, 1.1, px) * (1.0 - smoothstep(1.6, 2.7, px));
+    float glow     = smoothstep(0.3, 1.1, px) * pow(1.0 - clamp(px / 6.5, 0.0, 1.0), 1.5);
+    float lum      = max(acrylicLuminanceScale, 0.001);
+    float bright   = clamp(lgLuma(col) / lum, 0.0, 1.0);
+    vec3  gam      = pow(max(col / lum, vec3(0.0)), vec3(1.0 / 2.2)) + vec3((line * lobes + glow * 0.055) * effect * mix(1.0, 0.7, bright));
+    col = pow(gam, vec3(2.2)) * lum;
+    // the thin dark line that cuts the pane out of its background (much weaker in Apple's render than one would think)
+    bool darkGlass = lgLuma(acrylicTint.rgb) / lum < 0.3;
+    col *= 1.0 - hairline * (darkGlass ? 0.42 : 0.22) * effect;
 
     vec4 glass = fromLinear(vec4(max(col, vec3(0.0)) * outA, outA), acrylicTransferFunction);
     return mix(plain, glass, shape);

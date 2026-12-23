@@ -44,12 +44,12 @@ MouseArea {
     }
     onExited: hoverIndex = -1
     onReleased: e => {
-        if (late && !dragging && i0 >= 0) { dir.click(i0, false, false); if (!pane.app.cfg.single) slow.start(); }
-        if (pane.app.cfg.single && e.button === Qt.LeftButton && !band && !dragging && i0 >= 0 && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) pane.openSelected();
+        if (late && !dragging && i0 >= 0) { dir.click(i0, false, false); if (!pane.app.cfg.single && !pane.win.picker) slow.start(); }
+        if (pane.app.cfg.single && !pane.win.picker && e.button === Qt.LeftButton && !band && !dragging && i0 >= 0 && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) pane.openSelected();
         band = dragging = late = false; scroller.stop();
     }
     onCanceled: { band = dragging = late = false; scroller.stop(); }
-    onDoubleClicked: e => { slow.stop(); if (e.button === Qt.LeftButton && !pane.app.cfg.single && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) { if (at(e.x, e.y) >= 0) pane.openSelected(); } }
+    onDoubleClicked: e => { slow.stop(); if (e.button === Qt.LeftButton && (!pane.app.cfg.single || pane.win.picker) && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) { if (at(e.x, e.y) >= 0) pane.openSelected(); } }
     onWheel: w => { if (w.modifiers & Qt.ControlModifier) { pane.zoom(w.angleDelta.y > 0 ? 8 : -8); w.accepted = true; } else w.accepted = false; }
     Timer { id: slow; interval: 650; onTriggered: if (m.dir.selCount === 1 && m.pane.activeFocusOK()) m.pane.beginRename() }      // click, wait, click again: rename
     function pick() {

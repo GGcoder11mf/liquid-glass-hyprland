@@ -1,4 +1,5 @@
 #include "os.h"
+#include "portal.h"
 #include "thumbs.h"
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -27,6 +28,10 @@ class FileManager1 : public QObject {
     void go(const QStringList& a) { emit Os::instance()->command(a, QDir::homePath()); }
 };
 
+#include <QTimer>
+#include <QWindow>
+#include <malloc.h>
+
 int main(int argc, char** argv) {
     QStringList args;
     for (int i = 1; i < argc; i++) args << QString::fromLocal8Bit(argv[i]);
@@ -41,7 +46,7 @@ int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORMTHEME", "");                                          // the kit draws everything itself
     QGuiApplication app(argc, argv);
     QGuiApplication::setApplicationName("cove");
-    QGuiApplication::setApplicationDisplayName("Cove");
+    QGuiApplication::setApplicationDisplayName("Files");
     QGuiApplication::setDesktopFileName("rice.cove");
     QGuiApplication::setQuitOnLastWindowClosed(!daemon);
     QIcon::setThemeSearchPaths({QDir::homePath() + "/.local/share/icons", "/usr/share/icons", "/usr/share/pixmaps"});
@@ -60,6 +65,17 @@ int main(int argc, char** argv) {
     e.addImageProvider("icon", new IconProvider);
     e.loadFromModule("Cove", "Root");
     if (e.rootObjects().isEmpty()) return 1;
+    // It stays running, so the next window opens at once; but the thumbnails and lists of closed windows go back to the system
+    QTimer tidy;
+    tidy.setSingleShot(true);
+    tidy.setInterval(2500);
+    QObject::connect(&tidy, &QTimer::timeout, &e, [&e] {
+        for (const auto* w : QGuiApplication::allWindows()) if (w->isVisible()) return;
+        e.collectGarbage();
+        malloc_trim(0);
+    });
+    QObject::connect(&app, &QGuiApplication::lastWindowClosed, &tidy, qOverload<>(&QTimer::start));
+    FilePortal::instance()->start();                                               // file dialogs of other apps
     emit Os::instance()->command(args, QDir::currentPath());
     return app.exec();
 }

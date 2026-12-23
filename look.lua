@@ -42,7 +42,7 @@ hl.config({
             passes            = 3,
             noise             = 0.012,
             contrast          = 1.0,
-            brightness        = 1.06,
+            brightness        = 1.0,     -- more would clip strong colours, and they show beside the glass too
             vibrancy          = 0.22,
             vibrancy_darkness = 0.05,
             ignore_opacity    = true,
@@ -158,6 +158,7 @@ MAC.anims = {
 function MAC.set_anim_speed(f, reduce)
     f = (f and f > 0) and f or 1
     if hl.plugin.liquidglass and hl.plugin.liquidglass.fly then hl.plugin.liquidglass.fly(not reduce) end
+    if hl.plugin.liquidglass and hl.plugin.liquidglass.morph then hl.plugin.liquidglass.morph(not reduce) end
     for _, a in ipairs(MAC.anims) do
         local leaf, speed, curve, style = a[1], a[2], a[3], a[4]
         if reduce then

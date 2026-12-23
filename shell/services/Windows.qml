@@ -105,12 +105,12 @@ Singleton {
         // ops on the focused window (menu bar Window menu)
         const map = {
             fullscreen: `hl.dsp.window.fullscreen({ mode = "fullscreen" })`,
-            zoom: `hl.dsp.window.fullscreen({ mode = "maximized" })`,
             center: `hl.dsp.window.center()`,
             float: `hl.dsp.window.float({ action = "toggle" })`,
             pin: `hl.dsp.window.pin()`,
         };
-        if (map[op]) Hyprland.dispatch(map[op]);
+        if (op === "zoom") Shell.hypr("MAC.zoom()");
+        else if (map[op]) Hyprland.dispatch(map[op]);
     }
 
     // Dock click on an app: launch → restore hidden/minimised → focus (cycling if already active)

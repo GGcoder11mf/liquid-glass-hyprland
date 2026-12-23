@@ -6,7 +6,9 @@ local function rule(match, props)
 end
 
 -- ── Floating by default (macOS). `MAC.set_tiling(true)` disables this rule live. ──
-MAC.float_rule = rule({ class = ".*" }, { float = true, center = true })
+-- No `center = true` here: Hyprland centres new windows anyway, and the rule would also drag X11 menus, tooltips and tab
+-- previews (windows of their own there) to the middle of the screen.
+MAC.float_rule = rule({ class = ".*" }, { float = true })
 
 rule({ class = ".*" }, { suppress_event = "maximize" })
 rule({ class = "^$", title = "^$", xwayland = true, float = true, fullscreen = false, pin = false }, { no_focus = true })

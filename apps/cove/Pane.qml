@@ -32,7 +32,7 @@ FocusScope {
     function jump(path, select) {
         renaming = ""; loc = path;
         const o = app.cfg.dirViews[path];
-        view = o?.view ?? (path.startsWith("search:") || path === "recents:" || path === "trash:" ? "list" : app.cfg.view === "columns" && !path.startsWith("/") ? "list" : app.cfg.view);
+        view = win.picker ? (path.startsWith("/") || win.pickView !== "columns" ? win.pickView : "list") : o?.view ?? (path.startsWith("search:") || path === "recents:" || path === "trash:" ? "list" : app.cfg.view === "columns" && !path.startsWith("/") ? "list" : app.cfg.view);
         mainDir.sortKey = o?.sort ?? (path === "trash:" ? "modified" : path.startsWith("/") ? app.cfg.sort : "name");
         mainDir.sortDesc = o?.desc ?? (path === "trash:" ? true : path.startsWith("/") ? app.cfg.desc : false);
         mainDir.groupBy = o?.group ?? "";
@@ -49,6 +49,7 @@ FocusScope {
     function setView(v) { if (v === "columns" && virt) return win.say("Columns only work inside folders."); view = v; remember("view", v); if (v === "columns") Qt.callLater(jumped); p.forceActiveFocus(); }
     // a view choice is remembered for this folder, and becomes the default for folders without their own
     function remember(k, v) {
+        if (win.picker) { if (k === "view") win.setPickView(v); return; }
         const d = Object.assign({}, app.cfg.dirViews), o = Object.assign({}, d[loc] ?? {});
         o[k] = v; d[loc] = o; const ks = Object.keys(d); if (ks.length > 400) delete d[ks[0]];
         app.cfg.put("dirViews", d);
@@ -59,7 +60,7 @@ FocusScope {
     // ── files ──
     readonly property var sel: dir.selected
     function openSelected() {
-        const l = sel; if (!l.length) return;
+        const l = sel; if (win.picker) return win.accept(); if (!l.length) return;
         if (trashView) return win.say("Put items back before opening them.");
         const dirs = l.filter(x => Fs.isDir(x)), files = l.filter(x => !Fs.isDir(x));
         if (files.length > 12) return win.ask("Open " + files.length + " files at once?", "Open", () => Fs.open(files));
@@ -70,14 +71,14 @@ FocusScope {
     function beginRename() { const l = sel; if (trashView || !l.length) return; if (l.length > 1) return win.renameMany(l); renaming = l[0]; }
     function commitRename(path, to) { renaming = ""; const e = Ops.rename(path, to); if (e) win.say(e); p.forceActiveFocus(); }
     function trash() {
-        const l = sel; if (!l.length) return;
+        const l = sel; if (!l.length || win.picker) return;
         if (trashView) return erase();
         const next = Math.min(...l.map(x => dir.indexOf(x))), rest = dir.count - l.length;
         const run = () => { Ops.trash(l); after.next = rest > 0 ? Math.min(next, rest - 1) : -1; after.restart(); };
         if (app.cfg.confirmTrash) win.ask(l.length === 1 ? "Move “" + l[0].split("/").pop() + "” to the Trash?" : "Move " + l.length + " items to the Trash?", "Move to Trash", run); else run();
     }
     Timer { id: after; property int next: -1; interval: 260; onTriggered: if (next >= 0 && p.dir.selCount === 0 && next < p.dir.count) p.dir.click(next, false, false) }
-    function erase() { const l = sel; if (l.length) win.ask(l.length === 1 ? "Delete “" + dir.get(dir.indexOf(l[0])).name + "” forever?" : "Delete " + l.length + " items forever?", "Delete", () => Ops.erase(l), "You can’t undo this.", true); }
+    function erase() { const l = sel; if (l.length && !win.picker) win.ask(l.length === 1 ? "Delete “" + dir.get(dir.indexOf(l[0])).name + "” forever?" : "Delete " + l.length + " items forever?", "Delete", () => Ops.erase(l), "You can’t undo this.", true); }
     function newFolder(withSel) { if (virt) return; const r = Ops.makeFolder(loc, withSel ? "New Folder With Items" : "untitled folder", withSel ? sel : []); if (r.startsWith("!")) win.say(r.slice(1)); else { nameIt.path = r; nameIt.tries = 0; nameIt.restart(); } }
     function newFile(templ) { if (virt) return; const r = Ops.makeFile(loc, templ ? templ.split("/").pop() : "untitled.txt", templ ?? ""); if (r.startsWith("!")) win.say(r.slice(1)); else { nameIt.path = r; nameIt.tries = 0; nameIt.restart(); } }
     Timer { id: nameIt; property string path; property int tries; interval: 60; repeat: true; onTriggered: { if (p.dir.indexOf(path) >= 0) { stop(); p.dir.selectPaths([path]); p.renaming = path; } else if (++tries > 30) stop(); } }
@@ -124,6 +125,7 @@ FocusScope {
         else if (k === Qt.Key_F2) beginRename();
         else if (k === Qt.Key_Delete || (c && k === Qt.Key_Backspace)) s ? erase() : trash();
         else if (k === Qt.Key_Space) c ? dir.click(dir.current, true, false) : win.quickLook();
+        else if (k === Qt.Key_Escape && win.picker) win.cancel();
         else if (k === Qt.Key_Escape) { if (Ops.cutPaths.length) Ops.clip(Ops.cutPaths, false); typed = ""; dir.clear(); }
         else if (k === Qt.Key_F5) dir.reload();
         else if (c && k === Qt.Key_A) s ? dir.clear() : dir.selectAll();
@@ -171,6 +173,8 @@ FocusScope {
     function newMenu() { return [{ text: "Folder", icon: "create_new_folder", shortcut: "⇧⌃N", action: () => newFolder(false) }, { text: "Text File", icon: "note_add", action: () => newFile() }].concat(Fs.templates().length ? [{ sep: true }] : []).concat(Fs.templates().map(t => ({ text: t.split("/").pop(), icon: "draft", action: () => newFile(t) }))); }
     function contextMenu(i) {
         const l = sel, n = l.length, one = n === 1, e = i >= 0 ? dir.get(i) : null, folder = one && e?.isDir;
+        if (win.picker) return win.menu.popup([e ? { text: "Quick Look", icon: "visibility", shortcut: "Space", action: () => win.quickLook() } : null, e && one ? { text: "Rename", icon: "edit", shortcut: "F2", action: () => beginRename() } : null, e && folder ? { text: app.cfg.favourites.includes(e.path) ? "Remove from Sidebar" : "Add to Sidebar", icon: "star", action: () => win.favourite(e.path) } : null, e ? { sep: true } : null,
+            { text: "New Folder", icon: "create_new_folder", shortcut: "⇧⌃N", enabled: !virt && dir.writable, action: () => newFolder(false) }, { sep: true }, { text: "Sort By", icon: "sort", sub: sortMenu() }, { text: "Hidden Files", checked: app.cfg.hidden, shortcut: "⌃H", action: () => toggleHidden() }]);
         if (trashView) return win.menu.popup(e ? [{ text: "Put Back", icon: "undo", action: () => Ops.restore(l) }, { text: "Quick Look", icon: "visibility", shortcut: "Space", action: () => win.quickLook() }, { sep: true }, { text: "Delete Immediately…", icon: "delete_forever", danger: true, action: () => erase() }] : [{ text: "Put Everything Back", icon: "undo", enabled: dir.count > 0, action: () => { dir.selectAll(); Ops.restore(dir.selected); } }, { text: "Empty Trash…", icon: "delete_forever", danger: true, enabled: dir.count > 0, action: () => win.emptyTrash() }]);
         if (!e) return win.menu.popup([
             { text: "New", icon: "add", enabled: !virt && dir.writable, sub: newMenu() },
@@ -223,6 +227,7 @@ FocusScope {
     DirModel {
         id: mainDir
         foldersFirst: p.app.cfg.foldersFirst; showHidden: p.app.cfg.hidden
+        accept: p.win.accepts ?? []; dirsOnly: !!p.win.dirsOnly; single: !!p.win.picker && !p.win.multiple
         onRevealed: i => { if (p.view !== "columns") ld.item?.show(i); }
         onGone: { let d = p.loc; while (d && d !== "/" && !Fs.isDir(d)) d = d.replace(/\/[^/]*$/, "") || "/"; if (d !== p.loc) p.jump(d); }
     }

@@ -20,7 +20,7 @@ Sheet {
     function run() { const e = Ops.renameMany(list, names); if (e) err.text = e; else close(); }
     Segmented { value: s.mode; options: [{ value: "replace", label: "Replace Text" }, { value: "add", label: "Add Text" }, { value: "number", label: "Number" }, { value: "case", label: "Capitals" }]; onPicked: v => { s.mode = v; err.text = ""; } }
     Row { visible: s.mode !== "case"; spacing: 8; Field { id: a; width: 236; placeholder: s.mode === "replace" ? "Find" : s.mode === "add" ? "Before the name" : "Name"; onAccepted: s.run(); onEscaped: s.close(); onTextChanged: err.text = "" } Field { id: b; width: 236; placeholder: s.mode === "replace" ? "Replace with" : s.mode === "add" ? "After the name" : "Start at 1"; onAccepted: s.run(); onEscaped: s.close(); onTextChanged: err.text = "" } }
-    Row { visible: s.mode === "replace"; spacing: 8; Toggle { id: rx; onToggled: v => checked = v } Txt { text: "Regular expression"; height: 18; font.pixelSize: 12 } }
+    Check { id: rx; visible: s.mode === "replace"; onToggled: v => checked = v; text: "Regular expression" }
     Segmented { id: kase; visible: s.mode === "case"; value: "title"; options: [{ value: "title", label: "Title Case" }, { value: "lower", label: "lowercase" }, { value: "upper", label: "UPPERCASE" }]; onPicked: v => value = v }
     Rectangle {
         width: parent.width; height: Math.min(220, s.list.length * 22 + 10); radius: 8; color: Theme.fill; clip: true

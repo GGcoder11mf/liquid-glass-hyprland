@@ -26,6 +26,10 @@ class DirModel : public QAbstractListModel {
     Q_PROPERTY(bool showHidden MEMBER m_hidden WRITE setHidden NOTIFY sortChanged)
     Q_PROPERTY(QString filter MEMBER m_filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool content MEMBER m_content WRITE setContent NOTIFY filterChanged)
+    // file dialogs: which files to show ("g:*.png", "m:image/*"; empty = all), only folders, only one at a time
+    Q_PROPERTY(QStringList accept MEMBER m_accept WRITE setAccept NOTIFY filterChanged)
+    Q_PROPERTY(bool dirsOnly MEMBER m_dirsOnly WRITE setDirsOnly NOTIFY filterChanged)
+    Q_PROPERTY(bool single MEMBER m_single NOTIFY filterChanged)
     Q_PROPERTY(int current READ current WRITE setCurrent NOTIFY currentChanged)
     Q_PROPERTY(int selCount READ selCount NOTIFY selectionChanged)
     Q_PROPERTY(double selSize READ selSize NOTIFY selectionChanged)
@@ -58,6 +62,8 @@ class DirModel : public QAbstractListModel {
     void setGroup(const QString& v) { if (v != m_group) { m_group = v; emit sortChanged(); resort(); } }
     void setHidden(bool v) { if (v != m_hidden) { m_hidden = v; emit sortChanged(); m_path.startsWith("search:") ? reload() : resort(); } }
     void setFilter(const QString& v) { if (v != m_filter) { m_filter = v; emit filterChanged(); resort(); } }
+    void setAccept(const QStringList& v) { if (v != m_accept) { m_accept = v; emit filterChanged(); resort(); } }
+    void setDirsOnly(bool v) { if (v != m_dirsOnly) { m_dirsOnly = v; emit filterChanged(); resort(); } }
     void setContent(bool v) { if (v != m_content) { m_content = v; emit filterChanged(); if (m_path.startsWith("search:")) reload(); } }
 
     Q_INVOKABLE void        reload();
@@ -85,8 +91,8 @@ class DirModel : public QAbstractListModel {
 
   private:
     using Rows = QVector<Entry>;
-    struct Order { QString sort, group, filter; bool desc, first, hidden; };
-    Order       order() const { return {m_sort, m_group, m_filter, m_desc, m_first, m_hidden}; }
+    struct Order { QString sort, group, filter; bool desc, first, hidden; QStringList accept; bool dirsOnly; };
+    Order       order() const { return {m_sort, m_group, m_filter, m_desc, m_first, m_hidden, m_accept, m_dirsOnly}; }
     static Rows arrange(const Rows& all, const Order&, bool search);
     static Rows list(const QString& path, QString* err, const std::shared_ptr<std::atomic<int>>& gen, int g);
     void        start(bool fresh);
@@ -100,6 +106,8 @@ class DirModel : public QAbstractListModel {
 
     QString m_path, m_error, m_sort = "name", m_group, m_filter;
     bool    m_desc = false, m_first = true, m_hidden = false, m_loading = false, m_content = false, m_writable = true;
+    QStringList m_accept;
+    bool    m_dirsOnly = false, m_single = false;
     double  m_free = -1;
     Rows    m_all, m_rows;
     QSet<QString> m_sel;

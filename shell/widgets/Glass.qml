@@ -31,7 +31,7 @@ Item {
         visible: root.width > 0 && root.height > 0
         property vector2d size: Qt.vector2d(root.width, root.height)
         property real radius: root.radius
-        property real smoothing: Theme.corner
+        property real smoothing: root.radius >= Math.min(root.width, root.height) / 2 - 0.5 ? 2 : Theme.corner      // a capsule has true semicircles, like the compositor's lens
         property vector4d tint: Qt.vector4d(root.tint.r, root.tint.g, root.tint.b, root.tint.a)
         property real rim: root.rim
         property real sheen: root.sheen

@@ -50,7 +50,7 @@ Column {
                     Txt { width: parent.width; wrapMode: Text.Wrap; text: "“" + (parent.q.name ?? "") + "” is already in “" + ((parent.q.dir ?? "").split("/").pop() || "/") + "”."; font.pixelSize: 12 }
                     Txt { visible: !parent.q.dirs; width: parent.width; font.pixelSize: 11; color: Theme.text2; wrapMode: Text.Wrap; text: parent.q.srcTime ? "New: " + Os.bytes(parent.q.srcSize) + ", " + parent.q.srcTime.toLocaleString(Qt.locale(), Locale.ShortFormat) + "\nExisting: " + Os.bytes(parent.q.dstSize) + ", " + parent.q.dstTime.toLocaleString(Qt.locale(), Locale.ShortFormat) : "" }
                     Flow { width: parent.width; spacing: 6; Btn { visible: !!parent.parent.q.dirs; text: "Merge"; primary: true; onClicked: c.k.resolve("merge", all.checked) } Btn { text: "Keep Both"; primary: !parent.parent.q.dirs; onClicked: c.k.resolve("both", all.checked) } Btn { text: "Replace"; onClicked: c.k.resolve("replace", all.checked) } Btn { text: "Skip"; onClicked: c.k.resolve("skip", all.checked) } }
-                    Row { spacing: 8; Toggle { id: all; onToggled: v => checked = v } Txt { text: "Do this for all"; font.pixelSize: 12; height: 18 } }
+                    Check { id: all; onToggled: v => checked = v; text: "Do this for all" }
                     Txt { width: parent.width; wrapMode: Text.Wrap; font.pixelSize: 11; color: Theme.text3; text: "Replaced files go to the Trash." }
                 }
             }

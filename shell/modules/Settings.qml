@@ -118,7 +118,7 @@ Scope {
                             const i = Math.floor(m.x / 20);
                             if (i === 0) Shell.settingsOpen = false;
                             else if (i === 1) Shell.hypr("MAC.minimize()");
-                            else Shell.dispatch('hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })');
+                            else Shell.hypr("MAC.zoom()");
                         }
                 }
 
