@@ -2,10 +2,11 @@ import QtQuick
 import Kit
 Frame {
     id: w
-    width: 1000; height: 640; minimumWidth: 720
+    width: 1000; height: 640; minimumWidth: 600
     title: "Notes"
     readonly property real listW: 270
-    property bool folders: Os.setting("folders", true)
+    property bool wantFolders: Os.setting("folders", true)
+    readonly property bool folders: wantFolders && width >= 880       // half a Split View: list and note only
     side: (folders ? 190 : 0) + listW
     property string path: ""
     property bool dirty: false
@@ -122,7 +123,7 @@ Frame {
     // list
     Item {
         x: w.folders ? 190 : 0; width: w.listW; height: parent.height
-        Row { x: w.folders ? 10 : 84; y: 10; spacing: 2; IconBtn { icon: "side_navigation"; tip: "Folders"; onClicked: { w.folders = !w.folders; Os.setSetting("folders", w.folders); } } }
+        Row { x: w.folders ? 10 : 84; y: 10; spacing: 2; IconBtn { icon: "side_navigation"; tip: "Folders"; onClicked: { w.wantFolders = !w.wantFolders; Os.setSetting("folders", w.wantFolders); } } }
         Row { anchors.right: parent.right; anchors.rightMargin: 8; y: 10; spacing: 2
             IconBtn { id: so; icon: "sort"; tip: "Sort"; onClicked: w.menu.popupAt(so, [["modified", "Date Edited"], ["title", "Title"]].map(x => ({ text: x[1], checked: st.sort === x[0], action: () => { st.sort = x[0]; Os.setSetting("sort", x[0]); } }))) }
             IconBtn { icon: "today"; tip: "Today’s note  ⌃T"; onClicked: w.daily() }
@@ -161,15 +162,17 @@ Frame {
     // editor
     Item {
         x: w.side + 1; width: parent.width - x; height: parent.height
+        readonly property int room: width - 130        // buttons that don't fit are in the Style menu too
+        id: pane
         Row {
             x: 12; y: 10; spacing: 2; enabled: w.path !== ""; opacity: enabled ? 1 : 0.4
-            IconBtn { id: aa; icon: "match_case"; tip: "Style"; onClicked: w.menu.popupAt(aa, [{ text: "Title", action: () => w.fmt("h1") }, { text: "Heading", action: () => w.fmt("h2") }, { text: "Subheading", action: () => w.fmt("h3") }, { text: "Quote", action: () => w.fmt("quote") }, { sep: true }, { text: "Strikethrough", shortcut: "⇧⌃X", action: () => w.wrap("~~") }, { text: "Code", action: () => w.wrap("`") }]) }
-            IconBtn { icon: "format_bold"; tip: "Bold"; onClicked: w.wrap("**") }
-            IconBtn { icon: "format_italic"; tip: "Italic"; onClicked: w.wrap("*") }
-            IconBtn { icon: "format_underlined"; tip: "Underline"; onClicked: w.wrap("<u>") }
+            IconBtn { id: aa; icon: "match_case"; tip: "Style"; onClicked: w.menu.popupAt(aa, [{ text: "Title", action: () => w.fmt("h1") }, { text: "Heading", action: () => w.fmt("h2") }, { text: "Subheading", action: () => w.fmt("h3") }, { text: "Quote", action: () => w.fmt("quote") }, { sep: true }, { text: "Strikethrough", shortcut: "⇧⌃X", action: () => w.wrap("~~") }, { text: "Code", action: () => w.wrap("`") }].concat(pane.room > 290 ? [] : [{ sep: true }, { text: "Bold", shortcut: "⌃B", action: () => w.wrap("**") }, { text: "Italic", shortcut: "⌃I", action: () => w.wrap("*") }, { text: "Underline", shortcut: "⌃U", action: () => w.wrap("<u>") }, { text: "Bulleted List", action: () => w.fmt("bullet") }, { text: "Numbered List", action: () => w.fmt("number") }])) }
+            IconBtn { visible: pane.room > 160; icon: "format_bold"; tip: "Bold"; onClicked: w.wrap("**") }
+            IconBtn { visible: pane.room > 192; icon: "format_italic"; tip: "Italic"; onClicked: w.wrap("*") }
+            IconBtn { visible: pane.room > 224; icon: "format_underlined"; tip: "Underline"; onClicked: w.wrap("<u>") }
             IconBtn { icon: "checklist"; tip: "Checklist"; onClicked: w.fmt("check") }
-            IconBtn { icon: "format_list_bulleted"; tip: "Bullets"; onClicked: w.fmt("bullet") }
-            IconBtn { icon: "format_list_numbered"; tip: "Numbers"; onClicked: w.fmt("number") }
+            IconBtn { visible: pane.room > 256; icon: "format_list_bulleted"; tip: "Bullets"; onClicked: w.fmt("bullet") }
+            IconBtn { visible: pane.room > 290; icon: "format_list_numbered"; tip: "Numbers"; onClicked: w.fmt("number") }
             IconBtn { icon: "draw"; tip: "Draw  ⌃D"; active: !!w.drawing; onClicked: w.drawing ? w.endDraw() : w.draw(null) }
             IconBtn { id: xb; icon: "add_circle"; tip: "Insert"; onClicked: w.extras(xb) }
         }

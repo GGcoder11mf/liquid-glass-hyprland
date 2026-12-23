@@ -2,9 +2,9 @@ import QtQuick
 import Kit
 Frame {
     id: w
-    width: 1080; height: 700; minimumWidth: 780; minimumHeight: 480
+    width: 1080; height: 700; minimumWidth: 560; minimumHeight: 480
     title: "Calendar"
-    side: 210
+    side: width < 720 ? 0 : 210      // half a Split View: the month gets the room
     readonly property color hot: Theme.red
     readonly property int ws: Os.prefs.weekStart ?? 1      // first day of the week, as in System Settings
     readonly property bool h24: Os.prefs.clock24h ?? false
@@ -45,6 +45,7 @@ Frame {
 
     // ── sidebar ──
     Column {
+        visible: w.side > 0
         x: 12; y: w.barH + 4; width: w.side - 24; spacing: 14
         Field { id: q; width: parent.width; icon: "search"; placeholder: "Search events"; clearable: true; onEscaped: keys.forceActiveFocus() }
         Item {
@@ -72,14 +73,15 @@ Frame {
                     onRightClicked: w.menu.popup([{ text: "Edit…", icon: "edit", action: () => cs.edit(modelData) }, { text: "Export…", icon: "ios_share", action: () => w.picker.show({ mode: "save", name: modelData.name + ".ics", done: l => st.exportTo(modelData.name, l[0]) }) }, { sep: true }, { text: "Move to Trash", icon: "delete", danger: true, enabled: st.calendars.length > 1, action: () => w.ask.show({ title: `Move “${modelData.name}” to the Trash?`, text: "Its events go with it.", buttons: [{ text: "Cancel", cancel: true }, { text: "Move to Trash", danger: true, primary: true, action: () => st.removeCalendar(modelData.name) }] }) }]) } }
         }
     }
-    SideRow { x: 8; width: w.side - 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; icon: "upload_file"; tint: Theme.text2; text: "Import…"; onClicked: w.picker.show({ mode: "open", globs: ["*.ics"], done: l => w.importFile(l[0]) }) }
+    SideRow { visible: w.side > 0; x: 8; width: w.side - 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; icon: "upload_file"; tint: Theme.text2; text: "Import…"; onClicked: w.picker.show({ mode: "open", globs: ["*.ics"], done: l => w.importFile(l[0]) }) }
 
     // ── main ──
     Item {
         id: main
         x: w.side + 1; width: parent.width - x; height: parent.height
-        Txt { x: 18; y: 6; height: 36; width: 330; textFormat: Text.StyledText; text: w.view === "day" ? `<b>${Qt.formatDate(w.day, "d MMMM")}</b> ${Qt.formatDate(w.day, "yyyy, dddd")}` : `<b>${Qt.formatDate(w.day, "MMMM")}</b> ${Qt.formatDate(w.day, "yyyy")}${w.view === "week" ? "  ·  Week " + st.week(w.day) : ""}`; font.pixelSize: 22; font.family: Theme.display }
-        Row { anchors.right: parent.right; anchors.rightMargin: 14; y: 10; spacing: 6
+        readonly property bool tight: width < 640
+        Txt { x: w.side > 0 ? 18 : 92; y: 6; height: 36; width: tools.x - x - 10; textFormat: Text.StyledText; text: w.view === "day" ? `<b>${Qt.formatDate(w.day, main.tight ? "d MMM" : "d MMMM")}</b> ${Qt.formatDate(w.day, main.tight ? "yyyy" : "yyyy, dddd")}` : `<b>${Qt.formatDate(w.day, main.tight ? "MMM" : "MMMM")}</b> ${Qt.formatDate(w.day, "yyyy")}${w.view === "week" && !main.tight ? "  ·  Week " + st.week(w.day) : ""}`; font.pixelSize: 22; font.family: Theme.display }
+        Row { id: tools; anchors.right: parent.right; anchors.rightMargin: 14; y: 10; spacing: 6
             Segmented { options: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }, { value: "month", label: "Month" }]; value: w.view; onPicked: v => { w.view = v; keys.forceActiveFocus(); } }
             IconBtn { icon: "chevron_left"; onClicked: w.step(-1) } Btn { text: "Today"; implicitWidth: 64; onClicked: { w.day = w.today; keys.forceActiveFocus(); } } IconBtn { icon: "chevron_right"; onClicked: w.step(1) }
             IconBtn { icon: "add"; size: 22; ink: w.hot; tip: "New event"; onClicked: w.create(w.day) } }
