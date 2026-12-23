@@ -212,6 +212,9 @@ Singleton {
     property bool islandEvents: true         // Bluetooth, volume, screenshots, Focus …
 
     // ── Misc ──
+    property bool screenTime: true
+    property var stLimits: []                 // { key: app id or "cat:Games", min: minutes a day }
+    property var stDown: ({ on: false, days: [1, 2, 3, 4, 5, 6, 7], from: 1380, to: 420, allow: [] })
     property bool keyPanel: false             // the on-screen keyboard; where (0 … 1 of the free way, -1: usual place) and how big (a key)
     property real keyPanelX: -1
     property real keyPanelY: -1
@@ -256,7 +259,7 @@ Singleton {
         "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "spotClip", "spotMenus", "searchEngine",
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
         "desktopClock", "deskIcons", "deskStacks", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
-        "keyPanel", "keyPanelX", "keyPanelY", "keyPanelSize",
+        "screenTime", "stLimits", "stDown", "keyPanel", "keyPanelX", "keyPanelY", "keyPanelSize",
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
         "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements",
         "contrast", "pointerSize", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys", "voiceRate",

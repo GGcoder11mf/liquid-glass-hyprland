@@ -91,6 +91,7 @@ Singleton {
             n.tracked = true;
             const e = entryComp.createObject(root, { notification: n });
             const who = n.appName || n.desktopEntry || "";
+            ScreenTime.note(who);
             if (who && !Prefs.notifApps.includes(who)) Prefs.notifApps = [who, ...Prefs.notifApps].slice(0, 60);
             e.banner = e.critical || Focus.lets(n.appName ?? "", n.desktopEntry ?? "");
             if (!e.banner) Focus.missed++;

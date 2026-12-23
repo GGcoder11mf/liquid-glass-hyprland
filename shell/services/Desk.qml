@@ -28,7 +28,8 @@ Singleton {
         { type: "notes", name: "Notes", icon: "sticky_note_2", sizes: ["s", "m", "l", "e"] },
         { type: "reminders", name: "Reminders", icon: "checklist", sizes: ["s", "m", "l"] },
         { type: "photo", name: "Photos", icon: "image", sizes: ["s", "m", "l", "e"] },
-        { type: "stocks", name: "Stocks", icon: "trending_up", sizes: ["s", "m", "l"] }
+        { type: "stocks", name: "Stocks", icon: "trending_up", sizes: ["s", "m", "l"] },
+        { type: "screentime", name: "Screen Time", icon: "hourglass_top", sizes: ["s", "m"] }
     ]
     // what apps and scripts offer (shell/data/widgets, ~/.local/share/rice/widgets), as gallery cards
     readonly property var appCards: AppWidgets.defs.map(d => ({ type: "app", name: d.name, icon: d.icon ?? "widgets", sizes: d.sizes, cfg: { app: d.id } }))

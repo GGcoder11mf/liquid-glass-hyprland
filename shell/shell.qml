@@ -13,6 +13,7 @@ ShellRoot {
     readonly property string _sync: HyprSync.rice     // instantiate the Hyprland sync singleton
     readonly property bool _reminders: Reminders.loaded
     readonly property bool _focus: Focus.on
+    readonly property bool _time: ScreenTime.loaded
     readonly property bool _login: LoginItems.ready
     readonly property int _updates: Updates.count
     readonly property bool _ambience: Ambience.wanted
@@ -48,5 +49,6 @@ ShellRoot {
     SaverWindow {}
     ShelfPanel {}
     KeyPanel {}
+    TimeUp {}
     Settings {}
 }

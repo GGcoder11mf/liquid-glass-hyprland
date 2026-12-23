@@ -20,7 +20,7 @@ Item {
     Loader {
         anchors.fill: parent
         sourceComponent: w.size === "e" && ({ calendar: xCalendar, weather: xWeather, system: xSystem })[w.type] || ({ clock: cClock, digital: cDigital, world: cWorld, calendar: cCalendar, weather: cWeather, music: cMusic, system: cSystem,
-            battery: cBattery, notes: cNotes, reminders: cReminders, photo: cPhoto, stocks: cStocks, app: cApp })[w.type]
+            battery: cBattery, notes: cNotes, reminders: cReminders, photo: cPhoto, stocks: cStocks, app: cApp, screentime: cTime })[w.type]
     }
     component WTxt: Txt { color: Desk.ink; style: Desk.clear ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.22) }
     component WSym: Sym { color: Desk.ink }
@@ -99,6 +99,7 @@ Item {
     }
     Component { id: cStocks; StocksBody { w_: w } }
     Component { id: cApp; AppBody { w_: w } }
+    Component { id: cTime; TimeBody { w_: w } }
     // a click opens the app behind the widget
     TapHandler {
         enabled: w.live && ["weather", "calendar", "system"].includes(w.type)
