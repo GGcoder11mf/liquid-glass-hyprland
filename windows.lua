@@ -51,6 +51,9 @@ end
 
 -- The green button, a double click on a title bar and "Zoom": the window fills the space between menu bar and Dock,
 -- and goes back on the second time. It stays an ordinary window: its edges resize, it can be dragged away.
+function MAC.by_address(a)
+    for _, w in ipairs(hl.get_windows({ mapped = true })) do if (w.address:gsub("^0x", "")) == a then return w end end
+end
 function MAC.zoom(w)
     w = w or active()
     if not w then return end
@@ -112,8 +115,8 @@ end
 
 -- ⌘M minimise / ⌘H hide app (the dock shows and restores both)
 -- The shell draws the genie effect (shell/modules/Genie.qml) and then parks the window. If it doesn't answer, park it here.
-function MAC.minimize()
-    local w = active()
+function MAC.minimize(w)
+    w = w or active()
     if not w then return end
     local at, size, addr = w.at, w.size, w.address
     local function n(v, k, i) return math.floor((type(v) == "table" and (v[k] or v[i])) or 0) end

@@ -347,6 +347,7 @@ static void onDragEnd() {
 //   macos-carry,top,<x>,<y>     … or rests at the middle of the top edge
 //   macos-carry,end,<x>,<y>     let go
 static CHyprSignalListener g_mouseMove, g_button, g_sizeOpen, g_sizeClose, g_sizeExit;
+static CHyprSignalListener g_keys, g_opened;
 static bool                g_carry = false, g_carryTold = false;
 static double              g_turnX = 0;
 static int                 g_dir = 0, g_turns = 0;
@@ -535,6 +536,8 @@ static int luaFly(lua_State* L) {
 
 #include "cursor.hpp"
 #include "edges.hpp"
+#include "typing.hpp"
+#include "requests.hpp"
 #include "alone.hpp"
 #include "sizes.hpp"
 
@@ -564,6 +567,24 @@ static int luaMorph(lua_State* L) {
 
 static int luaClicks(lua_State* L) {
     Edges::g_clicks = lua_toboolean(L, 1);
+    return 0;
+}
+
+static int luaReplacements(lua_State* L) {
+    Typing::set(luaL_optstring(L, 1, ""));
+    return 0;
+}
+// insert(text): true if the field took it; otherwise the shell is asked to paste it
+static int luaInsert(lua_State* L) {
+    const bool ok = Typing::insert(luaL_checkstring(L, 1));
+    if (!ok) IPC::Socket2::sock()->postEvent({.event = "custom", .data = "macos-paste"});
+    lua_pushboolean(L, ok);
+    return 1;
+}
+static int luaCaret(lua_State*) {
+    CBox b;
+    const bool ok = Typing::caret(b);
+    IPC::Socket2::sock()->postEvent({.event = "custom", .data = ok ? std::format("macos-caret,{},{},{},{}", (int)b.x, (int)b.y, (int)b.width, (int)b.height) : "macos-caret"});
     return 0;
 }
 
@@ -599,6 +620,8 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     Sizes::load();
     g_sizeOpen  = Event::bus()->m_events.window.openEarly.listen([](PHLWINDOW w) { Sizes::opening(w); });
     g_sizeClose = Event::bus()->m_events.window.close.listen([](PHLWINDOW w) { Sizes::closing(w); });
+    g_opened    = Event::bus()->m_events.window.open.listen([](PHLWINDOW w) { Requests::watch(w); });
+    Requests::start();
     g_sizeExit  = Event::bus()->m_events.exit.listen([] { Sizes::leaving(); });
     Alone::g_timer = makeShared<CEventLoopTimer>(std::nullopt, [](SP<CEventLoopTimer>, void*) { Alone::tick(); }, nullptr);
     g_pEventLoopManager->addTimer(Alone::g_timer);
@@ -629,6 +652,10 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         g_button = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) { Edges::onButton(e, info); });
 
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "clicks", ::luaClicks);
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "replacements", ::luaReplacements);
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "insert", ::luaInsert);
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "caret", ::luaCaret);
+    g_keys = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) { if (!info.cancelled) Typing::key(e); });
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "icons", ::luaIcons);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "from", ::luaFrom);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "fly", ::luaFly);
@@ -639,7 +666,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); Alone::moved(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.0"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.1"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -647,7 +674,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_dragEnd.reset();
     g_mouseMove.reset();
     g_sizeOpen.reset(); g_sizeClose.reset(); g_sizeExit.reset();
-    g_button.reset();
+    g_button.reset(); g_keys.reset(); g_opened.reset(); Requests::g_all.clear();
     if (Morph::running() && Morph::g_finish) Morph::g_finish();
     Morph::stop();
     if (Morph::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Morph::g_timer);
