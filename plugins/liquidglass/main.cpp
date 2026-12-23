@@ -347,7 +347,7 @@ static void onDragEnd() {
 //   macos-carry,top,<x>,<y>     … or rests at the middle of the top edge
 //   macos-carry,end,<x>,<y>     let go
 static CHyprSignalListener g_mouseMove, g_button, g_sizeOpen, g_sizeClose, g_sizeExit;
-static CHyprSignalListener g_keys, g_opened, g_kbFocus, g_newField;
+static CHyprSignalListener g_keys, g_opened, g_kbFocus, g_newField, g_middle;
 static bool                g_carry = false, g_carryTold = false;
 static double              g_turnX = 0;
 static int                 g_dir = 0, g_turns = 0;
@@ -652,6 +652,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     Edges::g_beginHook = hookByName("beginDragTarget", "CLayoutManager::beginDragTarget", (void*)&Edges::hkBegin);
     if (Edges::g_iconHook && Edges::g_beginHook)
         g_button = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) { Edges::onButton(e, info); });
+    // Selections are kept for Look Up and "Speak selection", but a middle click must not paste them (as on a Mac): the app
+    // hears that its selection is gone before it hears of the click.
+    g_middle = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo&) {
+        if (e.button == BTN_MIDDLE && e.state == WL_POINTER_BUTTON_STATE_PRESSED && g_pSeatManager->m_selection.currentPrimarySelection) g_pSeatManager->setCurrentPrimarySelection(nullptr);
+    });
 
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "clicks", ::luaClicks);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "replacements", ::luaReplacements);
@@ -680,7 +685,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_dragEnd.reset();
     g_mouseMove.reset();
     g_sizeOpen.reset(); g_sizeClose.reset(); g_sizeExit.reset();
-    g_button.reset(); g_keys.reset(); g_opened.reset(); g_kbFocus.reset(); g_newField.reset(); Typing::bye(); Requests::g_all.clear();
+    g_button.reset(); g_keys.reset(); g_opened.reset(); g_kbFocus.reset(); g_newField.reset(); g_middle.reset(); Typing::bye(); Requests::g_all.clear();
     if (Morph::running() && Morph::g_finish) Morph::g_finish();
     Morph::stop();
     if (Morph::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Morph::g_timer);

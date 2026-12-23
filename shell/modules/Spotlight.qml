@@ -139,10 +139,16 @@ Scope {
         if (vm) out.push({ section: "Sound", title: "Set the volume to " + Math.min(100, vm[1]) + "%", sub: "", sym: "volume_up", run: () => Audio.setVolume(Math.min(100, vm[1]) / 100) });
         const tm = q.trim().match(/^timer\s+(\d+(?:\.\d+)?)\s*(s|sec|seconds?|m|min|minutes?|h|hours?)?\s*(.*)$/i);
         if (tm) { const u = (tm[2] ?? "m")[0].toLowerCase(), sec = Number(tm[1]) * (u === "s" ? 1 : u === "h" ? 3600 : 60); out.push({ section: "Timer", title: "Start a " + tm[1] + (u === "s" ? " second" : u === "h" ? " hour" : " minute") + " timer", sub: tm[3] || "Shown in the Dynamic Island", sym: "timer", run: () => Shell.startTimer(sec, tm[3] ?? "") }); }
-        if (calc !== "" && Prefs.spotCalc) out.push({ section: "Calculator", title: calc, sub: q + " =", sym: "calculate", run: () => Quickshell.execDetached(["wl-copy", calc]) });
+        const mo = Prefs.spotCalc ? Words.money(q) : null, hs = mo ? Words.history[mo.from + mo.to] : null;
+        if (hs?.length > 1) {
+            const last = hs[hs.length - 1], ch = (last / hs[0] - 1) * 100, nf = v => Number(v).toLocaleString(Qt.locale("en_US"), "f", v < 1 ? 4 : 2);
+            out.push({ section: "Currency", title: nf(mo.n * last) + " " + mo.to, sub: "1 " + mo.from + " = " + nf(last) + "  ·  3 months " + (ch < 0 ? "−" : "+") + Math.abs(ch).toFixed(1) + " %", sym: "currency_exchange", chart: hs, run: () => Quickshell.execDetached(["wl-copy", String(Math.round(mo.n * last * 100) / 100)]) });
+        } else if (calc !== "" && Prefs.spotCalc) out.push({ section: "Calculator", title: calc, sub: q + " =", sym: "calculate", run: () => Quickshell.execDetached(["wl-copy", calc]) });
         Apps.search(q, 6).forEach((e, i) => out.push(appRow(e, first(i, "Applications"))));
         if (Prefs.spotSystem) hits(actions, low).filter(a => a !== quick).slice(0, 4).forEach((a, i) => out.push(row(a, first(i, "Actions"))));
         if (low.length >= 2) hits(commands, low).slice(0, 3).forEach((a, i) => out.push(row(a, first(i, Menus.appName))));
+        const dq = sp.dictWord(q), en = Words.spot.entry, dg = dq && en?.asked?.toLowerCase() === dq.toLowerCase() ? en.groups[0] : null;
+        if (dg) (/^def/i.test(q) ? out.unshift.bind(out) : out.push.bind(out))({ section: "Dictionary", title: en.word, sub: dg.pos, long: dg.senses[0].text, sym: "menu_book", run: () => Shell.lookUp(dq) });
         const em = q.match(/^(?:emoji|:)\s*(.+?):?$/i), ems = em ? Emoji.search(em[1], 12) : low.length >= 3 ? Emoji.search(q, 40).filter(e => e[1].toLowerCase().split(/[\s:,-]+/).includes(low)).slice(0, 3) : [];
         (em ? out.unshift.bind(out) : out.push.bind(out))(...ems.map((e, i) => { const s = Emoji.toned(e, Prefs.emojiTone); return { section: first(i, "Emoji & Symbols"), title: e[1][0].toUpperCase() + e[1].slice(1), sub: "", sym: "mood", glyph: s, run: () => { Emoji.use(s); Typer.insert(s); } }; }));
         if (Prefs.spotFiles) files.slice(0, 5).forEach((f, i) => out.push(fileRow(f, first(i, "Files"))));
@@ -152,6 +158,7 @@ Scope {
         if (Prefs.spotWeb) out.push({ section: "Web", title: "Search the web for “" + q + "”", sub: "", sym: "travel_explore", run: () => Quickshell.execDetached(["xdg-open", engine + encodeURIComponent(q)]) });
         return out;
     }
+    function dictWord(q: string): string { const d = q.trim().match(/^(?:define|def|meaning of)\s+(.{2,40})$/i); return d ? d[1] : /^[a-z][a-z'-]{2,30}$/i.test(q.trim()) ? q.trim() : ""; }
     property var shownResults: []           // stays on the glass while that flows away
     onResultsChanged: { if (results.length) shownResults = results; current = Math.min(current, Math.max(0, results.length - 1)); }
 
@@ -174,6 +181,8 @@ Scope {
         interval: 120
         onTriggered: {
             const q = sp.query.trim();
+            Words.spot.look(sp.mode === "" ? sp.dictWord(q) : "");
+            const mo = sp.mode === "" && Prefs.spotCalc ? Words.money(q) : null; if (mo) Words.rates(mo.from, mo.to);
             if (/^[=]|^[\d\s.,+\-*/^%()]+$|\b(sqrt|sin|cos|tan|log|pi|to|in)\b|\d\s*[a-z]+\s+(to|in)\s/i.test(q) && /\d|pi/.test(q)) {
                 if (!sp.ratesAsked) { sp.ratesAsked = true; Quickshell.execDetached(["qalc", "-t", "-e", "1"]); }     // currency rates refresh in the background
                 calcProc.command = ["qalc", "-t", q.replace(/^=/, "").replace(/\b(to|in)\s+(?!(hex|bin|oct|dec|base|roman|fraction|mixed|utc|time|bases|calendars|factors)\b)(?=[^\s\d-])/i, "to -")];
@@ -331,6 +340,7 @@ Scope {
                         anchors.left: ic.right
                         anchors.leftMargin: 12
                         anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: res.modelData.long ? -10 : 0
                         width: Math.min(implicitWidth, parent.width * (res.modelData.sub ? 0.6 : 0.82))
                         maximumLineCount: 1
                         text: res.modelData.title
@@ -344,10 +354,17 @@ Scope {
                         anchors.leftMargin: 10
                         anchors.right: badge.left
                         anchors.rightMargin: 10
-                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenter: t.verticalCenter
                         textFormat: Text.PlainText
                         text: res.modelData.sub ? "— " + res.modelData.sub : ""
                         color: row.sel ? Qt.alpha(Theme.accentInk, 0.75) : Theme.text2
+                    }
+                    Txt { visible: !!res.modelData.long; x: t.x; y: t.y + t.height + 2; width: parent.width - x - 14; maximumLineCount: 1; elide: Text.ElideRight; textFormat: Text.PlainText; text: res.modelData.long ?? ""; color: row.sel ? Qt.alpha(Theme.accentInk, 0.8) : Theme.text2 }
+                    Loader {
+                        active: !!res.modelData.chart
+                        anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
+                        width: 200; height: 60
+                        sourceComponent: Spark { values: res.modelData.chart; ink: row.sel ? Theme.accentInk : values[values.length - 1] >= values[0] ? Theme.green : Theme.red }
                     }
                     Rectangle {
                         id: badge
@@ -371,7 +388,7 @@ Scope {
         }
     }
     property point rest: Qt.point(-1, -1)
-    function rowH(r: var): real { return r.pic ? 64 : 40; }
+    function rowH(r: var): real { return r.pic ? 64 : r.chart ? 92 : r.long ? 56 : 40; }
     function headH(r: var, i: int): real { return r.section === undefined ? 0 : i === 0 ? 22 : 28; }
 
     // ── the round buttons ──

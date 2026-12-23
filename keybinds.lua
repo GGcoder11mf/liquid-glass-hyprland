@@ -23,6 +23,7 @@ local browser = "zen-browser"
 -- ── Spotlight, Launchpad, Mission Control ───────────────────
 b(mod .. " + Space",          global("spotlight"),  "System › Spotlight search")
 b(mod .. " + CTRL + Space",   global("emoji"),      "System › Emoji & Symbols")
+b(mod .. " + CTRL + D",       global("lookup"),     "System › Look up the selected word")
 b(mod .. " + V",              global("clipboard"),  "System › Clipboard history")
 b(mod .. " + A",              global("launchpad"),  "System › Launchpad")
 b(mod .. " + Up",             global("mission"),    "System › Mission Control")

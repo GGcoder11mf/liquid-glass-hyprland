@@ -13,6 +13,8 @@ Singleton {
     id: root
 
     property string popup: ""
+    property string lookWord: ""             // the word Look Up opens with; empty: what is selected
+    function lookUp(w: string): void { lookWord = w; if (overlay !== "lookup") toggleOverlay("lookup"); }
     property string overlay: ""
     property bool settingsOpen: false
     property bool aboutOpen: false

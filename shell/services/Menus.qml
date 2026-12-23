@@ -143,6 +143,7 @@ Singleton {
         { text: "Paste", shortcut: "⌘V", enabled: win !== null, action: () => sendKeys("CTRL", "V") },
         { text: "Select All", shortcut: "⌘A", enabled: win !== null, action: () => sendKeys("CTRL", "A") },
         { sep: true },
+        { text: "Look Up", shortcut: "⌃⌘D", action: () => Shell.toggleOverlay("lookup") },
         { text: "Emoji & Symbols", shortcut: "⌃⌘Space", action: () => Shell.toggleOverlay("emoji") },
         { sep: true },
         { text: "Find", shortcut: "⌘F", enabled: win !== null, action: () => sendKeys("CTRL", "F") }
@@ -230,7 +231,7 @@ Singleton {
     readonly property var symbols: ({ "System Settings…": "settings", "Settings…": "settings", "Software Update…": "deployed_code_update", "Force Quit…": "dangerous", "Sleep": "bedtime", "Restart…": "restart_alt", "Shut Down…": "power_settings_new",
         "Lock Screen": "lock", "Log Out": "account_circle", "About": "info", "About This Computer": "computer", "Empty Trash…": "delete_sweep", "Hide": "visibility_off", "Hide Others": "filter_none", "Show All": "visibility", "Quit": "cancel",
         "New Finder Window": "add_to_photos", "New Window": "add_to_photos", "New Terminal Here": "terminal", "Close Window": "close", "Undo": "undo", "Redo": "redo", "Cut": "content_cut", "Copy": "content_copy", "Paste": "content_paste",
-        "Select All": "select_all", "Emoji & Symbols": "mood", "Find": "search", "Enter Full Screen": "open_in_full", "Tiling Mode": "grid_view", "Show Dock": "dock_to_bottom", "Mission Control": "view_carousel", "Launchpad": "apps", "Minimize": "remove_circle", "Zoom": "add_circle",
+        "Select All": "select_all", "Emoji & Symbols": "mood", "Look Up": "menu_book", "Find": "search", "Enter Full Screen": "open_in_full", "Tiling Mode": "grid_view", "Show Dock": "dock_to_bottom", "Mission Control": "view_carousel", "Launchpad": "apps", "Minimize": "remove_circle", "Zoom": "add_circle",
         "Fill": "fullscreen", "Center": "center_focus_weak", "Move & Resize": "splitscreen_left", "Move to Desktop": "desktop_windows", "Keep on All Desktops": "push_pin", "Float Window": "picture_in_picture", "Bring All to Front": "flip_to_front",
         "Keyboard Shortcuts": "keyboard", "Open": "open_in_new", "Keep in Dock": "dock_to_bottom", "Rename…": "edit", "Show All Windows": "select_window" })
     function sym(t: string): var { return symbols[t] ?? symbols[["Log Out ", "About ", "Hide ", "Quit "].find(p => t.startsWith(p))?.trim() ?? ""]; }

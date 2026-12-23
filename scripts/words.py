@@ -33,7 +33,11 @@ def define(word):
     for base, p, g, ws in found:
         parts = re.split(r';\s*(?=")', g)
         groups.setdefault((base, POS[p]), []).append({'text': parts[0].strip().rstrip(';'), 'examples': [x.strip().strip('"') for x in parts[1:]][:1], 'same': [x for x in ws.split('|') if x.lower() != base][:5]})
-    near = [] if found else [r[0] for r in c.execute('SELECT DISTINCT word FROM sense WHERE word >= ? AND word < ? LIMIT 5', (w[:max(2, len(w) - 2)], w[:max(2, len(w) - 2)] + '\uffff'))]
+    near = []
+    if not found and len(w) > 2:                       # a typo: words that begin alike and look most alike
+        import difflib
+        pool = {r[0] for r in c.execute('SELECT DISTINCT word FROM sense WHERE word >= ? AND word < ?', (w[0], w[0] + '\uffff')) if abs(len(r[0]) - len(w)) < 3}
+        near = difflib.get_close_matches(w, pool, 5, 0.75)
     out({'word': found[0][0] if found else w, 'asked': w, 'groups': [{'word': b, 'pos': p, 'senses': s[:4]} for (b, p), s in list(groups.items())[:4]], 'near': near})
 
 def build(src):
