@@ -110,7 +110,9 @@ b(mod .. " + mouse_up",       hl.dsp.focus({ workspace = "e-1" }), "Desktops ›
 -- ── Screenshots (⇧⌘3 / ⇧⌘4 / ⇧⌘5, add Ctrl to copy) ─────────
 b(mod .. " + SHIFT + 3",        exec(S .. "screenshot.sh screen"),       "Screenshots › Whole screen")
 b(mod .. " + SHIFT + 4",        exec(S .. "screenshot.sh area"),         "Screenshots › Selection")
-b(mod .. " + SHIFT + 5",        exec(S .. "screenshot.sh edit"),         "Screenshots › Selection, then mark up")
+b(mod .. " + SHIFT + 5",        exec(ipc .. "capture open"),               "Screenshots › Capture toolbar: screenshots and screen recording")
+b(mod .. " + CTRL + SHIFT + 5", exec(S .. "screenshot.sh edit"),         "Screenshots › Selection, then mark up")
+b(mod .. " + CTRL + Escape",    exec(S .. "record.sh stop"),             "Screenshots › Stop recording the screen")
 b(mod .. " + CTRL + SHIFT + 3", exec(S .. "screenshot.sh screen copy"),  "Screenshots › Whole screen, also copy")
 b(mod .. " + CTRL + SHIFT + 4", exec(S .. "screenshot.sh area copy"),    "Screenshots › Selection, also copy")
 b(mod .. " + SHIFT + O",        exec(S .. "ocr.sh"),                     "Screenshots › Copy the text in a selection")

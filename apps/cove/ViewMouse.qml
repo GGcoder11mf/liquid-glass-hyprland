@@ -19,6 +19,11 @@ MouseArea {
     property bool band: false
     property bool dragging: false
     property var keep: []
+    property var onName: (x, y) => x > 34     // is the name there? (only a click on the name renames)
+    property real lastAt: 0                  // the last press on a file: the same one again soon after opens it, however leisurely
+    property int lastI: -1
+    property bool again: false
+    property bool opened: false
     property bool late: false                // plain click on a selected item collapses the selection on release
 
     onPressed: e => {
@@ -26,6 +31,10 @@ MouseArea {
         if (e.button === Qt.BackButton) return pane.back();
         if (e.button === Qt.ForwardButton) return pane.forward();
         const i = at(e.x, e.y), sel = i >= 0 && dir.get(i).selected;
+        const now = Date.now();
+        slow.stop(); opened = false;
+        again = e.button === Qt.LeftButton && i >= 0 && i === lastI && now - lastAt < 850;
+        lastAt = e.button === Qt.LeftButton && !again ? now : 0; lastI = i;
         p0 = Qt.point(e.x, e.y); i0 = i; band = dragging = late = false;
         if (e.button === Qt.MiddleButton) { if (i >= 0 && dir.get(i).isDir) pane.openTab(dir.get(i).path); return; }
         const tog = e.modifiers & Qt.ControlModifier, rng = e.modifiers & Qt.ShiftModifier;
@@ -44,12 +53,17 @@ MouseArea {
     }
     onExited: hoverIndex = -1
     onReleased: e => {
-        if (late && !dragging && i0 >= 0) { dir.click(i0, false, false); if (!pane.app.cfg.single && !pane.win.picker) slow.start(); }
+        const opens = !pane.app.cfg.single || pane.win.picker;
+        if (late && !dragging && i0 >= 0) {
+            dir.click(i0, false, false);
+            if (again && opens) { if (!opened) pane.openSelected(); }
+            else if (opens && !pane.win.picker && onName(p0.x, p0.y)) slow.start();
+        }
         if (pane.app.cfg.single && !pane.win.picker && e.button === Qt.LeftButton && !band && !dragging && i0 >= 0 && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) pane.openSelected();
         band = dragging = late = false; scroller.stop();
     }
     onCanceled: { band = dragging = late = false; scroller.stop(); }
-    onDoubleClicked: e => { slow.stop(); if (e.button === Qt.LeftButton && (!pane.app.cfg.single || pane.win.picker) && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) { if (at(e.x, e.y) >= 0) pane.openSelected(); } }
+    onDoubleClicked: e => { slow.stop(); opened = true; if (e.button === Qt.LeftButton && (!pane.app.cfg.single || pane.win.picker) && !(e.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) { if (at(e.x, e.y) >= 0) pane.openSelected(); } }
     onWheel: w => { if (w.modifiers & Qt.ControlModifier) { pane.zoom(w.angleDelta.y > 0 ? 8 : -8); w.accepted = true; } else w.accepted = false; }
     Timer { id: slow; interval: 650; onTriggered: if (m.dir.selCount === 1 && m.pane.activeFocusOK()) m.pane.beginRename() }      // click, wait, click again: rename
     function pick() {

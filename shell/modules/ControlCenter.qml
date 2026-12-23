@@ -165,7 +165,7 @@ Popover {
         Item {
             id: last
             y: sound.y + sound.height + cc.gapG; width: parent.width; height: cc.cell
-            Round { icon: "screenshot_region"; label: "Screenshot"; onClicked: { Shell.closeAll(); Shell.script("screenshot.sh", ["edit"]); } }
+            Round { icon: Cap.recording ? "stop_circle" : "screenshot_region"; label: Cap.recording ? "Stop Recording" : "Screenshot or Recording"; lit: Cap.recording; onClicked: { Shell.closeAll(); if (Cap.recording) Cap.stop(); else Cap.show(""); } }
             Round { x: cc.at4(1); icon: "coffee"; label: Prefs.caffeine ? "Keep Awake: On" : "Keep Awake: Off"; lit: Prefs.caffeine; onClicked: Prefs.caffeine = !Prefs.caffeine }
             Round { x: cc.at4(2); icon: "grid_view"; label: Prefs.tiling ? "Tiling: On" : "Tiling: Off"; lit: Prefs.tiling; onClicked: Shell.setTiling(!Prefs.tiling) }
             Round { x: cc.at4(3); icon: "colorize"; label: "Pick a Colour"; onClicked: { Shell.closeAll(); Shell.run("sleep 0.2; hyprpicker -a -f hex"); } }

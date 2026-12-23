@@ -12,9 +12,9 @@ Item {
     property real lw: it ? it.width : 0
     property real held: glide.running || down ? 1 : 0
     property bool down: false
-    Behavior on lx { enabled: s.ready; NumberAnimation { id: glide; duration: Theme.still ? 0 : 300; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
-    Behavior on lw { enabled: s.ready; NumberAnimation { duration: Theme.still ? 0 : 260; easing.type: Easing.OutCubic } }
-    Behavior on held { NumberAnimation { duration: Theme.still ? 0 : 190 } }
+    Behavior on lx { enabled: s.ready; NumberAnimation { id: glide; duration: Theme.still ? 0 : 460; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
+    Behavior on lw { enabled: s.ready; NumberAnimation { duration: Theme.still ? 0 : 400; easing.type: Easing.OutCubic } }
+    Behavior on held { NumberAnimation { duration: Theme.still ? 0 : 260; easing.type: Easing.InOutCubic } }
     property bool ready: false
     Timer { interval: 200; running: true; onTriggered: s.ready = true }
     ControlGlass {

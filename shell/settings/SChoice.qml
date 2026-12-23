@@ -29,9 +29,9 @@ SRow {
                 property real held: glide.running ? 1 : 0
                 property bool ready: false
                 Timer { interval: 200; running: true; onTriggered: box.ready = true }
-                Behavior on lx { enabled: box.ready; NumberAnimation { id: glide; duration: Prefs.reduceMotion ? 0 : 300; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
-                Behavior on lw { enabled: box.ready; NumberAnimation { duration: Prefs.reduceMotion ? 0 : 260; easing.type: Easing.OutCubic } }
-                Behavior on held { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 190 } }
+                Behavior on lx { enabled: box.ready; NumberAnimation { id: glide; duration: Prefs.reduceMotion ? 0 : 460; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
+                Behavior on lw { enabled: box.ready; NumberAnimation { duration: Prefs.reduceMotion ? 0 : 400; easing.type: Easing.OutCubic } }
+                Behavior on held { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 260; easing.type: Easing.InOutCubic } }
                 ControlGlass {
                     pad: 4
                     trackR: Qt.rect(0, 0, box.width, box.height); colorOff: Theme.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.06); fillTo: -100

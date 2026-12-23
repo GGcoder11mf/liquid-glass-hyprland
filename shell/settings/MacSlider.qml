@@ -14,7 +14,7 @@ Item {
     implicitWidth: 200; implicitHeight: 20
     readonly property real f: Math.max(0, Math.min(1, (value - from) / Math.max(1e-9, to - from)))
     property real held: ma.pressed ? 1 : 0
-    Behavior on held { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 190; easing.type: Easing.OutCubic } }
+    Behavior on held { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 260; easing.type: Easing.OutCubic } }
     ControlGlass {
         readonly property real kw: 20 + 8 * s.held
         readonly property real kh: 14 + 9 * s.held

@@ -163,6 +163,17 @@ Singleton {
     // ── Dynamic Island ──
     property bool island: true
     property bool islandMedia: true
+    // capture toolbar (⇧⌘5)
+    property string capMode: "shot-area"        // shot|rec - screen|window|area
+    property var capArea: []                    // last selection: x, y, w, h (screen px)
+    property string capFolder: ""               // "" = Pictures/Screenshots
+    property int capTimer: 0
+    property string capMic: "none"
+    property bool capSystemAudio: true
+    property bool capClicks: false
+    property bool capPointer: true
+    property bool capThumb: true
+    property int capFps: 60
     property bool islandEvents: true         // Bluetooth, volume, screenshots, Focus …
 
     // ── Misc ──
@@ -183,7 +194,8 @@ Singleton {
         "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "spotClip", "spotMenus", "searchEngine",
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
         "desktopClock", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
-        "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents"]
+        "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
+        "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps"]
     property bool loaded: false
     readonly property var defaults: ({})
 

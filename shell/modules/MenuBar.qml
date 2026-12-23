@@ -164,6 +164,14 @@ Variants {
                 height: parent.height
                 spacing: 2
 
+                Pill {
+                    visible: Cap.recording
+                    ident: "recording"
+                    symbol: "stop_circle"
+                    label: Cap.time
+                    pad: 8
+                    onPressed: Cap.stop()
+                }
                 Repeater {
                     model: Prefs.barTray ? SystemTray.items : []
                     Pill {

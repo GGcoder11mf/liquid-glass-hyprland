@@ -17,7 +17,7 @@ Item {
     property real shownValue: Math.max(0, Math.min(1, value))
     Behavior on shownValue { enabled: !ma.pressed; NumberAnimation { duration: Theme.fast } }
     property real held: ma.pressed ? 1 : 0
-    Behavior on held { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 200; easing.type: Easing.OutCubic } }
+    Behavior on held { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 260; easing.type: Easing.OutCubic } }
 
     ControlGlass {
         readonly property real end: root.x0 + (root.x1 - root.x0) * root.shownValue

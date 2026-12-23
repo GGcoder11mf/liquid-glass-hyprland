@@ -227,6 +227,7 @@ AppWindow {
     }
     HoverHandler { id: mods; onPointChanged: w.dragCopy = !!(point.modifiers & Qt.ControlModifier) }
 
+    RenameGuard { pane: w.pane }
     QuickLook { id: ql; win: w }
     JobsPanel { win: w; z: 950; anchors { right: parent.right; rightMargin: 14; bottom: parent.bottom; bottomMargin: foot.height + 14 } }
     InfoSheet { id: infoS; win: w }

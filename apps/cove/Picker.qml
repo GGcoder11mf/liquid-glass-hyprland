@@ -172,6 +172,7 @@ AppWindow {
     Item {
         anchors { top: nameRow.bottom; topMargin: w.saving ? 1 : 0; left: parent.left; leftMargin: w.sbw; right: side.left; bottom: foot.top }
         Pane { id: view; win: w; anchors.fill: parent }
+        RenameGuard { pane: view }
     }
     // what is selected
     Item {

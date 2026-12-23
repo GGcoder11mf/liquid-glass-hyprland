@@ -198,3 +198,18 @@ hl.on("window.open", function(w)
     end
     if step > 0 then hl.dispatch(hl.dsp.window.move({ x = math.floor(nx), y = math.floor(ny), window = "address:" .. w.address })) end
 end)
+
+-- where the windows on this desktop are, title bars included: for the capture toolbar (event macos-frames)
+function MAC.frames()
+    local out = {}
+    local here = hl.get_active_workspace and hl.get_active_workspace() or nil
+    for _, w in ipairs(hl.get_windows({ mapped = true })) do
+        local ws = (w.workspace and w.workspace.name) or ""
+        if not ws:match("^special:") and (not here or (w.workspace and w.workspace.id == here.id)) then
+            local x, y, sw, sh = w.at.x or w.at[1], w.at.y or w.at[2], w.size.x or w.size[1], w.size.y or w.size[2]
+            local bar = MAC.titlebars and MAC.bar_of and MAC.bar_of(w) or 0
+            out[#out + 1] = string.format("%s:%d:%d:%d:%d", w.address, math.floor(x), math.floor(y - bar), math.floor(sw), math.floor(sh + bar))
+        end
+    end
+    hl.dispatch(hl.dsp.event("macos-frames," .. table.concat(out, ";")))
+end

@@ -561,6 +561,11 @@ static int luaMorph(lua_State* L) {
     return 0;
 }
 
+static int luaClicks(lua_State* L) {
+    Edges::g_clicks = lua_toboolean(L, 1);
+    return 0;
+}
+
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
 
 static CFunctionHook* hookByName(const std::string& name, const std::string& demangled, void* dest) {
@@ -616,6 +621,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (Edges::g_iconHook && Edges::g_beginHook)
         g_button = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo& info) { Edges::onButton(e, info); });
 
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "clicks", ::luaClicks);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "icons", ::luaIcons);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "from", ::luaFrom);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "fly", ::luaFly);

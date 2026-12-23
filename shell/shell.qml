@@ -33,6 +33,7 @@ ShellRoot {
     Island {}
     LockScreen {}
     Snap {}
+    Capture {}
     ShelfPanel {}
     Settings {}
 }

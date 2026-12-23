@@ -50,13 +50,22 @@ void main() {
             float half_ = min(knob.z, knob.w) * 0.5, e = max(-d, 0.0), bz = max(half_ * 0.85, 2.0), t = clamp(e / bz, 0.0, 1.0), u = 1.0 - t;
             vec4 body = vec4(knobC.rgb * knobC.a, knobC.a);
             if (glass > 0.0) {
+                // taller than its track (the switch): the drop shows the whole track smaller, with its edges in view, and the
+                // steep rim folds its colour round the outside. Otherwise it magnifies a little.
+                float whole = step(12.0, track.w) * smoothstep(1.08, 1.28, knob.w / max(track.w, 1.0));
                 float slope = min(pow(u, 1.6) * pow(max(1.0 - pow(u, 2.6), 1e-4), 1.0 / 2.6 - 1.0), 10.0);
                 vec3 T = refract(vec3(0.0, 0.0, -1.0), normalize(vec3(n * slope, 1.0)), 1.0 / 1.5);
-                vec2 c = knob.xy + knob.zw * 0.5, sh = -n * bz * 1.5 * length(T.xy) / max(-T.z, 0.25);
-                vec2 q = c + (p - c) * 0.90 + sh;
-                vec4 r = under(q + sh * 0.10), g = under(q), b = under(q - sh * 0.10);
-                vec4 lens = vec4(r.r, g.g, b.b, max(g.a, max(r.a, b.a)));
-                lens = over(vec4(vec3(0.10), 0.10), lens);
+                float bend = bz * 1.5 * length(T.xy) / max(-T.z, 0.25);
+                float rimward = 1.0 - smoothstep(0.6, 4.6, e);
+                vec2 c = knob.xy + knob.zw * 0.5, sh = -n * mix(bend, rimward * half_ * 1.05, whole);
+                // a lens squeezes more towards its edge: straight lines come out curved
+                vec2 v = (p - c) / (knob.zw * 0.5);
+                float mag = mix(0.90, 1.26 + 0.34 * dot(v, v) * (1.0 - rimward), whole);
+                vec2 q = c + (p - c) * mag + sh;
+                vec2 dis = mix(sh * 0.10, n * (0.35 + 1.3 * pow(u, 1.5)), whole);
+                vec4 r = under(q + dis), g = under(q), b = under(q - dis);
+                vec4 lens = vec4(r.r, g.g, b.b, mix(max(g.a, max(r.a, b.a)), (r.a + g.a + b.a) / 3.0, whole));   // split colours add light, never a dark seam
+                lens = over(vec4(vec3(0.10), 0.10) * (1.0 - 0.3 * whole), lens);
                 body = mix(body, lens, glass);
             }
             float in1 = smoothstep(0.0, 0.8, e), line = in1 * (1.0 - smoothstep(1.1, 2.1, e));

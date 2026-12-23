@@ -57,6 +57,7 @@ Item {
         id: ms
         z: v.pane.renaming ? -1 : 1
         pane: v.pane; view: g; dir: v.dir
+        onName: (x, y) => { const gy = y + g.contentY; return gy - Math.floor(gy / g.cellHeight) * g.cellHeight >= v.s + 8; }
         at: (x, y) => {
             const gx = x - g.x + g.contentX, gy = y + g.contentY, i = g.indexAt(gx, gy);
             if (i < 0) return -1;

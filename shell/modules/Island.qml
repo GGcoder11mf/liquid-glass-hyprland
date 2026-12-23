@@ -29,10 +29,10 @@ PanelWindow {
     readonly property bool hasTimer: Shell.timerEnd > 0
     readonly property var task: Shell.tasks[Shell.tasks.length - 1] ?? null
     // what is going on, most important first. The first has the pill, the next one a bubble beside it; scroll or click the bubble to swap
-    readonly property var acts: { const a = [task ? "task" : "", hasMedia ? "media" : "", hasTimer ? "timer" : "", Shelf.items.length && !Shelf.open ? "shelf" : ""].filter(x => x), k = a.length ? turn % a.length : 0; return a.slice(k).concat(a.slice(0, k)); }
+    readonly property var acts: { const a = [Cap.recording ? "rec" : "", task ? "task" : "", hasMedia ? "media" : "", hasTimer ? "timer" : "", Shelf.items.length && !Shelf.open ? "shelf" : ""].filter(x => x), k = a.length ? turn % a.length : 0; return a.slice(k).concat(a.slice(0, k)); }
     property int turn: 0
     readonly property string main: acts[0] ?? ""
-    readonly property string mode: ev ? (ev.volume ? "volume" : "event") : hover && main !== "shelf" ? ({ media: "player", timer: "timerBig", task: "taskBig" }[main] ?? "") : main
+    readonly property string mode: ev ? (ev.volume ? "volume" : "event") : hover && main !== "shelf" ? ({ media: "player", timer: "timerBig", task: "taskBig", rec: "recBig" }[main] ?? "") : main
     property string side: ""                    // in the bubble; kept while it is drawn back in
     readonly property bool sideOn: out && acts.length > 1 && !ev && !hover
     onSideOnChanged: if (sideOn) side = acts[1] ?? ""
@@ -95,7 +95,7 @@ PanelWindow {
     }
     Item {
         id: pill
-        readonly property var dim: ({ "": [90, 24], media: [200, 26], task: [Math.min(230, taskT.implicitWidth + 88), 26], shelf: [96, 26], taskBig: [340, 84], timer: [128, 26], event: [Math.max(230, Math.min(400, evT.implicitWidth + evS.implicitWidth + 84)), 40],
+        readonly property var dim: ({ "": [90, 24], media: [200, 26], task: [Math.min(230, taskT.implicitWidth + 88), 26], shelf: [96, 26], taskBig: [340, 84], rec: [96, 26], recBig: [300, 78], timer: [128, 26], event: [Math.max(230, Math.min(400, evT.implicitWidth + evS.implicitWidth + 84)), 40],
             volume: [260, 36], player: [390, 176], timerBig: [280, 78] })[win.out ? win.mode : ""] ?? [90, 24]
         anchors.horizontalCenter: parent.horizontalCenter
         y: -(height + 3) + (height + 5) * win.t
@@ -183,6 +183,38 @@ PanelWindow {
             Txt { x: 72; anchors.verticalCenter: parent.verticalCenter; width: 90; text: Shell.timerName || "Timer"; color: Theme.orange; font.weight: Font.Medium }
             Txt { anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter; text: win.leftText; color: Theme.orange; font.family: Theme.display; font.pixelSize: 32; font.features: { "tnum": 1 } }
         }
+        // the screen is being recorded
+        component Dot: Rectangle {
+            property real sz: 9
+            width: sz; height: sz; radius: sz / 2; color: Cap.paused ? "#8e8e93" : Theme.red
+            SequentialAnimation on opacity { running: win.visible && Cap.recording && !Cap.paused && !Prefs.reduceMotion; loops: Animation.Infinite; NumberAnimation { to: 0.35; duration: 800; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 800; easing.type: Easing.InOutSine } }
+        }
+        Face {
+            on: win.face === "rec" && win.t > (win.out ? 0.6 : 0.88)
+            Dot { x: 12; anchors.verticalCenter: parent.verticalCenter }
+            Txt { anchors.right: parent.right; anchors.rightMargin: 13; anchors.verticalCenter: parent.verticalCenter; text: Cap.time; color: "white"; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+        }
+        Face {
+            on: win.face === "recBig" && win.t > (win.out ? 0.6 : 0.88)
+            Dot { x: 24; y: 22; sz: 11 }
+            Txt { x: 44; y: 17; text: Cap.paused ? "Paused" : "Recording"; color: "#a1a1a6"; font.weight: Font.Medium }
+            Txt { x: 24; y: 36; text: Cap.time; color: "white"; font.family: Theme.display; font.pixelSize: 26; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+            Row {
+                anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                component Rb: Rectangle {
+                    id: rb
+                    property string s
+                    property color ink: "white"
+                    signal hit
+                    width: 44; height: 44; radius: 22; color: Qt.alpha(ink, rbm.containsMouse ? 0.32 : 0.22); scale: rbm.pressed ? 0.9 : 1
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Sym { anchors.centerIn: parent; text: rb.s; size: 24; fill: 1; color: rb.ink }
+                    MouseArea { id: rbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: rb.hit() }
+                }
+                Rb { visible: Cap.tool === "gsr"; s: Cap.paused ? "play_arrow" : "pause"; onHit: Cap.pause() }
+                Rb { s: "stop"; ink: Theme.red; onHit: Cap.stop() }
+            }
+        }
         // event
         Face {
             on: win.face === "event" && win.t > (win.out ? 0.6 : 0.88)
@@ -261,6 +293,7 @@ PanelWindow {
             Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; asynchronous: true }
             Sym { anchors.centerIn: parent; visible: Media.art === ""; text: "music_note"; size: 12; fill: 1; color: "white" }
         }
+        Rectangle { anchors.centerIn: parent; visible: win.side === "rec"; width: 11; height: 11; radius: 5.5; color: Theme.red }
         Ring { anchors.centerIn: parent; visible: win.side === "timer"; part: Shell.timerLength > 0 ? win.left / Shell.timerLength : 0; ink: Theme.orange }
         Ring { anchors.centerIn: parent; visible: win.side === "task"; part: win.shownTask?.value ?? 0; ink: Theme.accent }
         Txt { anchors.centerIn: parent; visible: win.side === "shelf"; text: Shelf.items.length; color: "white"; font.pixelSize: 11; font.weight: Font.Bold }

@@ -128,6 +128,7 @@ namespace Edges {
         }
         ((origBegin)g_beginHook->m_original)(self, t, mode, c, grab);
     }
+    static bool g_clicks = false;                                 // tell the shell about every click (to show them in a recording)
     static void onButton(const IPointer::SButtonEvent& ev, Event::SCallbackInfo& info) {
         const bool down = ev.state == WL_POINTER_BUTTON_STATE_PRESSED;
         if (!down && g_ours && ev.button == 272) {
@@ -137,6 +138,10 @@ namespace Edges {
             return;
         }
         g_held = down;
+        if (down && g_clicks) {
+            const auto q = g_pInputManager->getMouseCoordsInternal();
+            IPC::Socket2::sock()->postEvent({.event = "custom", .data = std::format("macos-click,{},{},{}", (int)q.x, (int)q.y, ev.button - 272)});
+        }
         if (!down || info.cancelled || ev.button != 272 || g_pInputManager->m_lastFocusOnLS || g_pSessionLockManager->isSessionLocked() || g_layoutManager->dragController()->target())
             return;
         const auto p = g_pInputManager->getMouseCoordsInternal();

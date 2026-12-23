@@ -110,6 +110,7 @@ Item {
         z: v.pane.renaming ? -1 : 1
         anchors.topMargin: 26
         pane: v.pane; view: l; dir: v.dir
+        onName: (x, y) => x > 44 && x < 12 + v.nameW
         at: (x, y) => x < 12 || x > l.width - 12 ? -1 : l.indexAt(20, y + l.contentY)
         within: r => { const o = []; let last = -2; for (let y = r.y; y <= r.y + r.height; y += 6) { const i = l.indexAt(20, y + l.contentY); if (i >= 0 && i !== last) { o.push(i); last = i; } } return o; }
     }
