@@ -1,7 +1,7 @@
 #!/bin/sh
 # lock.sh [instant] — hypridle's lock command. The shell's lock screen, or hyprlock when that is chosen
 # in System Settings or the shell doesn't answer.
-R="$HOME/.config/hypr/rices/macos"
+R="${RICE_ROOT:-$HOME/.config/hypr/rices/macos}"
 P="${MACOS_STATE:-$HOME/.local/state/macos}/prefs.json"
 pidof hyprlock >/dev/null && exit 0
 if ! grep -q '"lockEngine": *"hyprlock"' "$P" 2>/dev/null; then

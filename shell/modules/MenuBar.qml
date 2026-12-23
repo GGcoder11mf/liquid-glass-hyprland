@@ -217,7 +217,7 @@ Variants {
                         opacity: lit ? 1 : 0.45
                         Behavior on opacity { NumberAnimation { duration: 180 } }
                         visible: Prefs[BarItems.defs[k].key] && (k === "media" ? Media.player !== null && Media.playing && !(Prefs.island && Prefs.islandMedia)
-                               : k === "weather" ? Weather.temp !== "--" : k === "bluetooth" ? Bt.available : true)
+                               : k === "weather" ? Weather.temp !== "--" : k === "bluetooth" ? Bt.available : k === "shortcuts" ? Chains.bar.length > 0 : true)
                         symbol: k === "weather" ? Weather.currentIcon : k === "sound" ? Audio.icon : k === "network" ? Net.icon : k === "focus" ? Focus.icon
                               : k === "bluetooth" ? (Bt.on ? (Bt.connected.length ? "bluetooth_connected" : "bluetooth") : "bluetooth_disabled") : BarItems.defs[k].icon
                         label: k === "weather" ? Weather.temp + "°" : k === "load" ? Math.round(Stats.cpu * 100) + "%" : ""
@@ -235,6 +235,7 @@ Variants {
                             else if (k === "night") Shell.setNightShift(!Prefs.nightShift);
                             else if (k === "dark") Prefs.dark = !Prefs.dark;
                             else if (k === "capture") Cap.show("");
+                            else if (k === "shortcuts") Shell.openMenu("bar:shortcuts", Chains.menu, mapToItem(null, 0, 0).x + bar.modelData.x, Theme.barHeight + 3, false);
                             else if (k === "load") Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-suite", "monitor"]);
                         }
                         onHovered: if (bar.sliding && !open && panel) pressed()

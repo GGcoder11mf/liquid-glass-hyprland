@@ -60,7 +60,7 @@ void Os::load() {
     const auto o = QJsonDocument::fromJson(f.readAll()).object();
     if (o.isEmpty()) return;
     QVariantMap m;
-    for (const char* k : {"dark", "accent", "glassStyle", "reduceTransparency", "reduceMotion", "clock24h", "tiling", "contrast", "weekStart", "fahrenheit"})
+    for (const char* k : {"dark", "accent", "glassStyle", "reduceTransparency", "reduceMotion", "clock24h", "tiling", "contrast", "weekStart", "fahrenheit", "focusModes"})
         if (o.contains(QLatin1String(k))) m[QLatin1String(k)] = o[QLatin1String(k)].toVariant();
     if (m == m_prefs) return;
     m_prefs = m;
@@ -68,6 +68,7 @@ void Os::load() {
 }
 
 QString Os::home() const { return QDir::homePath(); }
+QString Os::rice() const { const QString r = qEnvironmentVariable("RICE_ROOT"); return r.isEmpty() ? QDir::homePath() + "/.config/hypr/rices/macos" : r; }      // a second copy to try things in
 QString Os::user() const {
     const passwd* p = getpwuid(getuid());
     const QString g = p ? QString::fromUtf8(p->pw_gecos).section(',', 0, 0) : QString();
@@ -103,7 +104,7 @@ void Os::placePopup(QObject* w, int x, int y, int rw, int rh, bool beside) {
 }
 void Os::shell(const QStringList& ipc) {
     if (qEnvironmentVariableIsSet("MACOS_TEST")) return;             // a test session must not talk to the real desktop
-    run("qs", QStringList{"-p", home() + "/.config/hypr/rices/macos/shell", "ipc", "call"} + ipc);
+    run("qs", QStringList{"-p", rice() + "/shell", "ipc", "call"} + ipc);
 }
 
 void Os::run(const QString& program, const QStringList& args, const QString& dir) { QProcess::startDetached(program, args, dir); }
@@ -118,16 +119,36 @@ void Os::job(const QStringList& cmd, const QJSValue& done) {
     connect(p, &QProcess::errorOccurred, this, [end](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) end(false); });
     p->start(cmd.value(0), cmd.mid(1));
 }
+void Os::feed(const QStringList& cmd, const QString& input, const QJSValue& done) {
+    auto* p = new QProcess(this);
+    auto end = [p, done](bool ok) { if (done.isCallable()) QJSValue(done).call({ok, QString::fromUtf8(p->readAllStandardOutput()).trimmed(), QString::fromUtf8(p->readAllStandardError()).trimmed()}); p->deleteLater(); };
+    connect(p, &QProcess::finished, this, [end](int c, QProcess::ExitStatus st) { end(c == 0 && st == QProcess::NormalExit); });
+    connect(p, &QProcess::errorOccurred, this, [end](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) end(false); });
+    p->start(cmd.value(0), cmd.mid(1));
+    p->write(input.toUtf8());
+    p->closeWriteChannel();
+}
+bool Os::feedNow(const QStringList& cmd, const QString& input) { QProcess p; p.start(cmd.value(0), cmd.mid(1)); p.write(input.toUtf8()); p.closeWriteChannel(); return p.waitForFinished(5000) && p.exitCode() == 0; }
+QVariantList Os::shortcuts() const {
+    const QString own = qEnvironmentVariable("RICE_SHORTCUTS"); QFile f(own.isEmpty() ? home() + "/.local/share/rice/shortcuts.json" : own); QVariantList r;
+    if (!f.open(QIODevice::ReadOnly)) return r;
+    for (const auto& v : QJsonDocument::fromJson(f.readAll()).object()["list"].toArray()) {
+        const auto o = v.toObject(); const auto st = o["steps"].toArray(); bool files = QJsonDocument(st).toJson().contains("{Input}");
+        if (!st.isEmpty()) for (const auto& k : st[0].toObject()) if (k.toString() == "{Result}") files = true;      // the first step works with what came in
+        r << QVariantMap{{"id", o["id"].toString()}, {"name", o["name"].toString()}, {"icon", o["icon"].toString("bolt")}, {"files", files}};
+    }
+    return r;
+}
 void Os::topics(const QString& lines, const QJSValue& done) {
     const QString py = home() + "/.local/share/macos-rice/depth/bin/python", m = home() + "/.local/share/macos-rice/models/topics.onnx";
     if (!QFile::exists(py) || !QFile::exists(m)) { if (done.isCallable()) QJSValue(done).call({false, QString(), QString()}); return; }
     auto* p = new QProcess(this);
     connect(p, &QProcess::finished, this, [p, done](int c, QProcess::ExitStatus) { if (done.isCallable()) QJSValue(done).call({c == 0, QString::fromUtf8(p->readAllStandardOutput()), QString()}); p->deleteLater(); });
-    p->start("nice", {"-n", "15", py, home() + "/.config/hypr/rices/macos/scripts/topics.py"});
+    p->start("nice", {"-n", "15", py, rice() + "/scripts/topics.py"});
     p->write(lines.toUtf8());
     p->closeWriteChannel();
 }
-void Os::quick(const QString& a, const QStringList& files, const QJSValue& done) { job(QStringList{home() + "/.config/hypr/rices/macos/scripts/quick.sh", a} + files, done); }
+void Os::quick(const QString& a, const QStringList& files, const QJSValue& done) { job(QStringList{rice() + "/scripts/quick.sh", a} + files, done); }
 void Os::open(const QString& t) {
     QString s = t;
     if (s.startsWith("file://")) s = QUrl(s).toLocalFile();

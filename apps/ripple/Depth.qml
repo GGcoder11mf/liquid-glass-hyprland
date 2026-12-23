@@ -42,7 +42,7 @@ Sheet {
             property real wSubject: s.mode === "near" ? 0 : 1
             Behavior on wNear { NumberAnimation { duration: Theme.med } }
             Behavior on wSubject { NumberAnimation { duration: Theme.med } }
-            fragmentShader: "file://" + Os.home + "/.config/hypr/rices/macos/shell/shaders/depthcut.frag.qsb"
+            fragmentShader: "file://" + Os.rice + "/shell/shaders/depthcut.frag.qsb"
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.SizeVerCursor; property real y0; property real a0; onPressed: m => { y0 = m.y; a0 = clock.at; } onPositionChanged: m => clock.at = Math.max(0.02, Math.min(0.7, a0 + (m.y - y0) / height)) }
         Rectangle {

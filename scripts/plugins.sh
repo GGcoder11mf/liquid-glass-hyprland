@@ -3,7 +3,7 @@
 #   plugins.sh check    rebuild only if Hyprland was updated since the last build
 #   plugins.sh build    always rebuild
 # liquidglass: from plugins/liquidglass (this rice).  hyprbars: from ~/.local/src/hyprland-plugins.
-R="$HOME/.config/hypr/rices/macos"
+R="${RICE_ROOT:-$HOME/.config/hypr/rices/macos}"
 P="$R/plugins"
 # the installed version, which is what a build is made for: right after a system update the running one is still the old
 H=/usr/include/hyprland/src/version.h

@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "suite.h"
 #include "os.h"
 #include <QClipboard>
@@ -100,6 +101,7 @@ QString Sys::folder(const QString& w) const {
 bool    Sys::exists(const QString& p) const { return QFileInfo::exists(p); }
 bool    Sys::mkdir(const QString& p) { return QDir().mkpath(p); }
 QString Sys::local(const QString& s) const { return s.startsWith("file:") ? QUrl(s).toLocalFile() : s; }
+void    Sys::answer(const QString& j) { if (!j.isEmpty()) { fputs(j.toUtf8().constData(), stdout); fflush(stdout); } QCoreApplication::exit(j.isEmpty() ? 1 : 0); }
 QUrl    Sys::url(const QString& p) const { return QUrl::fromLocalFile(p); }
 bool    Sys::trash(const QString& p) { return QFile::moveToTrash(p); }
 void    Sys::copyFiles(const QStringList& l) {

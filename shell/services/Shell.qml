@@ -148,7 +148,7 @@ Singleton {
     function hypr(lua: string): void { Quickshell.execDetached(["hyprctl", "eval", lua]); }
     function run(cmd: string): void { Quickshell.execDetached(["sh", "-c", cmd]); }
     function script(name: string, args: var): void {
-        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/hypr/rices/macos/scripts/" + name, ...(args ?? [])]);
+        Quickshell.execDetached([Quickshell.shellPath("..") + "/scripts/" + name, ...(args ?? [])]);
     }
 
     signal switcherStep(int dir)

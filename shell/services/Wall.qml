@@ -11,7 +11,7 @@ import Quickshell.Io
 // `mask` is the picture's depth map from scripts/depth.py: everything nearer than `cut` is drawn in front of the clock.
 Singleton {
     id: root
-    readonly property string rice: Quickshell.env("HOME") + "/.config/hypr/rices/macos"
+    readonly property string rice: Quickshell.shellPath("..")
     readonly property string dir: rice + "/wallpapers"
     readonly property string cache: Quickshell.env("HOME") + "/.cache/macos-rice"
 

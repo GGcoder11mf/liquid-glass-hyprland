@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Shortcuts
+GenericName=Automation
+Comment=Several things with one click, or by themselves
+Exec=@BIN@/rice-suite shortcuts
+Icon=rice.shortcuts
+Terminal=false
+Categories=Utility;Qt;
+Keywords=automation;workflow;macro;action;script;
+StartupWMClass=rice.shortcuts

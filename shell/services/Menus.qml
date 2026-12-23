@@ -13,7 +13,7 @@ Singleton {
     readonly property bool finder: app === "" || app === "thunar" || app === "org.kde.dolphin" || app === fileManager
     readonly property var win: Windows.activeClass ? Windows.active : null
     readonly property string fileManager: "rice.cove"
-    readonly property string filesCmd: Quickshell.env("HOME") + "/.config/hypr/rices/macos/scripts/files.sh"
+    readonly property string filesCmd: Quickshell.shellPath("..") + "/scripts/files.sh"
 
     function sendKeys(mods: string, key: string): void {
         const w = win;

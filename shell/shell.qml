@@ -15,6 +15,7 @@ ShellRoot {
     readonly property bool _focus: Focus.on
     readonly property bool _time: ScreenTime.loaded
     readonly property bool _backup: Backup.set
+    readonly property bool _chains: Chains.loaded
     readonly property bool _login: LoginItems.ready
     readonly property int _updates: Updates.count
     readonly property bool _ambience: Ambience.wanted

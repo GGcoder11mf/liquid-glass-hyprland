@@ -19,6 +19,7 @@ class Os : public QObject {
     QML_SINGLETON
     Q_PROPERTY(QVariantMap prefs READ prefs NOTIFY prefsChanged)
     Q_PROPERTY(QString home READ home CONSTANT)
+    Q_PROPERTY(QString rice READ rice CONSTANT)          // where the rice itself is
     Q_PROPERTY(QString user READ user CONSTANT)
   public:
     explicit Os(QObject* parent);          // no default constructor: QML must use create(), the shared instance
@@ -27,6 +28,7 @@ class Os : public QObject {
 
     QVariantMap prefs() const { return m_prefs; }
     QString     home() const;
+    QString rice() const;
     QString     user() const;
 
     // windows (Hyprland)
@@ -40,6 +42,9 @@ class Os : public QObject {
 
     Q_INVOKABLE void run(const QString& program, const QStringList& args = {}, const QString& dir = {});
     Q_INVOKABLE void job(const QStringList& cmd, const QJSValue& done);      // done(ok, output, error)
+    Q_INVOKABLE void feed(const QStringList& cmd, const QString& input, const QJSValue& done = {});      // the same, with something on its standard input
+    Q_INVOKABLE bool feedNow(const QStringList& cmd, const QString& input);                             // waits for it: for the last save before the window goes
+    Q_INVOKABLE QVariantList shortcuts() const;      // [{ id, name, icon, files: it works with what it is given }]
     Q_INVOKABLE void topics(const QString& lines, const QJSValue& done);                          // scripts/topics.py: what pages are about
     Q_INVOKABLE void quick(const QString& action, const QStringList& files, const QJSValue& done);      // scripts/quick.sh
     Q_INVOKABLE void open(const QString& pathOrUrl);         // default app

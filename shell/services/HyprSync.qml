@@ -8,7 +8,7 @@ import Quickshell.Hyprland
 // Hyprland live, and again after every config reload (Hyprland resets runtime values on reload).
 Singleton {
     id: root
-    readonly property string rice: Quickshell.env("HOME") + "/.config/hypr/rices/macos"
+    readonly property string rice: Quickshell.shellPath("..")
     readonly property string state: Prefs.stateDir
 
     readonly property var hyprKeys: ["glassStyle", "glassTint", "glassClarity", "glassPanelClarity", "glassWindowClarity", "glassRefraction", "glassBulb", "glassAberration", "glassBlur",

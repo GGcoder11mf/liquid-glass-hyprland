@@ -35,6 +35,7 @@ class Sys : public QObject {
     Q_INVOKABLE QUrl         url(const QString& path) const;
     Q_INVOKABLE bool         trash(const QString& p);
     Q_INVOKABLE void         copyFiles(const QStringList& paths);
+    Q_INVOKABLE void         answer(const QString& json);              // what a small question window prints before it goes; empty: nothing chosen
     Q_INVOKABLE void         reveal(const QString& path);
     // calculator
     Q_INVOKABLE QVariantMap  calc(const QString& e, bool deg, double ansHi, const QString& ans, const QVariantMap& vars) const;

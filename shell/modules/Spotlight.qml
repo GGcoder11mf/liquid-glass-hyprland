@@ -136,6 +136,7 @@ Scope {
         const out = [];
         const quick = Prefs.spotSystem ? actions.find(a => a.key === low) : null;
         if (quick) out.push(row(quick, "Quick Key"));
+        hits(Chains.list.map(s => ({ text: s.name, icon: s.icon, sub: "Shortcut", run: () => Chains.run(s.id) })), low).slice(0, 3).forEach((a, i) => out.push(row(a, first(i, "Shortcuts"))));
         const nt = q.match(/^(?:note|qn)\s+(.+)$/i);
         if (nt) out.push({ section: "Notes", title: "New note: “" + nt[1] + "”", sub: "", sym: "edit_note", run: () => Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-suite", "notes", "--new", nt[1]]) });
         const vm = q.match(/^(?:vol|volume)\s+(\d{1,3})\s*%?$/i);

@@ -33,7 +33,7 @@ Singleton {
     Process {
         id: first
         command: ["sh", "-c", 'd="$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE"; [ -d "$d" ] && [ ! -e "$d/macos-login-items" ] && [ $(($(date +%s) - $(stat -c %Y "$d/hyprland.lock" 2>/dev/null || stat -c %Y "$d"))) -lt 600 ] && : > "$d/macos-login-items" && echo go']
-        stdout: StdioCollector { onStreamFinished: if (text.trim() === "go") for (const id of Prefs.loginItems) root.open(id) }
+        stdout: StdioCollector { onStreamFinished: if (text.trim() === "go") { for (const id of Prefs.loginItems) root.open(id); Chains.fire("login", ""); } }
     }
     function open(id: string): void {
         const e = DesktopEntries.byId(id);

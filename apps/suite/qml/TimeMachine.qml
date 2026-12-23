@@ -6,7 +6,7 @@ Frame {
     id: w
     width: 1120; height: 740; minimumWidth: 760; minimumHeight: 520
     title: "Time Machine"
-    readonly property string py: Os.home + "/.config/hypr/rices/macos/scripts/backup.py"
+    readonly property string py: Os.rice + "/scripts/backup.py"
     property var disk: null                  // { mount, name, objects }
     property string path: ""                 // inside the home folder
     property var snaps: []                   // newest first

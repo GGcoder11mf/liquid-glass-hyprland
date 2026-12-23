@@ -9,6 +9,7 @@ Singleton {
         media:     { key: "barMedia",     name: "Now Playing",      icon: "music_note",        color: Theme.red },
         weather:   { key: "barWeather",   name: "Weather",          icon: "partly_cloudy_day", color: "#32ade6" },
         load:      { key: "barLoad",      name: "Processor",        icon: "speed",             color: "#34c759", sub: "How busy the processor is" },
+        shortcuts: { key: "barShortcuts", name: "Shortcuts",        icon: "layers",            color: "#5e5ce6", sub: "While one is set to show there" },
         capture:   { key: "barCapture",   name: "Screen Capture",   icon: "screenshot_region", color: "#8e8e93" },
         awake:     { key: "barAwake",     name: "Keep Awake",       icon: "coffee",            color: "#ff9f0a" },
         focus:     { key: "barFocus",     name: "Focus",            icon: "dark_mode",         color: "#5e5ce6" },

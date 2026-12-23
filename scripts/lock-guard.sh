@@ -1,7 +1,7 @@
 #!/bin/sh
 # lock-guard.sh SHELL_PID FLAG — runs while the shell's lock screen is up. If the shell crashes or stops
 # answering, the session stays locked and hyprlock takes over, so you can always type your password.
-R="$HOME/.config/hypr/rices/macos"; pid=$1; flag=$2
+R="${RICE_ROOT:-$HOME/.config/hypr/rices/macos}"; pid=$1; flag=$2
 : > "$flag"; n=0; bad=0
 while sleep 1; do
     [ -e "$flag" ] || exit 0          # properly unlocked

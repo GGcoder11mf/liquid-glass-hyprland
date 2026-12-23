@@ -27,6 +27,7 @@ Singleton {
     property var barOrder: []                // menu bar items, left to right (missing ones keep their usual place)
     property bool menuIcons: true
     property bool barFocus: false
+    property bool barShortcuts: true
     property bool barAwake: false
     property bool barDark: false
     property bool barNight: false
@@ -252,7 +253,7 @@ Singleton {
     property bool caffeine: false
     property var launches: ({})
 
-    readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassTint", "iconStyle", "iconTint", "barOrder", "ccItems", "hiddenApps", "barFocus", "menuIcons", "barAwake", "barDark", "barNight", "barCapture", "barLoad", "glassClarity", "glassRefraction", "glassBulb",
+    readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassTint", "iconStyle", "iconTint", "barOrder", "ccItems", "hiddenApps", "barFocus", "barShortcuts", "menuIcons", "barAwake", "barDark", "barNight", "barCapture", "barLoad", "glassClarity", "glassRefraction", "glassBulb",
         "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "stageManager", "rounding", "borders", "shadows",
         "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "keepSizes", "glassButtons", "clockOnDesktop", "snap", "edgeTiling", "snapAssist", "shelf",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",

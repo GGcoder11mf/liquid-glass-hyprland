@@ -241,6 +241,10 @@ FocusScope {
         if (l.length > 1 && every(/^pdf$/)) m.push({ text: "Merge PDFs", icon: "picture_as_pdf", action: run("merge") }, { sep: true });
         if (l.length === 1 && Fs.isDir(l[0])) m.push({ text: "What Takes Up Space…", icon: "data_usage", action: () => win.sizes(l[0]) });
         else if (!l.some(x => Fs.isDir(x))) m.push({ text: l.length > 1 ? "Copy Checksums" : "Copy Checksum", icon: "tag", action: run("sum", t => { Os.copyText(t); win.say("SHA-256 copied"); }) });
+        // the user's own shortcuts that work with what they are given
+        const own = Os.shortcuts().filter(s => s.files);
+        if (own.length && m.length) m.push({ sep: true });
+        for (const s of own) m.push({ text: s.name, icon: s.icon, action: () => { win.say("Running “" + s.name + "”"); Os.job(["python3", Os.rice + "/scripts/shortcuts.py", "run", s.id].concat(l), (ok, out, err) => { if (!ok && err) win.say(err); }); } });
         return { text: "Quick Actions", icon: "bolt", sub: m, hidden: m.length === 0 };
     }
 

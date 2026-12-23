@@ -52,7 +52,7 @@ Singleton {
         interval: 160                                                  // the toolbar must be gone from the picture
         onTriggered: {
             const s = Shell.screen, r = root.shown, geo = r.width ? `${r.x + (s?.x ?? 0)},${r.y + (s?.y ?? 0)} ${r.width}x${r.height}` : "";
-            const dir = Quickshell.env("HOME") + "/.config/hypr/rices/macos/scripts/", yes = b => b ? "yes" : "no";
+            const dir = Quickshell.shellPath("..") + "/scripts/", yes = b => b ? "yes" : "no";
             if (root.rec) Quickshell.execDetached([dir + "record.sh", "start", `${root.folder}/Screen Recording ${Qt.formatDateTime(new Date(), "yyyy-MM-dd 'at' HH.mm.ss")}.mp4`,
                 s?.name ?? "", geo || "full", String(Prefs.capFps), yes(Prefs.capPointer), yes(Prefs.capSystemAudio), Prefs.capMic]);
             else Quickshell.execDetached(["env", "CAP_DIR=" + root.folder, "CAP_CURSOR=" + (Prefs.capPointer && root.what === "screen" ? "1" : ""), "CAP_ROUND=" + (root.what === "window" ? Prefs.rounding : ""),
@@ -80,7 +80,7 @@ Singleton {
     Process { running: root.recording; command: ["systemd-inhibit", "--what=idle", "--who=macos-shell", "--why=Recording the screen", "sleep", "infinity"] }
 
     readonly property real born: Date.now()
-    Process { running: true; command: [Quickshell.env("HOME") + "/.config/hypr/rices/macos/scripts/record.sh", "check"]; onExited: { recFile.path = Prefs.stateDir + "/rec"; shotFile.path = Prefs.stateDir + "/shot"; } }
+    Process { running: true; command: [Quickshell.shellPath("..") + "/scripts/record.sh", "check"]; onExited: { recFile.path = Prefs.stateDir + "/rec"; shotFile.path = Prefs.stateDir + "/shot"; } }
     FileView {
         id: recFile
         watchChanges: true; printErrors: false

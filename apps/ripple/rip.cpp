@@ -408,7 +408,7 @@ void Rip::makeDefault() { QProcess::startDetached("xdg-settings", {"set", "defau
 QString Rip::wallpapers() const { const QString d = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/Wallpapers"; QDir().mkpath(d); return d; }
 void Rip::makeDepth(const QString& image) {
     // the same file names as shell/services/Wall.qml uses, so a wallpaper made here is ready at once on the desktop
-    const QString dir = QDir::homePath() + "/.cache/macos-rice/depth2", rice = QDir::homePath() + "/.config/hypr/rices/macos";
+    const QString dir = QDir::homePath() + "/.cache/macos-rice/depth2", rice = Os::instance()->rice();
     const QByteArray id = QCryptographicHash::hash((image + ":" + QString::number(QFileInfo(image).lastModified().toSecsSinceEpoch())).toUtf8(), QCryptographicHash::Sha1).toHex().left(16);
     const QString map = dir + "/" + id + ".png", json = dir + "/" + id + ".json";
     QDir().mkpath(dir);
