@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 box;       // centre x, centre y, half width, half height
     float radius;
     float goo;
+    vec4 bubble;    // second activity: centre x, centre y, radius, width of its neck
 };
 void main() {
     vec2 p = qt_TexCoord0 * size;
@@ -20,6 +21,11 @@ void main() {
     if (goo > 0.01) {
         float h = max(goo - abs(pill - edge), 0.0) / goo;
         d = min(pill, edge) - h * h * goo * 0.25;
+    }
+    if (bubble.z > 0.5) {
+        float b = length(p - bubble.xy) - bubble.z;
+        float k = max(bubble.w, 0.01), h = max(k - abs(d - b), 0.0) / k;
+        d = min(d, b) - h * h * k * 0.25;
     }
     fragColor = vec4(0.0, 0.0, 0.0, clamp(0.5 - d, 0.0, 1.0)) * qt_Opacity;
 }

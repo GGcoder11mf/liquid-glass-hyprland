@@ -32,5 +32,7 @@ ShellRoot {
     HotCorners {}
     Island {}
     LockScreen {}
+    Snap {}
+    ShelfPanel {}
     Settings {}
 }

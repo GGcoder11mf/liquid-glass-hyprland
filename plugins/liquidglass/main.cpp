@@ -46,6 +46,17 @@
 #include <string_view>
 #include <unordered_map>
 #include <hyprland/src/protocols/core/Compositor.hpp>
+#include <hyprland/src/layout/LayoutManager.hpp>
+#include <hyprland/src/layout/supplementary/DragController.hpp>
+#include <hyprland/src/layout/target/Target.hpp>
+#include <hyprland/src/managers/input/InputManager.hpp>
+#include <hyprland/src/desktop/view/window/Window.hpp>
+#include <hyprland/src/ipc/s2/S2.hpp>
+#include <hyprland/src/event/EventBus.hpp>
+#include <hyprland/src/protocols/core/DataDevice.hpp>
+#include <hyprland/src/desktop/state/FocusState.hpp>
+#include <hyprland/src/output/Monitor.hpp>
+#include <format>
 
 inline HANDLE         PHANDLE      = nullptr;
 inline CFunctionHook* g_pCtorHook  = nullptr;
@@ -271,6 +282,113 @@ static void hkFinish(const Render::GL::CAcrylicBlurMaterial* thisptr, Render::CR
     shader->setUniformFloat(SHADER_ACRYLIC_CLARITY, (code - 1) / 100.F);
 }
 
+// ── 3. dragging a window to an edge of the screen ──
+// Tells the shell (socket2 "custom" events) which part of the screen the window would fill if it were let go here:
+//   macos-snap,<zone>,<address>,<x>,<y>    the zone changed: fill left right tl tr bl br, or empty
+//   macos-drop,<zone>,<address>,<x>,<y>    let go
+// shell/modules/Snap.qml shows the glass preview, MAC.drop() in windows.lua places the window.
+static CHyprSignalListener g_dragMotion, g_dragEnd;
+static std::string         g_zone;
+static uintptr_t           g_dragged = 0;
+static Vector2D            g_dragFrom;
+
+static void tell(const char* what, const Vector2D& p) {
+    IPC::Socket2::sock()->postEvent({.event = "custom", .data = std::format("{},{},{:x},{},{}", what, g_zone, g_dragged, (int)p.x, (int)p.y)});
+}
+static void onDragMotion() {
+    const auto& dc = g_layoutManager->dragController();
+    const auto  t  = dc->target();
+    const auto  w  = t ? t->window() : nullptr;
+    if (!w || dc->mode() != MBIND_MOVE || !w->isFloating())
+        return;
+    const auto pos = g_pInputManager->getMouseCoordsInternal();
+    const auto m   = w->m_monitor.lock();
+    if (!m)
+        return;
+    if (g_dragged != (uintptr_t)w.get()) {
+        g_dragged  = (uintptr_t)w.get();
+        g_dragFrom = pos;
+        g_zone.clear();
+    }
+    const double x = pos.x - m->m_position.x, y = pos.y - m->m_position.y, W = m->m_size.x, H = m->m_size.y;
+    const double EDGE = g_zone.empty() ? 5 : 24;              // easy to stay in, hard to hit by accident
+    const bool   l = x <= EDGE, r = x >= W - 1 - EDGE, top = y <= EDGE, bottom = y >= H - 1 - EDGE;
+    std::string  z;
+    if (l || r)
+        z = y < H * 0.2 ? (l ? "tl" : "tr") : y > H * 0.8 ? (l ? "bl" : "br") : (l ? "left" : "right");
+    else if (top)
+        z = x < W * 0.12 ? "tl" : x > W * 0.88 ? "tr" : "fill";
+    else if (bottom && (x < W * 0.12 || x > W * 0.88))
+        z = x < W * 0.5 ? "bl" : "br";
+    if (z != g_zone) {
+        g_zone = z;
+        tell("macos-snap", pos);
+    }
+}
+static void onDragEnd() {
+    if (!g_dragged)
+        return;
+    const auto pos = g_pInputManager->getMouseCoordsInternal();
+    if (!g_zone.empty() || pos.distance(g_dragFrom) > 12)
+        tell("macos-drop", pos);
+    g_dragged = 0;
+    g_zone.clear();
+}
+
+// ── 4. dragging files, text or pictures ──
+//   macos-carry,shake,<x>,<y>   the pointer is shaken with something in hand: open the shelf (shell/modules/Shelf.qml)
+//   macos-carry,top,<x>,<y>     … or rests at the middle of the top edge
+//   macos-carry,end,<x>,<y>     let go
+static CHyprSignalListener g_mouseMove;
+static bool                g_carry = false, g_carryTold = false;
+static double              g_turnX = 0;
+static int                 g_dir = 0, g_turns = 0;
+static std::chrono::steady_clock::time_point g_turnAt, g_topAt;
+
+static void carry(const char* what, const Vector2D& p) {
+    IPC::Socket2::sock()->postEvent({.event = "custom", .data = std::format("macos-carry,{},{},{}", what, (int)p.x, (int)p.y)});
+}
+static void onMouse(const Vector2D& pos) {
+    if (!PROTO::data || !PROTO::data->dndActive()) {
+        if (g_carry) {
+            g_carry = false;
+            carry("end", pos);
+        }
+        return;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (!g_carry) {
+        g_carry = true;
+        g_carryTold = false;
+        g_dir = g_turns = 0;
+        g_turnX = pos.x;
+        g_turnAt = g_topAt = now;
+    }
+    if (g_carryTold)
+        return;
+    const double dx = pos.x - g_turnX;
+    if (g_dir == 0 || dx * g_dir > 0) {          // still the same way: the turning point moves along
+        if (g_dir == 0 && std::abs(dx) > 30)
+            g_dir = dx > 0 ? 1 : -1;
+        if (g_dir != 0)
+            g_turnX = pos.x;
+    } else if (std::abs(dx) > 45) {              // turned round
+        g_turns = now - g_turnAt < std::chrono::milliseconds(420) ? g_turns + 1 : 1;
+        g_turnAt = now;
+        g_dir = -g_dir;
+        g_turnX = pos.x;
+    }
+    const auto m    = Desktop::focusState()->monitor();
+    const bool atTop = m && pos.y - m->m_position.y < 34 && std::abs(pos.x - m->m_position.x - m->m_size.x / 2) < 260;
+    if (!atTop)
+        g_topAt = now;
+    if (g_turns >= 4 || (atTop && now - g_topAt > std::chrono::milliseconds(180))) {
+        carry(g_turns >= 4 ? "shake" : "top", pos);
+        g_carryTold = true;
+        g_turns = 0;
+    }
+}
+
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
 
 static CFunctionHook* hookByName(const std::string& name, const std::string& demangled, void* dest) {
@@ -303,8 +421,17 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     // optional: without it every surface simply uses the global clarity
     g_pFinishHook = hookByName("bindFinish", "CAcrylicBlurMaterial::bindFinish", (void*)&hkFinish);
 
+    g_dragMotion = g_layoutManager->dragController()->m_events.motion.listen([] { onDragMotion(); });
+    g_dragEnd    = g_layoutManager->dragController()->m_events.ended.listen([] { onDragEnd(); });
+
+    g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); });
+
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.5"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.6"};
 }
 
-APICALL EXPORT void PLUGIN_EXIT() {}
+APICALL EXPORT void PLUGIN_EXIT() {
+    g_dragMotion.reset();
+    g_dragEnd.reset();
+    g_mouseMove.reset();
+}

@@ -9,7 +9,7 @@ Column {
     readonly property var cornerOpts: [
         { value: "none", label: "—" }, { value: "mission", label: "Mission Control" }, { value: "launchpad", label: "Launchpad" },
         { value: "spotlight", label: "Spotlight" }, { value: "notifs", label: "Notification Centre" }, { value: "control", label: "Control Centre" },
-        { value: "desktop", label: "Desktop" }, { value: "lock", label: "Lock Screen" }, { value: "sleep", label: "Put Display to Sleep" }]
+        { value: "desktop", label: "Desktop" }, { value: "note", label: "Quick Note" }, { value: "clip", label: "Clipboard History" }, { value: "lock", label: "Lock Screen" }, { value: "sleep", label: "Put Display to Sleep" }]
 
     Group {
         title: "Dock"
@@ -39,6 +39,9 @@ Column {
         SSlider { label: "Inactive window opacity"; key: "inactiveOpacity"; from: 0.5; to: 1; step: 0.01; fmt: v => Math.round(v * 100) + "%" }
         SToggle { label: "Dim inactive windows"; key: "dimInactive" }
         SToggle { label: "Focus follows mouse"; sub: "Off: click a window to focus it, like macOS"; key: "focusFollowsMouse" }
+        SToggle { label: "Drag windows to screen edges to tile"; sub: "Sides, corners and the top: the glass shows where the window will go"; key: "edgeTiling"; enabled: !Prefs.tiling }
+        SToggle { label: "Offer windows for the other half"; sub: "After a window takes one side, pick one for the other"; key: "snapAssist"; enabled: Prefs.edgeTiling && !Prefs.tiling }
+        SToggle { label: "Shelf"; sub: "Shake something you are dragging, or hold it at the top of the screen, to put it down for a moment"; key: "shelf" }
         SToggle { label: "Snap windows to edges and each other"; key: "snap" }
     }
 

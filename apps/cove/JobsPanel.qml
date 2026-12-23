@@ -15,6 +15,12 @@ Column {
             property bool grown: false
             Timer { interval: 350; running: true; onTriggered: c.grown = true }     // quick jobs never flash a card
             visible: grown && (k.state !== "done" || linger.running) || k.state === "conflict" || k.state === "failed"
+            // longer jobs also show in the desktop's island
+            property bool told: false
+            readonly property string jid: "cove" + String(k).replace(/[^0-9a-fx]/gi, "")
+            Timer { interval: 1500; repeat: true; triggeredOnStart: false; running: c.k.state === "running"; onTriggered: { interval = 1000; c.told = true; Os.shell(["shell", "progress", c.jid, c.k.icon, c.k.title, String(c.k.total > 0 ? Math.min(0.999, c.k.done / c.k.total) : -1), remain(c.k.eta) || c.k.detail]); } }
+            readonly property string st: k.state
+            onStChanged: if (told && (st === "done" || st === "failed" || st === "cancelled")) { told = false; Os.shell(st === "done" ? ["shell", "progress", jid, k.icon, k.title, "1", ""] : ["shell", "endprogress", jid]); }
             Timer { id: linger; interval: 900; running: c.k.state === "done" && c.grown }
             width: 330; height: col.implicitHeight + 22; radius: 14; color: Theme.sheet; border.width: 1; border.color: Theme.separator
             readonly property bool measured: k.total > 0

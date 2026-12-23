@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -19,14 +20,25 @@ PanelWindow {
     implicitWidth: 480
     implicitHeight: 220
     color: "transparent"
-    mask: Region { item: pill }
+    mask: Region { item: pill; Region { item: bub } }
 
     property var ev: null                      // current event { icon, title, sub, tint } or { volume: true }
     property bool hover: false
     readonly property bool hasMedia: Prefs.islandMedia && Media.player !== null && (Media.playing || lingering)
     property bool lingering: false
     readonly property bool hasTimer: Shell.timerEnd > 0
-    readonly property string mode: ev ? (ev.volume ? "volume" : "event") : hover && hasMedia ? "player" : hover && hasTimer ? "timerBig" : hasMedia ? "media" : hasTimer ? "timer" : ""
+    readonly property var task: Shell.tasks[Shell.tasks.length - 1] ?? null
+    // what is going on, most important first. The first has the pill, the next one a bubble beside it; scroll or click the bubble to swap
+    readonly property var acts: { const a = [task ? "task" : "", hasMedia ? "media" : "", hasTimer ? "timer" : "", Shelf.items.length && !Shelf.open ? "shelf" : ""].filter(x => x), k = a.length ? turn % a.length : 0; return a.slice(k).concat(a.slice(0, k)); }
+    property int turn: 0
+    readonly property string main: acts[0] ?? ""
+    readonly property string mode: ev ? (ev.volume ? "volume" : "event") : hover && main !== "shelf" ? ({ media: "player", timer: "timerBig", task: "taskBig" }[main] ?? "") : main
+    property string side: ""                    // in the bubble; kept while it is drawn back in
+    readonly property bool sideOn: out && acts.length > 1 && !ev && !hover
+    onSideOnChanged: if (sideOn) side = acts[1] ?? ""
+    onActsChanged: if (sideOn) side = acts[1] ?? side
+    property real st: sideOn ? 1 : 0
+    Behavior on st { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 420; easing.type: win.sideOn ? Easing.OutBack : Easing.InOutCubic; easing.overshoot: 1.1 } }
 
     // 0 = absorbed by the screen edge … 1 = hanging free
     readonly property bool out: mode !== "" && Shell.lockT < 0.05
@@ -78,11 +90,12 @@ PanelWindow {
         property vector4d box: Qt.vector4d(pill.x + pill.width / 2, pill.y + pill.height / 2, pill.width / 2, pill.height / 2)
         property real radius: Math.min(pill.height / 2, 38)
         property real goo: 40 * win.ss(0, 0.3, win.t) * (1 - win.ss(0.62, 0.98, win.t))
+        property vector4d bubble: Qt.vector4d(bub.x + 13, bub.y + 13, win.st > 0.01 ? 13 * Math.min(1, 0.4 + win.st * 0.6) : 0, 16 * win.ss(0, 0.3, win.st) * (1 - win.ss(0.6, 0.98, win.st)))
         fragmentShader: Qt.resolvedUrl("../shaders/island.frag.qsb")
     }
     Item {
         id: pill
-        readonly property var dim: ({ "": [90, 24], media: [win.hasTimer ? 270 : 200, 26], timer: [128, 26], event: [Math.max(230, Math.min(400, evT.implicitWidth + evS.implicitWidth + 84)), 40],
+        readonly property var dim: ({ "": [90, 24], media: [200, 26], task: [Math.min(230, taskT.implicitWidth + 88), 26], shelf: [96, 26], taskBig: [340, 84], timer: [128, 26], event: [Math.max(230, Math.min(400, evT.implicitWidth + evS.implicitWidth + 84)), 40],
             volume: [260, 36], player: [390, 176], timerBig: [280, 78] })[win.out ? win.mode : ""] ?? [90, 24]
         anchors.horizontalCenter: parent.horizontalCenter
         y: -(height + 3) + (height + 5) * win.t
@@ -91,6 +104,9 @@ PanelWindow {
         Behavior on width { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 380; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
         Behavior on height { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 340; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
 
+        WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: if (!swapped.running && win.acts.length > 1) { swapped.start(); win.turn++; } }
+        Timer { id: swapped; interval: 350 }
+        TapHandler { enabled: win.mode === "shelf"; onTapped: Shelf.open = true }
         HoverHandler { onHoveredChanged: { if (hovered) inT.restart(); else { inT.stop(); outT.restart(); } } }
         Timer { id: inT; interval: 160; onTriggered: { outT.stop(); win.hover = true; } }
         Timer { id: outT; interval: 260; onTriggered: win.hover = false }
@@ -130,8 +146,30 @@ PanelWindow {
             on: win.face === "media" && win.t > (win.out ? 0.6 : 0.88)
             Art { x: 5; anchors.verticalCenter: parent.verticalCenter; sz: 18 }
             Txt { x: 30; anchors.verticalCenter: parent.verticalCenter; width: 128; text: Media.title; color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold }
-            Txt { visible: win.hasTimer; anchors.right: wv.left; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: win.leftText; color: Theme.orange; font.pixelSize: 12; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
             Wave { id: wv; anchors.right: parent.right; anchors.rightMargin: 10; anchors.verticalCenter: parent.verticalCenter }
+        }
+        // compact: something under way, the shelf
+        Face {
+            on: win.face === "task" && win.t > (win.out ? 0.6 : 0.88)
+            Sym { x: 8; anchors.verticalCenter: parent.verticalCenter; text: win.shownTask?.icon ?? ""; size: 16; fill: 1; color: Theme.accent }
+            Txt { id: taskT; x: 30; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 64; text: win.shownTask?.title ?? ""; textFormat: Text.PlainText; color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold }
+            Ring { anchors.right: parent.right; anchors.rightMargin: 5; anchors.verticalCenter: parent.verticalCenter; part: win.shownTask?.value ?? 0; ink: Theme.accent }
+        }
+        Face {
+            on: win.face === "shelf" && win.t > (win.out ? 0.6 : 0.88)
+            Sym { x: 9; anchors.verticalCenter: parent.verticalCenter; text: "move_to_inbox"; size: 16; fill: 1; color: "white" }
+            Txt { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: Shelf.items.length === 1 ? "1 item" : Shelf.items.length + " items"; color: "white"; font.pixelSize: 11; font.weight: Font.DemiBold }
+        }
+        Face {
+            on: win.face === "taskBig" && win.t > (win.out ? 0.6 : 0.88)
+            Sym { x: 20; y: 18; text: win.shownTask?.icon ?? ""; size: 26; fill: 1; color: Theme.accent }
+            Txt { x: 58; y: 15; width: 214; text: win.shownTask?.title ?? ""; textFormat: Text.PlainText; color: "white"; font.weight: Font.DemiBold }
+            Txt { x: 58; y: 33; width: 214; text: win.shownTask?.note ?? ""; textFormat: Text.PlainText; color: "#a1a1a6"; font.pixelSize: 11 }
+            Txt { anchors.right: parent.right; anchors.rightMargin: 20; y: 20; visible: (win.shownTask?.value ?? -1) >= 0; text: Math.round((win.shownTask?.value ?? 0) * 100) + "%"; color: "white"; font.pixelSize: 17; font.weight: Font.DemiBold; font.features: { "tnum": 1 } }
+            Rectangle {
+                x: 20; y: 60; width: parent.width - 40; height: 6; radius: 3; color: "#3a3a3c"
+                Rectangle { height: 6; radius: 3; color: Theme.accent; width: parent.width * Math.max(0, win.shownTask?.value ?? 0); Behavior on width { NumberAnimation { duration: 400 } } }
+            }
         }
         // compact: timer
         Face {
@@ -193,5 +231,39 @@ PanelWindow {
                 K { s: "fast_forward"; onHit: Media.next() }
             }
         }
+    }
+
+    property var shownTask: null                // kept while the pill is pulled in
+    onTaskChanged: if (task) shownTask = task
+
+    component Ring: Item {
+        id: ring
+        property real part: 0                   // < 0: it turns
+        property color ink: "white"
+        width: 17; height: 17
+        Shape {
+            anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
+            RotationAnimation on rotation { running: ring.part < 0 && win.visible; from: 0; to: 360; duration: 1000; loops: Animation.Infinite }
+            ShapePath { strokeWidth: 2.4; strokeColor: "#48484a"; fillColor: "transparent"; PathAngleArc { centerX: 8.5; centerY: 8.5; radiusX: 7; radiusY: 7; startAngle: 0; sweepAngle: 360 } }
+            ShapePath { strokeWidth: 2.4; strokeColor: ring.ink; capStyle: ShapePath.RoundCap; fillColor: "transparent"; PathAngleArc { centerX: 8.5; centerY: 8.5; radiusX: 7; radiusY: 7; startAngle: -90; sweepAngle: 360 * (ring.part < 0 ? 0.28 : Math.max(0.02, ring.part)) } }
+        }
+    }
+    // the bubble beside the pill: drips off its right end
+    Item {
+        id: bub
+        width: 26; height: 26
+        x: pill.x + pill.width - 26 + 34 * win.st
+        y: pill.y + Math.min(pill.height, 26) / 2 - 13
+        opacity: win.ss(0.55, 0.95, win.st)
+        visible: opacity > 0
+        ClippingRectangle {
+            anchors.centerIn: parent; visible: win.side === "media"; width: 18; height: 18; radius: 9; color: "#2c2c2e"
+            Image { anchors.fill: parent; source: Media.art; sourceSize: Qt.size(64, 64); fillMode: Image.PreserveAspectCrop; asynchronous: true }
+            Sym { anchors.centerIn: parent; visible: Media.art === ""; text: "music_note"; size: 12; fill: 1; color: "white" }
+        }
+        Ring { anchors.centerIn: parent; visible: win.side === "timer"; part: Shell.timerLength > 0 ? win.left / Shell.timerLength : 0; ink: Theme.orange }
+        Ring { anchors.centerIn: parent; visible: win.side === "task"; part: win.shownTask?.value ?? 0; ink: Theme.accent }
+        Txt { anchors.centerIn: parent; visible: win.side === "shelf"; text: Shelf.items.length; color: "white"; font.pixelSize: 11; font.weight: Font.Bold }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: win.turn += 1 }
     }
 }

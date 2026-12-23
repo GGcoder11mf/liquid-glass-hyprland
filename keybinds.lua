@@ -22,6 +22,7 @@ local browser = "zen-browser"
 
 -- ── Spotlight, Launchpad, Mission Control ───────────────────
 b(mod .. " + Space",          global("spotlight"),  "System › Spotlight search")
+b(mod .. " + V",              global("clipboard"),  "System › Clipboard history")
 b(mod .. " + A",              global("launchpad"),  "System › Launchpad")
 b(mod .. " + Up",             global("mission"),    "System › Mission Control")
 -- ⌘Tab: the compositor itself watches for ⌘ being let go (hl.is_key_down), so a quick ⌘Tab tap always
@@ -67,6 +68,7 @@ b(mod .. " + Return",         exec(term),    "Apps › Terminal")
 b(mod .. " + T",              exec(term),    "Apps › Terminal")
 b(mod .. " + E",              exec(files),   "Apps › Finder (files)")
 b(mod .. " + B",              exec(browser), "Apps › Browser")
+b(mod .. " + SHIFT + N",      exec("$HOME/.local/bin/rice-suite notes --new"), "Apps › Quick note")
 
 -- ── Windows (⌘Q ⌘W ⌘M ⌘H like macOS) ────────────────────────
 b(mod .. " + Q",              during_switch("switcherQuit", MAC.quit_app), "Windows › Quit app (all its windows)")
@@ -96,7 +98,9 @@ b(mod .. " + SHIFT + Left",   hl.dsp.window.move({ workspace = "r-1" }), "Deskto
 b(mod .. " + SHIFT + Right",  hl.dsp.window.move({ workspace = "r+1" }), "Desktops › Move window to next desktop")
 for i = 1, 9 do
     b(mod .. " + " .. i,           hl.dsp.focus({ workspace = i }),       "Desktops › Desktop " .. i)
-    b(mod .. " + SHIFT + " .. i,   hl.dsp.window.move({ workspace = i }), "Desktops › Move window to desktop " .. i)
+    b(mod .. " + ALT + " .. i,     hl.dsp.window.move({ workspace = i }), "Desktops › Move window to desktop " .. i)
+    -- ⇧⌘3 ⇧⌘4 ⇧⌘5 are the screenshots
+    if i < 3 or i > 5 then b(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }), "Desktops › Move window to desktop " .. i) end
 end
 b(mod .. " + mouse_down",     hl.dsp.focus({ workspace = "e+1" }), "Desktops › Next desktop (scroll)")
 b(mod .. " + mouse_up",       hl.dsp.focus({ workspace = "e-1" }), "Desktops › Previous desktop (scroll)")
@@ -107,6 +111,7 @@ b(mod .. " + SHIFT + 4",        exec(S .. "screenshot.sh area"),         "Screen
 b(mod .. " + SHIFT + 5",        exec(S .. "screenshot.sh edit"),         "Screenshots › Selection, then mark up")
 b(mod .. " + CTRL + SHIFT + 3", exec(S .. "screenshot.sh screen copy"),  "Screenshots › Whole screen, also copy")
 b(mod .. " + CTRL + SHIFT + 4", exec(S .. "screenshot.sh area copy"),    "Screenshots › Selection, also copy")
+b(mod .. " + SHIFT + O",        exec(S .. "ocr.sh"),                     "Screenshots › Copy the text in a selection")
 b("Print",                      exec(S .. "screenshot.sh area"),         "Screenshots › Selection")
 b("SHIFT + Print",              exec(S .. "screenshot.sh screen"),       "Screenshots › Whole screen")
 

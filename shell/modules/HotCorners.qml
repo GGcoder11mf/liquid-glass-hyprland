@@ -16,6 +16,8 @@ Scope {
         case "notifs": Shell.togglePopup("notifs", -1); break;
         case "control": Shell.togglePopup("control", -1); break;
         case "desktop": Windows.showDesktop(); break;
+        case "note": Shell.run("\"$HOME/.local/bin/rice-suite\" notes --new"); break;
+        case "clip": Shell.spotlight("clip"); break;
         case "lock": Quickshell.execDetached(["loginctl", "lock-session"]); break;
         case "sleep": Shell.hypr('hl.dispatch(hl.dsp.dpms({ action = "off" }))'); break;
         }

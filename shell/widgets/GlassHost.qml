@@ -16,6 +16,8 @@ PanelWindow {
     property bool centered: false
     property real origin: centered ? 0.5 : 0 // from which part of its width it grows (0 left … 1 right)
     property color tint: Theme.glassThick
+    property bool through: false             // clicks go through it
+    property rect start                      // where it grows out of; empty: the corner given by origin and up
     property real radius: Theme.radiusMenu
     property int uid: 1                      // the lens is matched by surface size (±2 px): every host needs its own
     property int keys: WlrKeyboardFocus.Exclusive       // while it is open
@@ -40,9 +42,10 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     margins.bottom: -8 - 3 * uid                 // the code strip below hangs off the screen
     color: "transparent"
-    mask: Region { item: box }               // clicks only; the lens is read from the picture
+    mask: Region { item: host.through ? null : box }               // clicks only; the lens is read from the picture
 
     function seed(r: rect): rect {           // a drop of glass at the corner it comes out of
+        if (start.width > 0) return start;
         const w = Math.max(Math.min(r.width, 48), r.width * 0.42), h = Math.max(Math.min(r.height, 26), r.height * 0.3);
         return Qt.rect(r.x + (r.width - w) * origin, up ? r.y + r.height - h : r.y, w, h);
     }

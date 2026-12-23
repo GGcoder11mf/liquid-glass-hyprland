@@ -88,7 +88,7 @@ FocusScope {
         if (!l.length) { d.accepted = false; return; }
         d.accept(Qt.CopyAction);                         // the source must never delete: moving is done here
         if (target === "trash:") return Ops.trash(l);
-        if (win.dragCopy || !l.every(x => Ops.sameDrive(x, target))) return Ops.copy(l, target);
+        if (win.dragCopy || !(d.supportedActions & Qt.MoveAction) || !l.every(x => Ops.sameDrive(x, target))) return Ops.copy(l, target);
         const m = l.filter(x => (x.replace(/\/[^/]*$/, "") || "/") !== target);
         if (m.length) Ops.move(m, target);
     }

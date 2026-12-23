@@ -7,17 +7,17 @@ T=$HOME/.local/share/macos-rice/test; N=${MT_NAME:-}; I=$T/inst$N; ST=$T/state$N
 if [ -n "$N" ]; then [ -d "$ST" ] || cp -r $T/state "$ST"; sed "s#T .. \"/state\"#T .. \"/state$N\"#" $T/test.lua > "$CF"; fi
 mkdir -p "$ST"
 [ -f "$I" ] && . "$I"
-nest() { env -u DISPLAY HYPRLAND_INSTANCE_SIGNATURE="$NS" WAYLAND_DISPLAY="$NW" DBUS_SESSION_BUS_ADDRESS="$NB" MACOS_TEST=1 MACOS_STATE="$ST" "$@"; }
+nest() { env -u DISPLAY HYPRLAND_INSTANCE_SIGNATURE="$NS" WAYLAND_DISPLAY="$NW" DBUS_SESSION_BUS_ADDRESS="$NB" MACOS_TEST=1 MACOS_STATE="$ST" CLIPHIST_DB_PATH="$ST/cliphist.db" "$@"; }
 qspid() { for p in $(pgrep -x qs; pgrep -x quickshell; pgrep -f '^qs -p'); do tr '\0' '\n' < /proc/$p/environ 2>/dev/null | grep -q "^WAYLAND_DISPLAY=$NW$" && echo $p; done | sort -u | head -1; }
 case "$1" in
   start)
     before=$(hyprctl instances | awk '/^instance/{print $2}' | tr -d :)
-    hyprctl eval "hl.exec_cmd('dbus-run-session sh -c \"echo \\\\\$DBUS_SESSION_BUS_ADDRESS > $T/bus$N; exec Hyprland -c $CF\" > $T/nested$N.log 2>&1', { workspace = 'special:mactest silent', float = true, size = '1920 1080' })" >/dev/null
+    hyprctl eval "hl.exec_cmd('dbus-run-session sh -c \"echo \\\\\$DBUS_SESSION_BUS_ADDRESS > $T/bus$N; exec env $MT_ENV Hyprland -c $CF $MT_ARGS\" > $T/nested$N.log 2>&1', { workspace = 'special:mactest silent', float = true, size = '1920 1080' })" >/dev/null
     for _ in $(seq 60); do NS=$(hyprctl instances | awk '/^instance/{print $2}' | tr -d : | grep -vxF "$before"); [ -n "$NS" ] && break; sleep .1; done
     [ -z "$NS" ] && { echo "did not start"; tail -5 $T/nested$N.log; exit 1; }
     sleep .6; NW=$(hyprctl instances | grep -A4 "$NS" | awk '/wl socket/{print $3}'); NB=$(cat $T/bus$N)
     printf 'NS=%q\nNW=%q\nNB=%q\n' "$NS" "$NW" "$NB" > "$I"
-    nest hyprctl output create headless SHOT >/dev/null; nest hyprctl eval "hl.monitor({ output = 'WAYLAND-1', disabled = true })" >/dev/null; nest hyprctl reloadshaders $HOME/.config/hypr/rices/macos/shaders/hypr; "$0" restart ;;
+    nest hyprctl output create headless SHOT >/dev/null; nest hyprctl eval "hl.monitor({ output = 'WAYLAND-1', disabled = true })" >/dev/null; nest hyprctl reloadshaders $HOME/.config/hypr/rices/macos/shaders/hypr; [ -n "$MT_NOSHELL" ] || "$0" restart ;;
   stop) for p in $(pgrep -f "lock-guard.sh|^hyprlock"); do grep -qz "^MACOS_STATE=$ST\$" /proc/$p/environ 2>/dev/null && kill $p; done   # a test lock screen must not outlive its session
       p=$(pgrep -f "^Hyprland -c $CF"); [ -n "$p" ] && kill $p; rm -f "$I" ;;
   restart) while p=$(qspid) && [ -n "$p" ]; do kill -9 $p; sleep .1; done

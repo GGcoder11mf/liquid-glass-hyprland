@@ -7,7 +7,9 @@ import qs.services
 import qs.widgets
 
 // Spotlight: a glass search capsule and, below it, a separate glass results panel.
-// Apps · Calculator (qalc) · System actions · Files (fd, ~) · Web search. ↑↓ select, ↩ open, ⎋ close.
+// Apps · Calculator (qalc) · Actions and the menus of the app in front · Files (fd, ~) · Web search.
+// The four round buttons (⌃1 … ⌃4) narrow it to apps, recent files, actions or the clipboard history.
+// ↑↓ select, ↩ open or paste, ⎋ back / close. In the clipboard ⇧↩ only copies and ⌃⌫ forgets the entry.
 Scope {
     id: sp
     readonly property bool open: Shell.overlay === "spotlight"
@@ -16,48 +18,131 @@ Scope {
     property string calc: ""
     property bool ratesAsked: false
     property var files: []
-    readonly property real fieldW: 680
+    readonly property real fieldW: 500
+    readonly property real fullW: fieldW + modes.length * (fieldH + 8)
+    readonly property string mode: Shell.spotMode
+    readonly property var modes: [{ id: "apps", icon: "apps", name: "Applications" }, { id: "files", icon: "folder", name: "Files" }, { id: "actions", icon: "bolt", name: "Actions" }]
+        .concat(Prefs.spotClip ? [{ id: "clip", icon: "content_paste", name: "Clipboard" }] : [])
+    onModeChanged: { current = 0; if (mode === "files") recent.running = true; else if (mode === "clip") clipList.running = true; }
     readonly property real fieldH: 56
     readonly property real top: Math.round((Shell.screen?.height ?? 1080) * 0.22)
 
     onOpenChanged: {
         query = ""; calc = ""; files = []; current = 0;
         if (open) field.text = "";
+        else modeOff.restart();
     }
 
+    Timer { id: modeOff; interval: 200; onTriggered: if (!sp.open) Shell.spotMode = "" }      // once the glass is gone
+
+    // key: typed on its own it goes straight to the top ("dm" → dark mode)
     readonly property var actions: [
-        { text: "Lock Screen", icon: "lock", run: () => Quickshell.execDetached(["loginctl", "lock-session"]) },
-        { text: "Sleep", icon: "bedtime", run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
-        { text: "Restart…", icon: "restart_alt", run: () => Shell.confirm("restart") },
-        { text: "Shut Down…", icon: "power_settings_new", run: () => Shell.confirm("shutdown") },
-        { text: "Log Out…", icon: "logout", run: () => Shell.confirm("logout") },
-        { text: "System Settings", icon: "settings", run: () => Shell.openSettings("") },
-        { text: "Toggle Dark Mode", icon: "contrast", run: () => Prefs.dark = !Prefs.dark },
-        { text: "Toggle Night Shift", icon: "wb_twilight", run: () => Shell.setNightShift(!Prefs.nightShift) },
-        { text: "Toggle Tiling Mode", icon: "grid_view", run: () => Shell.setTiling(!Prefs.tiling) },
-        { text: "Toggle Do Not Disturb", icon: "dark_mode", run: () => Prefs.dnd = !Prefs.dnd },
-        { text: "Mission Control", icon: "view_quilt", run: () => Shell.toggleOverlay("mission") },
-        { text: "Launchpad", icon: "apps", run: () => Shell.toggleOverlay("launchpad") },
-        { text: "Empty Trash…", icon: "delete", run: () => Shell.confirm("trash") },
-        { text: "Take Screenshot", icon: "screenshot_region", run: () => Shell.script("screenshot.sh", ["edit"]) },
-        { text: "Pick Colour", icon: "colorize", run: () => Shell.run("sleep 0.3; hyprpicker -a -f hex") },
-        { text: "Keyboard Shortcuts", icon: "keyboard", run: () => Shell.openSettings("keyboard") }
-    ]
+        { key: "ls", text: "Lock Screen", icon: "lock", run: () => Quickshell.execDetached(["loginctl", "lock-session"]) },
+        { key: "sl", text: "Sleep", icon: "bedtime", run: () => Quickshell.execDetached(["systemctl", "suspend"]) },
+        { key: "rs", text: "Restart…", icon: "restart_alt", run: () => Shell.confirm("restart") },
+        { key: "sd", text: "Shut Down…", icon: "power_settings_new", run: () => Shell.confirm("shutdown") },
+        { key: "lo", text: "Log Out…", icon: "logout", run: () => Shell.confirm("logout") },
+        { key: "st", text: "System Settings", icon: "settings", run: () => Shell.openSettings("") },
+        { key: "dm", text: "Toggle Dark Mode", icon: "contrast", run: () => Prefs.dark = !Prefs.dark },
+        { key: "ns", text: "Toggle Night Shift", icon: "wb_twilight", run: () => Shell.setNightShift(!Prefs.nightShift) },
+        { key: "tm", text: "Toggle Tiling Mode", icon: "grid_view", run: () => Shell.setTiling(!Prefs.tiling) },
+        { key: "dnd", text: "Toggle Do Not Disturb", icon: "dark_mode", run: () => Prefs.dnd = !Prefs.dnd },
+        { key: "mc", text: "Mission Control", icon: "view_quilt", run: () => Shell.toggleOverlay("mission") },
+        { key: "lp", text: "Launchpad", icon: "apps", run: () => Shell.toggleOverlay("launchpad") },
+        { key: "et", text: "Empty Trash…", icon: "delete", run: () => Shell.confirm("trash") },
+        { key: "ss", text: "Take Screenshot", icon: "screenshot_region", run: () => Shell.script("screenshot.sh", ["edit"]) },
+        { key: "pc", text: "Pick Colour", icon: "colorize", run: () => Shell.run("sleep 0.3; hyprpicker -a -f hex") },
+        { key: "ks", text: "Keyboard Shortcuts", icon: "keyboard", run: () => Shell.openSettings("keyboard") },
+        { key: "qn", text: "Quick Note", icon: "edit_note", run: () => Shell.run("\"$HOME/.local/bin/rice-suite\" notes --new") },
+        { key: "ct", text: "Copy Text from Screen", icon: "text_fields", run: () => Shell.run("sleep 0.3; exec " + Menus.filesCmd.replace("files.sh", "ocr.sh")) },
+        { key: "dt", text: "Show Desktop", icon: "desktop_windows", run: () => Windows.showDesktop() },
+        { key: "ew", text: "Edit Widgets", icon: "widgets", run: () => Shell.widgetEdit = true },
+        { key: "nw", text: "Next Wallpaper", icon: "wallpaper", run: () => Wall.next() },
+        { key: "cg", text: "Switch Clear and Tinted Glass", icon: "blur_on", run: () => Prefs.glassStyle = Prefs.glassStyle === "clear" ? "tinted" : "clear" },
+        { key: "mu", text: "Mute or Unmute Sound", icon: "volume_off", run: () => Audio.toggleMute() },
+        { key: "pp", text: "Play or Pause", icon: "play_pause", run: () => Media.toggle() }
+    ].concat(!Prefs.spotClip ? [] : [{ key: "cc", text: "Clear Clipboard History", icon: "delete_sweep", run: () => { clips = []; Quickshell.execDetached(["sh", "-c", 'cliphist wipe; [ -d "$1" ] && find "$1" -maxdepth 1 -type f -delete', "wipe", clipDir]); } }])
+
+    // every command in the menus of the app in front
+    readonly property var commands: {
+        if (!open || !Prefs.spotMenus || !Windows.activeClass) return [];
+        const out = [], walk = (items, path) => { for (const i of items ?? []) {
+            if (i.sub) walk(i.sub, path + " › " + i.text);
+            else if (i.text && i.action && i.enabled !== false) out.push({ text: i.text, icon: i.icon ?? "menu_open", sub: Menus.appName + " › " + path, run: i.action });
+        } };
+        for (const t of ["File", "Edit", "View", "Window"]) walk(Menus.items(t), t);
+        return out;
+    }
+    function hits(list: var, q: string): var {
+        if (!q) return list;
+        const starts = [], rest = [];
+        for (const a of list) {
+            const t = a.text.toLowerCase();
+            if (a.key === q || t.startsWith(q)) starts.push(a); else if (t.split(/\s+/).some(w => w.startsWith(q)) || t.includes(q)) rest.push(a);
+        }
+        return starts.concat(rest);
+    }
+    function row(a: var, section: var): var { return { section: section, title: a.text, sub: a.sub ?? "", sym: a.icon, key: a.key ?? "", run: a.run }; }
+    function appRow(e: var, section: var): var { return { section: section, title: Apps.label(e), sub: Apps.label(e) !== e.name ? e.name : e.genericName || e.comment || "", icon: Apps.icon(e.id), run: () => Apps.launch(e) }; }
+    function fileRow(f: string, section: var): var { return { section: section, title: f.replace(/\/$/, "").split("/").pop(), sub: f.replace(Quickshell.env("HOME"), "~"), sym: f.endsWith("/") ? "folder" : "description", run: () => Menus.open(f) }; }
+
+    // clipboard history (cliphist): newest first; pictures get a thumbnail, kept in memory-backed /run only
+    property var clips: []
+    property int clipShots: 0
+    property bool onlyCopy: false
+    readonly property string clipDir: Quickshell.env("XDG_RUNTIME_DIR") + "/macos-clips" + (Quickshell.env("MACOS_TEST") ? "-test" : "")
+    Process {
+        id: clipList
+        command: ["cliphist", "list"]
+        stdout: StdioCollector { onStreamFinished: {
+            sp.clips = text.split("\n").filter(l => l).slice(0, 300).map(l => { const i = l.indexOf("\t"), t = l.slice(i + 1), m = t.match(/^\[\[ binary data (.+?) (png|jpe?g|gif|bmp|webp|tiff) (\d+)x(\d+) \]\]$/); return { id: l.slice(0, i), text: t, line: l, pic: m ? m[3] + " × " + m[4] : "" }; });
+            const pics = sp.clips.filter(c => c.pic).slice(0, 24).map(c => c.id);
+            if (pics.length) { clipPics.command = ["sh", "-c", 'mkdir -p -m 700 "$1"; d=$1; shift; for i; do [ -s "$d/$i" ] || cliphist decode "$i" > "$d/$i"; done', "clips", sp.clipDir, ...pics]; clipPics.running = true; }
+        } }
+    }
+    Process { id: clipPics; onExited: sp.clipShots++ }
+    Process { id: clipPut; onExited: (code) => { if (code === 0 && !sp.onlyCopy) pasteIn.restart(); } }
+    Timer { id: pasteIn; interval: 90; onTriggered: Menus.sendKeys(/^(foot|kitty|alacritty|org\.kde\.konsole|com\.mitchellh\.ghostty|org\.wezfurlong\.wezterm)/i.test(Windows.activeClass) ? "CTRL SHIFT" : "CTRL", "V") }
+    function forget(i: int): void {
+        const c = results[i]?.clip;
+        if (!c) return;
+        Quickshell.execDetached(["sh", "-c", 'printf "%s\\n" "$1" | cliphist delete; rm -f "$2"', "forget", c.line, clipDir + "/" + c.id]);
+        clips = clips.filter(x => x.id !== c.id);
+    }
+    readonly property var clipRows: mode !== "clip" ? [] : clips.filter(c => c.text.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 60).map((c, i) => ({
+        section: i === 0 ? "Clipboard" : undefined, clip: c, title: c.pic ? "Picture" : c.text.trim(), sub: c.pic, pic: c.pic && clipShots > 0 ? "file://" + clipDir + "/" + c.id : "",
+        sym: /^https?:\/\/\S+$/.test(c.text) ? "link" : /^#[0-9a-f]{6}$/i.test(c.text.trim()) ? "palette" : "notes", tint: /^#[0-9a-f]{6}$/i.test(c.text.trim()) ? c.text.trim() : "",
+        run: () => { clipPut.command = ["sh", "-c", 'cliphist decode "$1" | wl-copy', "put", c.id]; clipPut.running = true; } }))
+
+    property var recents: []
+    Process {
+        id: recent
+        command: ["sh", "-c", 'cd "$HOME"; for d in Desktop Documents Downloads Pictures Videos Music; do [ -d "$d" ] && set -- "$@" "$HOME/$d"; done; [ $# -gt 0 ] && fd -t f --changed-within 60d --max-depth 4 -E node_modules -0 . "$@" | xargs -0 -r stat -c "%Y %n" | sort -rn | head -14 | cut -d" " -f2-', "recent"]
+        stdout: StdioCollector { onStreamFinished: sp.recents = text.trim() ? text.trim().split("\n") : [] }
+    }
 
     // flat result list: { section?, title, sub, icon (theme) | sym (symbol), run }
     readonly property var results: {
-        const q = query.trim();
+        const q = query.trim(), low = q.toLowerCase(), first = (i, t) => i === 0 ? t : undefined;
+        if (mode === "clip") return clipRows;
+        if (mode === "apps") return (q ? Apps.search(q, 30) : Apps.list.slice().sort((a, b) => (Prefs.launches[b.id] ?? 0) - (Prefs.launches[a.id] ?? 0))).slice(0, 40).map((e, i) => appRow(e, first(i, q ? "Applications" : "Most Used")));
+        if (mode === "files") return (q.length >= 2 ? files : recents).map((f, i) => fileRow(f, first(i, q.length >= 2 ? "Files" : "Recent")));
+        if (mode === "actions") return hits(actions, low).map((a, i) => row(a, first(i, "Actions"))).concat(hits(commands, low).slice(0, 30).map((a, i) => row(a, first(i, Menus.appName))));
         if (!q) return [];
         const out = [];
+        const quick = Prefs.spotSystem ? actions.find(a => a.key === low) : null;
+        if (quick) out.push(row(quick, "Quick Key"));
+        const nt = q.match(/^(?:note|qn)\s+(.+)$/i);
+        if (nt) out.push({ section: "Notes", title: "New note: “" + nt[1] + "”", sub: "", sym: "edit_note", run: () => Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/rice-suite", "notes", "--new", nt[1]]) });
+        const vm = q.match(/^(?:vol|volume)\s+(\d{1,3})\s*%?$/i);
+        if (vm) out.push({ section: "Sound", title: "Set the volume to " + Math.min(100, vm[1]) + "%", sub: "", sym: "volume_up", run: () => Audio.setVolume(Math.min(100, vm[1]) / 100) });
         const tm = q.trim().match(/^timer\s+(\d+(?:\.\d+)?)\s*(s|sec|seconds?|m|min|minutes?|h|hours?)?\s*(.*)$/i);
         if (tm) { const u = (tm[2] ?? "m")[0].toLowerCase(), sec = Number(tm[1]) * (u === "s" ? 1 : u === "h" ? 3600 : 60); out.push({ section: "Timer", title: "Start a " + tm[1] + (u === "s" ? " second" : u === "h" ? " hour" : " minute") + " timer", sub: tm[3] || "Shown in the Dynamic Island", sym: "timer", run: () => Shell.startTimer(sec, tm[3] ?? "") }); }
         if (calc !== "" && Prefs.spotCalc) out.push({ section: "Calculator", title: calc, sub: q + " =", sym: "calculate", run: () => Quickshell.execDetached(["wl-copy", calc]) });
-        const apps = Apps.search(q, 6);
-        apps.forEach((e, i) => out.push({ section: i === 0 ? "Applications" : undefined, title: Apps.label(e), sub: Apps.label(e) !== e.name ? e.name : e.genericName || e.comment || "", icon: Apps.icon(e.id), run: () => Apps.launch(e) }));
-        const ql = q.toLowerCase();
-        const acts = !Prefs.spotSystem ? [] : actions.filter(a => a.text.toLowerCase().includes(ql) || a.text.toLowerCase().split(/\s+/).some(w => w.startsWith(ql))).slice(0, 4);
-        acts.forEach((a, i) => out.push({ section: i === 0 ? "System" : undefined, title: a.text, sub: "", sym: a.icon, run: a.run }));
-        (Prefs.spotFiles ? files : []).forEach((f, i) => out.push({ section: i === 0 ? "Files" : undefined, title: f.replace(/\/$/, "").split("/").pop(), sub: f.replace(Quickshell.env("HOME"), "~"), sym: f.endsWith("/") ? "folder" : "description", run: () => Menus.open(f) }));
+        Apps.search(q, 6).forEach((e, i) => out.push(appRow(e, first(i, "Applications"))));
+        if (Prefs.spotSystem) hits(actions, low).filter(a => a !== quick).slice(0, 4).forEach((a, i) => out.push(row(a, first(i, "Actions"))));
+        if (low.length >= 2) hits(commands, low).slice(0, 3).forEach((a, i) => out.push(row(a, first(i, Menus.appName))));
+        if (Prefs.spotFiles) files.slice(0, 5).forEach((f, i) => out.push(fileRow(f, first(i, "Files"))));
         const engines = { duckduckgo: "https://duckduckgo.com/?q=", google: "https://www.google.com/search?q=", bing: "https://www.bing.com/search?q=",
             brave: "https://search.brave.com/search?q=", startpage: "https://www.startpage.com/do/search?q=" };
         const engine = engines[Prefs.searchEngine] ?? engines.duckduckgo;
@@ -76,6 +161,7 @@ Scope {
 
     IpcHandler {
         target: "spotlight"
+        function mode(m: string): void { Shell.spotlight(m); }
         function search(q: string): void { if (!sp.open) Shell.toggleOverlay("spotlight"); field.text = q; }
     }
 
@@ -91,7 +177,7 @@ Scope {
                 calcProc.running = false; calcProc.running = true;
             } else sp.calc = "";
             if (q.length >= 2) {
-                fileProc.command = ["fd", "--max-results", "5", "--max-depth", "5", "-i", "--exclude", ".*", "--", q, Quickshell.env("HOME")];
+                fileProc.command = ["fd", "--max-results", sp.mode === "files" ? "40" : "5", "--max-depth", sp.mode === "files" ? "8" : "5", "-i", "--exclude", ".*", "--", q, Quickshell.env("HOME")];
                 fileProc.running = false; fileProc.running = true;
             } else sp.files = [];
         }
@@ -119,8 +205,8 @@ Scope {
         WlrLayershell.namespace: "macos-glass-spotlight:pill:clear"
         WlrLayershell.keyboardFocus: sp.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         exclusionMode: ExclusionMode.Ignore
-        anchors.top: true
-        margins.top: sp.top
+        anchors { top: true; left: true }
+        margins { top: sp.top; left: Math.round((screen.width - sp.fullW) / 2) }
         implicitWidth: sp.fieldW
         implicitHeight: sp.fieldH
         color: "transparent"
@@ -133,7 +219,7 @@ Scope {
                 id: glass
                 x: 20
                 anchors.verticalCenter: parent.verticalCenter
-                text: "search"
+                text: sp.modes.find(m => m.id === sp.mode)?.icon ?? "search"
                 size: 24
                 color: Theme.text2
             }
@@ -156,16 +242,19 @@ Scope {
                 Txt {
                     anchors.fill: parent
                     visible: field.text === ""
-                    text: "Spotlight Search"
+                    text: sp.mode === "clip" ? "Search the clipboard" : sp.mode ? "Search " + (sp.modes.find(m => m.id === sp.mode)?.name ?? "").toLowerCase() : "Spotlight Search"
                     font.family: Theme.display
                     font.pixelSize: 22
                     color: Theme.text3
                 }
                 Keys.onPressed: e => {
-                    if (e.key === Qt.Key_Escape) Shell.closeAll();
+                    if (e.key === Qt.Key_Escape) { if (field.text) field.text = ""; else if (sp.mode) Shell.spotMode = ""; else Shell.closeAll(); }
+                    else if (e.key === Qt.Key_Backspace && field.text === "" && sp.mode) Shell.spotMode = "";
+                    else if ((e.modifiers & Qt.ControlModifier) && e.key >= Qt.Key_1 && e.key < Qt.Key_1 + sp.modes.length) { const m = sp.modes[e.key - Qt.Key_1].id; Shell.spotMode = sp.mode === m ? "" : m; }
+                    else if (sp.mode === "clip" && (e.key === Qt.Key_Delete || (e.key === Qt.Key_Backspace && (e.modifiers & Qt.ControlModifier)))) sp.forget(sp.current);
                     else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier))) sp.current = Math.min(sp.results.length - 1, sp.current + 1);
                     else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab) sp.current = Math.max(0, sp.current - 1);
-                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) sp.activate(sp.current);
+                    else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) { sp.onlyCopy = (e.modifiers & Qt.ShiftModifier) !== 0; sp.activate(sp.current); }
                     else return;
                     e.accepted = true;
                 }
@@ -181,84 +270,129 @@ Scope {
         origin: 0.5
         shown: sp.open && sp.results.length > 0
         readonly property real sw: screen?.width ?? 1920
-        want: Qt.rect(Math.round((sw - sp.fieldW) / 2), sp.top + sp.fieldH + 8, sp.fieldW, list.height + 16)
+        want: Qt.rect(Math.round((sw - sp.fullW) / 2), sp.top + sp.fieldH + 8, sp.fullW, list.height + 16)
 
-        Column {
+        ListView {
             id: list
             x: 8; y: 8
             width: parent.width - 16
-            Repeater {
-                model: sp.shownResults
-                Column {
-                    id: res
-                    required property var modelData
-                    required property int index
-                    width: list.width
+            height: Math.min(460, sp.shownResults.reduce((a, r, i) => a + sp.rowH(r) + sp.headH(r, i), 0))
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: sp.shownResults
+            currentIndex: sp.current
+            highlightMoveDuration: Prefs.reduceMotion ? 0 : 110
+            highlightResizeDuration: 0
+            preferredHighlightBegin: 0; preferredHighlightEnd: height
+            highlightRangeMode: ListView.ApplyRange
+            cacheBuffer: 400
+            delegate: Column {
+                id: res
+                required property var modelData
+                required property int index
+                width: list.width
+                Txt {
+                    visible: res.modelData.section !== undefined
+                    height: sp.headH(res.modelData, res.index)
+                    leftPadding: 12; bottomPadding: 4
+                    verticalAlignment: Text.AlignBottom
+                    text: res.modelData.section ?? ""
+                    font.pixelSize: Theme.textSm
+                    font.weight: Font.DemiBold
+                    color: Theme.text2
+                }
+                Rectangle {
+                    id: row
+                    readonly property bool sel: sp.current === res.index
+                    readonly property color ink: sel ? Theme.accentInk : Theme.text
+                    width: parent.width
+                    height: sp.rowH(res.modelData)
+                    radius: 10
+                    color: sel ? Theme.accent : "transparent"
+                    Item {
+                        id: ic
+                        x: 10
+                        width: res.modelData.pic ? 84 : 28; height: res.modelData.pic ? 52 : 28
+                        anchors.verticalCenter: parent.verticalCenter
+                        IconImage { anchors.fill: parent; visible: !!res.modelData.icon; source: res.modelData.icon ?? ""; mipmap: true }
+                        ClippingRectangle {
+                            anchors.fill: parent; visible: !!res.modelData.pic; radius: 7; color: Theme.fill
+                            Image { anchors.fill: parent; source: res.modelData.pic ?? ""; sourceSize: Qt.size(168, 104); fillMode: Image.PreserveAspectCrop; asynchronous: true; cache: false }
+                        }
+                        Rectangle { anchors.centerIn: parent; visible: !!res.modelData.tint; width: 22; height: 22; radius: 11; color: res.modelData.tint || "transparent"; border.width: 1; border.color: Qt.alpha(row.ink, 0.3) }
+                        Sym { anchors.centerIn: parent; visible: !res.modelData.icon && !res.modelData.pic && !res.modelData.tint; text: res.modelData.sym ?? ""; size: 22; color: row.ink }
+                    }
                     Txt {
-                        visible: res.modelData.section !== undefined
-                        leftPadding: 12
-                        topPadding: res.index === 0 ? 2 : 8
-                        bottomPadding: 4
-                        text: res.modelData.section ?? ""
-                        font.pixelSize: Theme.textSm
-                        font.weight: Font.DemiBold
-                        color: Theme.text2
+                        id: t
+                        anchors.left: ic.right
+                        anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: Math.min(implicitWidth, parent.width * (res.modelData.sub ? 0.6 : 0.82))
+                        maximumLineCount: 1
+                        text: res.modelData.title
+                        textFormat: Text.PlainText
+                        font.pixelSize: Theme.textLg - 1
+                        font.weight: Font.Medium
+                        color: row.ink
+                    }
+                    Txt {
+                        anchors.left: t.right
+                        anchors.leftMargin: 10
+                        anchors.right: badge.left
+                        anchors.rightMargin: 10
+                        anchors.verticalCenter: parent.verticalCenter
+                        textFormat: Text.PlainText
+                        text: res.modelData.sub ? "— " + res.modelData.sub : ""
+                        color: row.sel ? Qt.alpha(Theme.accentInk, 0.75) : Theme.text2
                     }
                     Rectangle {
-                        id: row
-                        readonly property bool sel: sp.current === res.index
-                        width: parent.width
-                        height: 40
-                        radius: 10
-                        color: sel ? Theme.accent : "transparent"
-                        Item {
-                            id: ic
-                            x: 10
-                            width: 28; height: 28
-                            anchors.verticalCenter: parent.verticalCenter
-                            IconImage {
-                                anchors.fill: parent
-                                visible: !!res.modelData.icon
-                                source: res.modelData.icon ?? ""
-                                mipmap: true
-                            }
-                            Sym {
-                                anchors.centerIn: parent
-                                visible: !res.modelData.icon
-                                text: res.modelData.sym ?? ""
-                                size: 22
-                                color: row.sel ? Theme.accentInk : Theme.text
-                            }
-                        }
-                        Txt {
-                            id: t
-                            anchors.left: ic.right
-                            anchors.leftMargin: 12
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(implicitWidth, parent.width * 0.6)
-                            text: res.modelData.title
-                            font.pixelSize: Theme.textLg - 1
-                            font.weight: Font.Medium
-                            color: row.sel ? Theme.accentInk : Theme.text
-                        }
-                        Txt {
-                            anchors.left: t.right
-                            anchors.leftMargin: 10
-                            anchors.right: parent.right
-                            anchors.rightMargin: 14
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: res.modelData.sub ? "— " + res.modelData.sub : ""
-                            color: row.sel ? Qt.alpha(Theme.accentInk, 0.75) : Theme.text2
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onEntered: sp.current = res.index
-                            onClicked: sp.activate(res.index)
-                        }
+                        id: badge
+                        visible: width > 0
+                        anchors.right: parent.right; anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: k.text ? k.implicitWidth + 14 : 0; height: 20; radius: 6
+                        color: Qt.alpha(row.ink, 0.12)
+                        Txt { id: k; anchors.centerIn: parent; text: res.modelData.clip ? (row.sel ? "↩ Paste" : "") : (res.modelData.key ?? "").toUpperCase(); font.pixelSize: Theme.textSm; color: Qt.alpha(row.ink, 0.8) }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        // a list sliding under a resting pointer selects nothing
+                        onPositionChanged: m => { const p = mapToGlobal(m.x, m.y); if (sp.rest.x !== p.x || sp.rest.y !== p.y) { if (sp.rest.x >= 0) sp.current = res.index; sp.rest = p; } }
+                        onClicked: { sp.onlyCopy = false; sp.activate(res.index); }
                     }
                 }
+            }
+        }
+    }
+    property point rest: Qt.point(-1, -1)
+    function rowH(r: var): real { return r.pic ? 64 : 40; }
+    function headH(r: var, i: int): real { return r.section === undefined ? 0 : i === 0 ? 22 : 28; }
+
+    // ── the round buttons ──
+    Variants {
+        model: sp.modes
+        PanelWindow {
+            id: mb
+            required property var modelData
+            readonly property int n: sp.modes.findIndex(m => m.id === modelData.id)
+            readonly property bool on: sp.mode === modelData.id
+            screen: Shell.screen
+            visible: sp.open
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "macos-glass-spotmode:pill:clear"
+            exclusionMode: ExclusionMode.Ignore
+            anchors { top: true; left: true }
+            margins { top: sp.top; left: fieldWin.margins.left + sp.fieldW + 8 + n * (sp.fieldH + 8) }
+            implicitWidth: sp.fieldH; implicitHeight: sp.fieldH
+            color: "transparent"
+            Glass {
+                anchors.fill: parent
+                radius: height / 2
+                tint: mb.on ? Theme.accent : bm.containsMouse ? Theme.fill : Theme.glassThick
+                Sym { anchors.centerIn: parent; text: mb.modelData.icon; size: 24; fill: mb.on ? 1 : 0; color: mb.on ? Theme.accentInk : Theme.text; scale: bm.pressed ? 0.88 : 1; Behavior on scale { NumberAnimation { duration: 90 } } }
+                MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Shell.spotMode = mb.on ? "" : mb.modelData.id }
             }
         }
     }

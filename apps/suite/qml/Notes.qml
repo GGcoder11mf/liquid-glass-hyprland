@@ -55,8 +55,8 @@ Frame {
     Timer { id: saver; interval: 500; onTriggered: w.flush(false) }
     onClosing: { saver.stop(); if (path && ed.length === 0) { const p = path; path = ""; st.remove(p); } else flush(true); }
     onActiveChanged: if (!active && dirty) flush(false)
-    Component.onCompleted: { st.sort = Os.setting("sort", "modified"); const l = Os.setting("last", ""); if (Sys.args[0] === "--new") create(); else open(l && Sys.exists(l) ? l : st.notes[0]?.path ?? ""); }
-    Connections { target: Os; function onCommand(a) { if (a[0] === "--new") w.create(); } }
+    Component.onCompleted: { st.sort = Os.setting("sort", "modified"); const l = Os.setting("last", ""); if (Sys.args[0] === "--new") create(Sys.args[1]); else open(l && Sys.exists(l) ? l : st.notes[0]?.path ?? ""); }
+    Connections { target: Os; function onCommand(a) { if (a[0] === "--new") w.create(a[1]); } }
     Connections { target: Theme; function onDarkChanged() { st.style(ed.textDocument, Theme.dark, Theme.accent); } function onAccentChanged() { st.style(ed.textDocument, Theme.dark, Theme.accent); } }
     Shortcut { sequence: "Ctrl+N"; onActivated: w.create() }
     Shortcut { sequence: "Ctrl+T"; onActivated: w.daily() }

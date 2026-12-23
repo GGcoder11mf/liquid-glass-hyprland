@@ -21,8 +21,10 @@ local function place(w, x, y, ww, hh)
 end
 
 -- Sequoia-style tiling: fill / left / right / top / bottom halves, quarters, centre
-function MAC.tile(where)
-    local w = active()
+-- (also by dragging a window to an edge: plugins/liquidglass tells, shell/modules/Snap.qml shows, MAC.drop places)
+local before = {}           -- address → size before it was tiled: dragging it away gives that back
+function MAC.tile(where, w)
+    w = w or active()
     if not w then return end
     local g = 10
     local x, y, W, H = workarea(w, g)
@@ -40,7 +42,25 @@ function MAC.tile(where)
         return
     end
     local r = t[where]
-    if r then place(w, r[1], r[2], r[3], r[4]) end
+    if r then
+        if not before[w.address] then before[w.address] = { w.size.x or w.size[1], w.size.y or w.size[2] } end
+        place(w, r[1], r[2], r[3], r[4])
+    end
+end
+
+function MAC.drop(addr, zone, cx, cy)
+    if MAC.tiling then return end
+    for _, w in ipairs(hl.get_windows({ mapped = true })) do
+        if (w.address:gsub("^0x", "")) == addr then
+            if zone ~= "" then MAC.tile(zone, w) return end
+            local b = before[w.address]
+            if not b then return end
+            before[w.address] = nil
+            local x, y, sw = w.at.x or w.at[1], w.at.y or w.at[2], w.size.x or w.size[1]
+            place(w, cx - (cx - x) * b[1] / sw, y, b[1], b[2])          -- the pointer keeps its place on the title bar
+            return
+        end
+    end
 end
 
 -- Floating (macOS) <-> tiling (Hyprland) for every window, live

@@ -94,6 +94,7 @@ void Os::placePopup(QObject* w, int x, int y, int rw, int rh, bool beside) {
     w->setProperty("_q_waylandPopupConstraintAdjustment", uint(beside ? 4 | 2 : 8 | 1 | 2));   // flip x, slide y : flip y, slide x/y
 }
 void Os::shell(const QStringList& ipc) {
+    if (qEnvironmentVariableIsSet("MACOS_TEST")) return;             // a test session must not talk to the real desktop
     run("qs", QStringList{"-p", home() + "/.config/hypr/rices/macos/shell", "ipc", "call"} + ipc);
 }
 

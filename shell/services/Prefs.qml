@@ -39,6 +39,9 @@ Singleton {
     property real animSpeed: 1.0             // 0.5 slow … 2 fast
     property bool focusFollowsMouse: false
     property bool snap: true
+    property bool snapAssist: true           // … then offers the other windows for the other half
+    property bool shelf: true                // shake a drag, or hold it at the top of the screen: the shelf
+    property bool edgeTiling: true           // drag a window to an edge to fill that half or quarter
     property bool titlebars: true
     property int titlebarHeight: 32
     property bool titlebarIconsOnHover: true
@@ -161,19 +164,21 @@ Singleton {
     property bool islandEvents: true         // Bluetooth, volume, screenshots, Focus …
 
     // ── Misc ──
+    property bool spotClip: true             // Spotlight: clipboard history
+    property bool spotMenus: true            // … and the commands in the menus of the app in front
     property bool caffeine: false
     property var launches: ({})
 
     readonly property var _keys: ["dark", "autoDark", "accent", "glassStyle", "glassClarity", "glassRefraction", "glassBulb",
         "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
-        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "snap",
+        "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "snap", "edgeTiling", "snapAssist", "shelf",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",
         "dockLiquid", "dockAutohide", "minimizeEffect", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
         "menuBarBackground", "clock24h", "clockSeconds", "clockDate", "clockWeekday", "barMedia", "barSound", "barBluetooth",
         "barNetwork", "barSpotlight", "barTray", "barWeather", "dnd", "bannerSeconds", "notifPreviews", "nightShift",
         "nightShiftAuto", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
         "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "lockAfter",
-        "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "searchEngine",
+        "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "spotClip", "spotMenus", "searchEngine",
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
         "desktopClock", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
         "widgets", "widgetStyle", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents"]

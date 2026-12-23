@@ -27,6 +27,15 @@ Singleton {
     function lock(): void { run("loginctl lock-session"); }      // hypridle answers with scripts/lock.sh
 
     // Dynamic Island: short events and one running timer
+    // things under way (downloads, copies …) that an app reports: ipc call shell progress ID ICON TITLE 0…1 NOTE
+    property var tasks: []                   // { id, icon, title, value (< 0: unknown), note, at }
+    function progress(id: string, icon: string, title: string, value: real, note: string): void {
+        const old = tasks.find(t => t.id === id), t = { id: id, icon: icon, title: title, value: value, note: note, at: Date.now() };
+        if (value >= 1) { tasks = tasks.filter(x => x.id !== id); if (old) islandEvent("check_circle", title, "Done", Theme.green); }
+        else tasks = old ? tasks.map(x => x.id === id ? t : x) : tasks.concat([t]);
+    }
+    function endTask(id: string): void { tasks = tasks.filter(x => x.id !== id); }
+    Timer { interval: 15000; repeat: true; running: root.tasks.length > 0; onTriggered: root.tasks = root.tasks.filter(t => Date.now() - t.at < 60000) }     // an app that went away
     signal islandEvent(string icon, string title, string sub, color tint)
     property real timerEnd: 0                // ms since epoch, 0 = none
     property real timerLength: 0
@@ -91,6 +100,11 @@ Singleton {
         popup = ""; menuOwner = "";
         overlay = overlay === name ? "" : name;
     }
+    property string spotMode: ""             // Spotlight: "" everything, apps, files, actions, clip
+    function spotlight(mode: string): void {
+        if (overlay === "spotlight") { if (spotMode === mode) closeAll(); else spotMode = mode; return; }
+        toggleOverlay("spotlight"); spotMode = mode;
+    }
     function closeAll(): void { popup = ""; overlay = ""; menuOwner = ""; trayMenu = null; }
     function confirm(kind: string): void { closeAll(); confirmKind = kind; overlay = "confirm"; }
     // compositor-side state is applied by HyprSync whenever these prefs change
@@ -134,6 +148,8 @@ Singleton {
         function read(key: string): string { return JSON.stringify(Prefs[key]); }
         function reload(): void { if (!root.locked) Quickshell.reload(false); }
         function event(icon: string, title: string, sub: string): void { root.islandEvent(icon, title, sub, "transparent"); }
+        function progress(id: string, icon: string, title: string, value: real, note: string): void { root.progress(id, icon, title, value, note); }
+        function endprogress(id: string): void { root.endTask(id); }
         function timer(sec: real, name: string): void { root.startTimer(sec, name); }
         function clock(edit: bool): void { root.closeAll(); root.clockEdit = edit; }
         function widgets(edit: bool): void { root.closeAll(); root.widgetEdit = edit; }

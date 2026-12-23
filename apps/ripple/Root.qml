@@ -63,6 +63,11 @@ QtObject {
             property real at: Date.now()
             property real seen: 0
             property real speed: 0
+            property real told: 0                 // the desktop shows bigger downloads in its island
+            readonly property bool hush: String(req?.view?.profile?.offTheRecord ?? false) === "true"
+            function tell(v, t) { if (hush) return; const n = Date.now(); if (v < 1 && n - told < 1000) return; if (v >= 1 && !told) return; told = n; Os.shell(["shell", "progress", id0, "download", name, String(v), t]); }
+            property string id0: ""
+            Component.onCompleted: id0 = "ripple" + Date.now()
             function toggle() { paused ? req.resume() : req.pause(); paused = !paused; if (paused) note = "Paused"; }
             function stop() { req.cancel(); }
             readonly property Connections cn: Connections {
@@ -74,11 +79,13 @@ QtObject {
                     const v = (r - d.seen) / (now - d.at) * 1000; d.speed = d.speed ? d.speed * 0.7 + v * 0.3 : v; d.at = now; d.seen = r;
                     const s = tot > 0 && d.speed > 0 ? Math.round((tot - r) / d.speed) : 0;
                     d.note = Os.bytes(r) + (tot > 0 ? " of " + Os.bytes(tot) : "") + " · " + Os.bytes(d.speed) + "/s" + (s ? " · " + (s > 90 ? Math.round(s / 60) + " min" : s + " s") + " left" : "");
+                    if (tot > 8e6 || tot <= 0) d.tell(tot > 0 ? Math.min(0.999, d.part) : -1, d.note);
                 }
                 function onIsFinishedChanged() {
                     if (!d.req || !d.req.isFinished) return;
                     const st = d.req.state; d.live = false; d.done = st === WebEngineDownloadRequest.DownloadCompleted; d.failed = !d.done; d.part = 1;
                     d.note = d.done ? Os.bytes(d.req.totalBytes > 0 ? d.req.totalBytes : d.req.receivedBytes) : st === WebEngineDownloadRequest.DownloadCancelled ? "Cancelled" : "Failed: " + d.req.interruptReasonString;
+                    if (d.told) { if (d.done) d.tell(1, ""); else Os.shell(["shell", "endprogress", d.id0]); }
                     if (d.done && !root.windows.some(w => w.active)) Os.notify("Download finished", d.name, "rice.ripple");
                     if (d.then && d.done) d.then(d.path);
                     root.downs = root.downs.slice(); d.req = null;
