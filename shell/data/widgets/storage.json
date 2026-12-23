@@ -1,0 +1,1 @@
+{ "name": "Storage", "app": "rice.monitor", "icon": "hard_drive", "color": "#8e8e93", "sizes": ["s", "m", "l"], "every": 120, "run": ["python3", "{scripts}/widgets.py", "storage"], "open": ["rice-suite", "monitor"] }

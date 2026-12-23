@@ -1,0 +1,1 @@
+{ "name": "Websites", "app": "rice.ripple", "icon": "language", "color": "#5e5ce6", "sizes": ["s", "m", "l"], "every": 300, "run": ["python3", "{scripts}/widgets.py", "websites"], "open": ["rice-ripple"] }

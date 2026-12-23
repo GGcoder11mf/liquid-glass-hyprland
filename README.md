@@ -140,6 +140,17 @@ can't load, the rice still works: square-cornered lens and no titlebars until it
 - Minimising: `shell/modules/GenieLayer.qml` pours the window into the Dock; `MAC.minimize` parks it plainly if the shell doesn't answer.
 - Widgets: right-click the desktop › Edit Widgets…. Timers: type `timer 5m tea` in Spotlight.
 
+### Widgets from apps
+The gallery's **Apps** tab lists `shell/data/widgets/*.json` and `~/.local/share/rice/widgets/*.json` (yours win if the names match). One file per widget:
+
+```json
+{ "name": "Uptime", "icon": "timer", "color": "#34c759", "sizes": ["s", "m"], "every": 60,
+  "run": ["python3", "{here}/uptime.py"], "open": ["foot", "btop"] }
+```
+`icon` is a Material Symbol, `every` is in seconds, `{here}` is the file's folder; `MACOS_WIDGET_SIZE` (s, m, l) is set. Plain text from the command is shown as it is.
+JSON can have `title`, `big`, `sub`, `text`, `value` (0…1, a gauge), `line` (numbers, a curve) and `rows`: `[{ "icon", "title", "note", "value", "open", "dim" }]`.
+`open` is a file, an address or a command list. A widget runs with your rights, so only add ones you trust. It pauses in full screen and while locked.
+
 ## Testing changes safely
 `tools/test/mt start` (copy the folder to `~/.local/share/macos-rice/test` first and compile `input.c`) runs this rice in a hidden nested Hyprland with its own D-Bus and state, so the real
 desktop is never touched. `mt restart [SHELLDIR]`, `mt shot NAME`, `mt ipc …`, `mt hypr …`, `mt in` (pointer/keyboard script on

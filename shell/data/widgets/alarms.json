@@ -1,0 +1,1 @@
+{ "name": "Alarms & Timers", "app": "rice.clock", "icon": "alarm", "color": "#ff9f0a", "sizes": ["s", "m", "l"], "every": 30, "run": ["python3", "{scripts}/widgets.py", "alarms"], "open": ["rice-suite", "clock", "alarms"] }

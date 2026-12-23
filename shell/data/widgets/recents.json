@@ -1,0 +1,1 @@
+{ "name": "Recent Files", "app": "rice.cove", "icon": "draft", "color": "#0a84ff", "sizes": ["s", "m", "l"], "every": 60, "run": ["python3", "{scripts}/widgets.py", "recents"], "open": ["rice-cove"] }

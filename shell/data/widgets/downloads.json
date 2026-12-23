@@ -1,0 +1,1 @@
+{ "name": "Downloads", "app": "rice.cove", "icon": "download", "color": "#30b0c7", "sizes": ["s", "m", "l"], "every": 30, "run": ["python3", "{scripts}/widgets.py", "downloads"], "open": ["rice-cove"] }

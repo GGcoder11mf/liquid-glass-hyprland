@@ -119,6 +119,7 @@ Scope {
         id: gal
         property string tab: "Widgets"
         visible: Shell.widgetEdit
+        onVisibleChanged: if (visible) AppWidgets.load()
         screen: Shell.screen
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "macos-glass-gallery:r28:panel"
@@ -145,7 +146,7 @@ Scope {
                 Row {
                     x: 18; y: 12; spacing: 4
                     Repeater {
-                        model: ["Widgets", "Clocks"]
+                        model: AppWidgets.defs.length ? ["Widgets", "Apps", "Clocks"] : ["Widgets", "Clocks"]
                         Hover {
                             required property string modelData
                             readonly property bool on: gal.tab === modelData
@@ -155,7 +156,7 @@ Scope {
                         }
                     }
                 }
-                Txt { x: 200; y: 18; text: "Click a size to add it. Drag widgets on the desktop to move them."; color: Theme.text2 }
+                Txt { x: 270; y: 18; text: "Click a size to add it. Drag widgets on the desktop to move them."; color: Theme.text2 }
                 Rectangle {
                     anchors.right: parent.right; anchors.rightMargin: 16; y: 12
                     width: dl.implicitWidth + 28; height: 28; radius: 14; color: Theme.accent
@@ -167,7 +168,7 @@ Scope {
                     x: 8; y: 52; width: parent.width - 16; height: 228
                     orientation: ListView.Horizontal; spacing: 14; clip: true
                     leftMargin: 14; rightMargin: 14
-                    model: gal.tab === "Clocks" ? Desk.clockCards : Desk.types
+                    model: gal.tab === "Clocks" ? Desk.clockCards : gal.tab === "Apps" ? Desk.appCards : Desk.types
                     onModelChanged: { contentX = -14; parent.to = -14; }
                     cacheBuffer: 12000            // exact contentWidth: cards have different widths
                     Behavior on contentX { enabled: !lv.moving; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }

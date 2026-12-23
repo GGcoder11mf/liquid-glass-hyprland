@@ -27,11 +27,14 @@ Singleton {
         { type: "battery", name: "Batteries", icon: "battery_full", sizes: ["s", "m"] },
         { type: "notes", name: "Notes", icon: "sticky_note_2", sizes: ["s", "m", "l", "e"] },
         { type: "reminders", name: "Reminders", icon: "checklist", sizes: ["s", "m", "l"] },
-        { type: "photo", name: "Photos", icon: "image", sizes: ["s", "m", "l", "e"] }
+        { type: "photo", name: "Photos", icon: "image", sizes: ["s", "m", "l", "e"] },
+        { type: "stocks", name: "Stocks", icon: "trending_up", sizes: ["s", "m", "l"] }
     ]
+    // what apps and scripts offer (shell/data/widgets, ~/.local/share/rice/widgets), as gallery cards
+    readonly property var appCards: AppWidgets.defs.map(d => ({ type: "app", name: d.name, icon: d.icon ?? "widgets", sizes: d.sizes, cfg: { app: d.id } }))
     // every clock face that suits a widget, as gallery cards
     readonly property var clockCards: Clocks.faces.filter(f => f.w).map(f => ({ type: "digital", name: f.name, icon: "schedule", sizes: f.w.split(""), cfg: { face: f.id } }))
-    function info(t: string): var { return types.find(x => x.type === t) ?? (t === "digital" ? { type: "digital", name: "Digital Clock", icon: "schedule", sizes: ["s", "m", "l", "t", "x"] } : types[0]); }
+    function info(t: string): var { return types.find(x => x.type === t) ?? (t === "app" ? { type: "app", name: "App Widget", icon: "widgets", sizes: ["s", "m", "l"] } : null) ?? (t === "digital" ? { type: "digital", name: "Digital Clock", icon: "schedule", sizes: ["s", "m", "l", "t", "x"] } : types[0]); }
 
     property string dragId: ""               // widget being dragged; a ghost follows the pointer
     property real dragX: 0
@@ -92,8 +95,8 @@ Singleton {
     }
     function menu(id: string): var {
         const d = Prefs.widgetData[id], i = info(d.type), names = sizeNames;
-        const face = d.type === "digital" ? Clocks.info(d.cfg?.face ?? "classic") : null, sizes = face ? face.w.split("") : i.sizes;
-        const m = [{ header: face ? face.name : i.name }];
+        const face = d.type === "digital" ? Clocks.info(d.cfg?.face ?? "classic") : null, app = d.type === "app" ? AppWidgets.info(d.cfg?.app) : null, sizes = face ? face.w.split("") : app?.sizes ?? i.sizes;
+        const m = [{ header: face ? face.name : app?.name ?? i.name }];
         if (face) {
             for (const g of Clocks.groups) {
                 const l = Clocks.faces.filter(f => f.group === g && f.w?.includes(d.size));
@@ -104,6 +107,7 @@ Singleton {
         }
         if (sizes.length > 1) for (const s of sizes) m.push({ text: names[s], checked: d.size === s, action: () => resize(id, s) });
         if (d.type === "photo") m.push({ sep: true }, { text: "Next Photo", action: () => cfg(id, "n", (d.cfg?.n ?? 0) + 1) });
+        if (d.type === "stocks") m.push({ sep: true }, { text: "Edit Watchlist", checked: Stocks.editing === id, action: () => Stocks.editing = Stocks.editing === id ? "" : id });
         m.push({ sep: true }, { text: "Edit Widgets…", icon: undefined, action: () => Shell.widgetEdit = true }, { text: "Remove Widget", action: () => remove(id) });
         return m;
     }
