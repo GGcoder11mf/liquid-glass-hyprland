@@ -201,6 +201,15 @@ Singleton {
     // ── Misc ──
     property var emojiRecent: ["😀", "❤️", "👍", "🎉", "🔥", "😂", "✨", "🙏", "👀"]
     property string emojiTone: ""
+    // Accessibility
+    property bool contrast: false
+    property int pointerSize: 24
+    property string colorFilter: ""          // gray protan deutan tritan
+    property real colorFilterAmount: 1
+    property bool invertColors: false
+    property bool stickyKeys: false
+    property bool zoomKeys: true
+    property real voiceRate: 1
     property bool replaceText: true
     property var replacements: [{ from: "omw", to: "On my way!" }]      // Typer.qml
     property bool spotClip: true             // Spotlight: clipboard history
@@ -221,7 +230,8 @@ Singleton {
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
         "desktopClock", "deskIcons", "deskStacks", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
-        "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements"]
+        "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps", "emojiRecent", "emojiTone", "replaceText", "replacements",
+        "contrast", "pointerSize", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys", "voiceRate"]
     property bool loaded: false
     readonly property var defaults: ({})
 

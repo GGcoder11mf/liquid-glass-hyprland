@@ -106,6 +106,12 @@ for i = 1, 9 do
     -- ⇧⌘3 ⇧⌘4 ⇧⌘5 are the screenshots
     if i < 3 or i > 5 then b(mod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }), "Desktops › Move window to desktop " .. i) end
 end
+b(mod .. " + ALT + equal",      function() MAC.magnify(1.25) end, "Accessibility › Zoom in")
+b(mod .. " + ALT + minus",      function() MAC.magnify(0.8) end,  "Accessibility › Zoom out")
+b(mod .. " + ALT + 0",          function() MAC.magnify(0) end,    "Accessibility › Zoom on or off")
+b(mod .. " + CTRL + mouse_up",   function() MAC.magnify(1.12) end, "Accessibility › Zoom in (scroll)")
+b(mod .. " + CTRL + mouse_down", function() MAC.magnify(0.89) end, "Accessibility › Zoom out (scroll)")
+b("ALT + Escape",               global("speak"),       "Accessibility › Read the selection aloud, or stop")
 b(mod .. " + mouse_down",     hl.dsp.focus({ workspace = "e+1" }), "Desktops › Next desktop (scroll)")
 b(mod .. " + mouse_up",       hl.dsp.focus({ workspace = "e-1" }), "Desktops › Previous desktop (scroll)")
 

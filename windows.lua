@@ -219,3 +219,13 @@ function MAC.frames()
     end
     hl.dispatch(hl.dsp.event("macos-frames," .. table.concat(out, ";")))
 end
+
+-- ── screen zoom (System Settings › Accessibility) ──
+-- ⌥⌘= closer, ⌥⌘- back, ⌥⌘0 there and back again, ⌃⌘ and the wheel. The picture follows the pointer.
+local zoom, last = 1, 2
+function MAC.magnify(step)
+    if MAC.zoom_keys == false and zoom == 1 then return end
+    if step == 0 then if zoom > 1 then last = zoom; zoom = 1 else zoom = last end
+    else zoom = math.max(1, math.min(10, zoom * step)); if zoom < 1.04 then zoom = 1 end end
+    hl.config({ cursor = { zoom_factor = zoom } })
+end

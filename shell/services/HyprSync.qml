@@ -15,32 +15,58 @@ Singleton {
         "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows", "inactiveOpacity", "dimInactive", "gapsIn",
         "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "focusAlone", "keepSizes", "glassButtons", "snap", "titlebars", "titlebarHeight", "titlebarIconsOnHover",
         "titlebarCenter", "nightShift", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
-        "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "dark"]
+        "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "dark", "colorFilter", "colorFilterAmount", "invertColors", "stickyKeys", "zoomKeys"]
     readonly property var idleKeys: ["lockAfter", "screenOffAfter", "sleepAfter", "lockOnSleep"]
 
     function q(s: string): string { return JSON.stringify(String(s)); }      // Lua-safe string literal
     function n(v: real): string { return Number(v).toFixed(3); }
 
+    // rows of a 3x4 matrix on the colours. For colour blindness: what the eye can't tell apart (Machado 2009) is moved into
+    // the colours it can.
+    function colorMatrix(warm: real, filter: string, amount: real, invert: bool): var {
+        const I = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], mul = (A, B) => A.map(r => [0, 1, 2].map(k => r[0] * B[0][k] + r[1] * B[1][k] + r[2] * B[2][k]));
+        const sims = {
+            protan: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+            deutan: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+            tritan: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.303900]] };
+        let m = I;
+        if (filter === "gray") m = [0, 1, 2].map(() => [0.2126, 0.7152, 0.0722]);
+        else if (sims[filter]) {
+            const move = filter === "tritan" ? [[1, 0, 0.7], [0, 1, 0.7], [0, 0, 0]] : [[0, 0, 0], [0.7, 1, 0], [0.7, 0, 1]];
+            const add = mul(move, I.map((r, i) => r.map((v, k) => v - sims[filter][i][k])));
+            m = I.map((r, i) => r.map((v, k) => v + add[i][k]));
+        }
+        m = I.map((r, i) => r.map((v, k) => v + (m[i][k] - v) * amount));
+        let o = m.map(r => [r[0], r[1], r[2], 0]);
+        if (invert) o = o.map(r => [-r[0], -r[1], -r[2], 1]);
+        const g = [1, 1 - 0.32 * warm, 1 - 0.66 * warm];
+        return o.map((r, i) => r.map(v => v * g[i]));
+    }
+
     function apply(): void {
         const P = Prefs;
         const solid = P.reduceTransparency;
-        // Night Shift: a shader file per warmth (Hyprland caches shaders by path)
+        // Night Shift, colour filters and inverted colours are one matrix, in a shader file per combination (Hyprland
+        // caches shaders by path)
         let shader = "";
-        if (P.nightShift) {
-            const w = Math.round(P.nightShiftWarmth * 100);
-            shader = `${state}/nightshift-${w}.glsl`;
-            if (nsDone !== shader) nsFile.path = shader;
-            if (nsDone !== shader) nsFile.setText(`#version 300 es
+        const w = P.nightShift ? Math.round(P.nightShiftWarmth * 100) : 0, f = P.colorFilter, a = Math.round(P.colorFilterAmount * 20) / 20;
+        if (w || f || P.invertColors) {
+            shader = `${state}/screen-${w}-${f || "none"}-${Math.round(a * 100)}${P.invertColors ? "-inverted" : ""}.glsl`;
+            if (nsDone !== shader) {
+                const m = colorMatrix(w / 100, f, a, P.invertColors);
+                nsFile.path = shader;
+                nsFile.setText(`#version 300 es
 precision highp float;
 in vec2 v_texcoord;
 uniform sampler2D tex;
 out vec4 fragColor;
 void main() {
     vec4 c = texture(tex, v_texcoord);
-    fragColor = vec4(c.r, c.g * ${n(1 - 0.32 * w / 100)}, c.b * ${n(1 - 0.66 * w / 100)}, c.a);
+    fragColor = vec4(clamp(vec3(${m.map(r => `dot(c.rgb, vec3(${n(r[0])}, ${n(r[1])}, ${n(r[2])})) + ${n(r[3])}`).join(",\n        ")}), 0.0, 1.0), c.a);
 }
 `);
-            if (nsDone !== shader) shader = "";      // onSaved comes back here
+                shader = "";      // onSaved comes back here
+            }
         }
         const lua = `
 hl.config({
@@ -71,6 +97,8 @@ pcall(hl.config, { plugin = { liquidglass = {
 MAC.set_anim_speed(${n(P.animSpeed)}, ${P.reduceMotion})
 if hl.plugin.liquidglass and hl.plugin.liquidglass.icons then hl.plugin.liquidglass.icons(${q(Genie.icons)}) end
 MAC.set_tiling(${P.tiling})
+MAC.zoom_keys = ${P.zoomKeys}
+if hl.plugin.liquidglass and hl.plugin.liquidglass.sticky then hl.plugin.liquidglass.sticky(${P.stickyKeys}) end
 MAC.bar_height = ${P.titlebars ? P.titlebarHeight : 0}
 if hl.plugin.hyprbars then
   hl.config({ plugin = { hyprbars = {
@@ -83,6 +111,14 @@ end`;
         Quickshell.execDetached(["hyprctl", "eval", lua]);
         Typer.sync();
     }
+
+    // the pointer's size: for the compositor, and for programs that draw their own
+    function pointer(): void {
+        const z = String(Math.round(Prefs.pointerSize)), T = "WhiteSur-cursors";
+        Quickshell.execDetached(["sh", "-c", 'hyprctl setcursor "$1" "$2"; hyprctl eval "hl.env(\'XCURSOR_SIZE\', \'$2\') hl.env(\'HYPRCURSOR_SIZE\', \'$2\')"; [ -n "$MACOS_TEST" ] || gsettings set org.gnome.desktop.interface cursor-size "$2"', "pointer", T, z]);
+    }
+    Connections { target: Prefs; enabled: Prefs.loaded; function onPointerSizeChanged(): void { pointerIn.restart(); } }
+    Timer { id: pointerIn; interval: 80; onTriggered: root.pointer() }
 
     function writeIdle(): void {
         const P = Prefs;
@@ -140,7 +176,7 @@ $realname = ${Sys.userName || Quickshell.env("USER")}
         id: nsFile
         printErrors: false; preload: false
         onSaved: { root.nsDone = path; root.apply(); }
-        onSaveFailed: console.warn("Night Shift: could not write " + path)
+        onSaveFailed: console.warn("Screen colours: could not write " + path)
     }
     FileView { id: idleFile; path: root.rice + "/generated/hypridle.conf"; printErrors: false }
     // hypridle belongs to the shell: it restarts with the new timeouts whenever they change
@@ -161,6 +197,7 @@ $realname = ${Sys.userName || Quickshell.env("USER")}
             debounce.restart();
             idleDebounce.restart();
             root.writeLock();
+            if (Prefs.pointerSize !== 24) root.pointer();
             for (const k of root.hyprKeys) Prefs[k + "Changed"].connect(debounce.restart);
             for (const k of root.idleKeys) Prefs[k + "Changed"].connect(idleDebounce.restart);
         }
@@ -168,7 +205,7 @@ $realname = ${Sys.userName || Quickshell.env("USER")}
     Connections {
         target: Hyprland
         function onRawEvent(e: HyprlandEvent): void {
-            if (e.name === "configreloaded") debounce.restart();
+            if (e.name === "configreloaded") { debounce.restart(); if (Prefs.pointerSize !== 24) pointerIn.restart(); }
         }
     }
 }

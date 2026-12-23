@@ -34,13 +34,15 @@ Singleton {
     readonly property color green: dark ? "#30d158" : "#28cd41"
 
     // ── Text ─────────────────────────────────────────────
-    readonly property color text: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.86)
-    readonly property color text2: dark ? Qt.rgba(1, 1, 1, 0.56) : Qt.rgba(0, 0, 0, 0.52)
-    readonly property color text3: dark ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(0, 0, 0, 0.28)
+    // `hard`: System Settings › Accessibility › Increase contrast
+    readonly property bool hard: Prefs.contrast
+    readonly property color text: dark ? Qt.rgba(1, 1, 1, hard ? 1 : 0.92) : Qt.rgba(0, 0, 0, hard ? 1 : 0.86)
+    readonly property color text2: dark ? Qt.rgba(1, 1, 1, hard ? 0.82 : 0.56) : Qt.rgba(0, 0, 0, hard ? 0.78 : 0.52)
+    readonly property color text3: dark ? Qt.rgba(1, 1, 1, hard ? 0.62 : 0.30) : Qt.rgba(0, 0, 0, hard ? 0.58 : 0.28)
 
     // ── Surfaces ─────────────────────────────────────────
     // Glass tints stay above Hyprland's ignore_alpha (0.2) so the compositor blurs behind them.
-    readonly property real _solid: Prefs.reduceTransparency ? 0.55 : 0
+    readonly property real _solid: Prefs.reduceTransparency ? 0.55 : hard ? 0.22 : 0
     // Liquid Glass: "clear" = the lens is see-through (tint only for legibility), "tinted" = more opaque
     readonly property bool clear: Prefs.glassStyle === "clear"
     readonly property real _k: 1 + 1.2 * Prefs.glassTint
@@ -53,16 +55,16 @@ Singleton {
 
     // controls sitting on glass
     // windows (System Settings): the same numbers as apps/kit/Theme.qml
-    readonly property real sheetA: Prefs.reduceTransparency ? 1 : (dark ? 0.55 : 0.60) + (dark ? 0.27 : 0.22) * Prefs.glassTint
+    readonly property real sheetA: Prefs.reduceTransparency ? 1 : (dark ? 0.55 : 0.60) + (dark ? 0.27 : 0.22) * Math.max(Prefs.glassTint, hard ? 1 : 0)
     readonly property color window: dark ? Qt.rgba(0.085, 0.085, 0.10, sheetA) : Qt.rgba(0.97, 0.97, 0.98, sheetA)
     readonly property color side: dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(1, 1, 1, 0.34)
     readonly property color sideEdge: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.55)
-    readonly property color fill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
+    readonly property color fill: dark ? Qt.rgba(1, 1, 1, hard ? 0.20 : 0.10) : Qt.rgba(0, 0, 0, hard ? 0.14 : 0.06)
     readonly property color fillHover: dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.10)
     readonly property color fillPress: dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.15)
     readonly property color tile: dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.55)
     readonly property color tileOff: dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08)
-    readonly property color separator: dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
+    readonly property color separator: dark ? Qt.rgba(1, 1, 1, hard ? 0.45 : 0.12) : Qt.rgba(0, 0, 0, hard ? 0.45 : 0.10)
     readonly property color shadow: Qt.rgba(0, 0, 0, dark ? 0.32 : 0.16)
 
     // menu bar text sits straight on the wallpaper

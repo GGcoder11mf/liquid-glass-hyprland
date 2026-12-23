@@ -29,6 +29,7 @@ ShellRoot {
     Spotlight {}
     EmojiPicker {}
     LookUp {}
+    StickyKeys {}
     Launchpad {}
     MissionControl {}
     Switcher {}

@@ -537,6 +537,7 @@ static int luaFly(lua_State* L) {
 #include "cursor.hpp"
 #include "edges.hpp"
 #include "typing.hpp"
+#include "sticky.hpp"
 #include "requests.hpp"
 #include "alone.hpp"
 #include "sizes.hpp"
@@ -581,6 +582,7 @@ static int luaInsert(lua_State* L) {
     lua_pushboolean(L, ok);
     return 1;
 }
+static int luaSticky(lua_State* L) { Sticky::set(lua_toboolean(L, 1)); return 0; }
 static int luaCaret(lua_State*) {
     CBox b;
     const bool ok = Typing::caret(b);
@@ -655,6 +657,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     // Selections are kept for Look Up and "Speak selection", but a middle click must not paste them (as on a Mac): the app
     // hears that its selection is gone before it hears of the click.
     g_middle = Event::bus()->m_events.input.mouse.button.listen([](IPointer::SButtonEvent e, Event::SCallbackInfo&) {
+        if (e.state == WL_POINTER_BUTTON_STATE_RELEASED) Sticky::click();
         if (e.button == BTN_MIDDLE && e.state == WL_POINTER_BUTTON_STATE_PRESSED && g_pSeatManager->m_selection.currentPrimarySelection) g_pSeatManager->setCurrentPrimarySelection(nullptr);
     });
 
@@ -666,7 +669,9 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     Typing::focus(Desktop::focusState()->surface());
     // Firefox makes its text field object only once it already has the keyboard
     if (PROTO::textInputV3) g_newField = PROTO::textInputV3->m_events.newTextInput.listen([](WP<CTextInputV3>) { if (Typing::g_focus) Typing::focus(Typing::g_focus.lock()); });
-    g_keys = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) { if (!info.cancelled) Typing::key(e); });
+    g_keys = Event::bus()->m_events.input.keyboard.key.listen([](IKeyboard::SKeyEvent e, Event::SCallbackInfo& info) { if (info.cancelled) return; Sticky::key(e); Typing::key(e); });
+    Sticky::start();
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "sticky", ::luaSticky);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "icons", ::luaIcons);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "from", ::luaFrom);
     HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "fly", ::luaFly);
@@ -677,7 +682,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); Alone::moved(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.2"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "2.3"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {
@@ -685,7 +690,7 @@ APICALL EXPORT void PLUGIN_EXIT() {
     g_dragEnd.reset();
     g_mouseMove.reset();
     g_sizeOpen.reset(); g_sizeClose.reset(); g_sizeExit.reset();
-    g_button.reset(); g_keys.reset(); g_opened.reset(); g_kbFocus.reset(); g_newField.reset(); g_middle.reset(); Typing::bye(); Requests::g_all.clear();
+    g_button.reset(); g_keys.reset(); g_opened.reset(); g_kbFocus.reset(); g_newField.reset(); g_middle.reset(); Sticky::stop(); Typing::bye(); Requests::g_all.clear();
     if (Morph::running() && Morph::g_finish) Morph::g_finish();
     Morph::stop();
     if (Morph::g_timer && g_pEventLoopManager) g_pEventLoopManager->removeTimer(Morph::g_timer);

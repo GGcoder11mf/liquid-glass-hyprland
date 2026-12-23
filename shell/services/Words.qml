@@ -67,8 +67,14 @@ Singleton {
         if (speaking) { hush(); return; }
         if (!t.trim()) return;
         const venv = Quickshell.env("HOME") + "/.local/share/macos-rice/voice/bin/python";
-        voice.what = t; voice.command = ["sh", "-c", 'p="$1"; [ -x "$p" ] || p=python3; exec "$p" -I "$2" say "$3"', "say", venv, tool, "1.0"];
+        voice.what = t; voice.command = ["sh", "-c", 'p="$1"; [ -x "$p" ] || p=python3; exec "$p" -I "$2" say "$3"', "say", venv, tool, String(Prefs.voiceRate)];
         voice.running = true; speaking = true;
+    }
+    function speakSelection(): void { if (speaking) hush(); else sel.running = true; }
+    Process {
+        id: sel
+        command: ["sh", "-c", "timeout 1 wl-paste -p -n -t text 2>/dev/null | head -c 20000"]
+        stdout: StdioCollector { onStreamFinished: { if (text.trim()) root.say(text); else Shell.islandEvent("text_select_start", "Nothing selected", "Select text first", "white"); } }
     }
     function hush(): void { voice.running = false; }
 }

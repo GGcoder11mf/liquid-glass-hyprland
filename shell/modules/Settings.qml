@@ -17,6 +17,7 @@ Scope {
         { id: "notifications", title: "Notifications", sym: "notifications", color: "#ff3b30", keys: "banners focus do not disturb dnd" },
         { id: "sound", title: "Sound", sym: "volume_up", color: "#ff2d55", keys: "volume output input microphone speakers" },
         { sep: true },
+        { id: "accessibility", title: "Accessibility", sym: "accessibility_new", color: "#0a84ff", keys: "zoom magnify pointer cursor size contrast colour color filter blind invert grayscale sticky keys speak voice read aloud motion transparency" },
         { id: "appearance", title: "Appearance", sym: "contrast", color: "#3a3a3c", keys: "dark light accent colour liquid glass transparency refraction blur motion" },
         { id: "desktop", title: "Desktop & Dock", sym: "dock_to_bottom", color: "#3a3a3c", keys: "dock windows tiling titlebars corners gaps shadows animation hot corners focus" },
         { id: "widgets", title: "Widgets & Island", sym: "widgets", color: "#ff9f0a", keys: "desktop widgets dynamic island timer music" },
@@ -36,7 +37,7 @@ Scope {
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
         desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, clock: paneClock, spotlight: paneSpotlight,
-        lock: paneLock, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
+        lock: paneLock, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
     Component { id: paneBluetooth; PaneBluetooth {} }
@@ -53,6 +54,7 @@ Scope {
     Component { id: paneSpotlight; PaneSpotlight {} }
     Component { id: paneLock; PaneLock {} }
     Component { id: paneKeyboard; PaneKeyboard {} }
+    Component { id: paneAccessibility; PaneAccessibility {} }
     Component { id: paneMouse; PaneMouse {} }
     Component { id: paneAbout; PaneAbout {} }
 
@@ -72,7 +74,7 @@ Scope {
             property string pane: root.panes[Shell.settingsPane] ? Shell.settingsPane : "appearance"
             property string filter: ""
             readonly property var shown: root.sections.filter(s => s.sep ? filter === "" : (filter === "" || (s.title + " " + s.keys).toLowerCase().includes(filter.toLowerCase())))
-            readonly property var cur: root.sections.find(s => s.id === pane) ?? root.sections[6]
+            readonly property var cur: root.sections.find(s => s.id === pane) ?? root.sections.find(s => s.id === "appearance")
 
             // window body: translucent so the compositor's glass shows through the sidebar
             Rectangle {

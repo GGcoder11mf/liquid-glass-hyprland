@@ -26,18 +26,19 @@ QtObject {
     readonly property color yellow: accents.yellow
     readonly property color green: accents.green
 
-    readonly property color text: dark ? Qt.rgba(1, 1, 1, 0.92) : Qt.rgba(0, 0, 0, 0.86)
-    readonly property color text2: dark ? Qt.rgba(1, 1, 1, 0.56) : Qt.rgba(0, 0, 0, 0.52)
-    readonly property color text3: dark ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(0, 0, 0, 0.28)
-    readonly property color fill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
+    readonly property bool hard: p.contrast ?? false
+    readonly property color text: dark ? Qt.rgba(1, 1, 1, hard ? 1 : 0.92) : Qt.rgba(0, 0, 0, hard ? 1 : 0.86)
+    readonly property color text2: dark ? Qt.rgba(1, 1, 1, hard ? 0.82 : 0.56) : Qt.rgba(0, 0, 0, hard ? 0.78 : 0.52)
+    readonly property color text3: dark ? Qt.rgba(1, 1, 1, hard ? 0.62 : 0.30) : Qt.rgba(0, 0, 0, hard ? 0.58 : 0.28)
+    readonly property color fill: dark ? Qt.rgba(1, 1, 1, hard ? 0.20 : 0.10) : Qt.rgba(0, 0, 0, hard ? 0.14 : 0.06)
     readonly property color fillHover: dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.09)
     readonly property color fillPress: dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.15)
-    readonly property color separator: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.10)
+    readonly property color separator: dark ? Qt.rgba(1, 1, 1, hard ? 0.45 : 0.10) : Qt.rgba(0, 0, 0, hard ? 0.45 : 0.10)
 
     // One material for every window, the same as System Settings (shell/services/Theme.qml): a single sheet of glass,
     // clear or tinted (System Settings › Appearance). Nothing inside a window may paint a second, more opaque sheet.
     readonly property bool tinted: p.glassStyle === "tinted"
-    readonly property real sheetA: solid ? 1 : (dark ? 0.55 : 0.60) + (dark ? 0.27 : 0.22) * (p.glassTint ?? (tinted ? 1 : 0))
+    readonly property real sheetA: solid ? 1 : (dark ? 0.55 : 0.60) + (dark ? 0.27 : 0.22) * Math.max(p.glassTint ?? (tinted ? 1 : 0), hard ? 1 : 0)
     readonly property color window: dark ? Qt.rgba(0.085, 0.085, 0.10, sheetA) : Qt.rgba(0.97, 0.97, 0.98, sheetA)
     readonly property color side: dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(1, 1, 1, 0.34)          // inset sidebar panel
     readonly property color sideEdge: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.55)
