@@ -49,11 +49,12 @@ Item {
     // very large settings shrink to what the screen can hold
     property real fit: 1
     function refit(): void {
+        if (!(width > 0 && height > 0)) return;          // the screen isn't known yet; a fit of 0 could never grow again
         const w = glyphFace.implicitWidth / fit, h = glyphFace.implicitHeight / fit;
         if (!(w > 0 && h > 0)) return;
         const nf = Clocks.info(glyphFace.face), sky = pos === "auto" && Wall.layered ? nf.sky ?? 0 : 0;
         const f = Math.min(sky ? 1.2 : 1, width * 0.94 / w, (sky ? height * sky : height * 0.74) / h);
-        if (Math.abs(f - fit) > 0.008) fit = f;
+        if (f > 0 && Math.abs(f - fit) > 0.008) fit = f;
     }
     onPosChanged: Qt.callLater(refit)
     readonly property bool _lay: Wall.layered
