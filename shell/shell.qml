@@ -11,6 +11,7 @@ import qs.services
 ShellRoot {
     settings.watchFiles: false
     readonly property string _sync: HyprSync.rice     // instantiate the Hyprland sync singleton
+    readonly property bool _login: LoginItems.ready
     readonly property bool _ambience: Ambience.wanted
     Shortcuts {}
     Background {}

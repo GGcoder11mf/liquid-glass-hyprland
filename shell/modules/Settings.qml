@@ -22,6 +22,7 @@ Scope {
         { id: "desktop", title: "Desktop & Dock", sym: "dock_to_bottom", color: "#3a3a3c", keys: "dock windows tiling titlebars corners gaps shadows animation hot corners focus" },
         { id: "widgets", title: "Widgets & Island", sym: "widgets", color: "#ff9f0a", keys: "desktop widgets dynamic island timer music" },
         { id: "apps", title: "Apps", sym: "apps", color: "#0a84ff", keys: "names rename ios dock pin keep icons" },
+        { id: "defaults", title: "Login & Default Apps", sym: "login", color: "#8e8e93", keys: "startup autostart open at login items default browser mail pdf video music opens with" },
         { id: "menubar", title: "Menu Bar", sym: "top_panel_open", color: "#3a3a3c", keys: "clock date items tray" },
         { id: "displays", title: "Displays", sym: "desktop_windows", color: "#0a84ff", keys: "night shift resolution monitor" },
         { id: "wallpaper", title: "Wallpaper", sym: "wallpaper", color: "#32ade6", keys: "background picture clock depth dynamic video live time" },
@@ -37,7 +38,7 @@ Scope {
     readonly property var panes: ({
         network: paneNetwork, bluetooth: paneBluetooth, notifications: paneNotifications, sound: paneSound, appearance: paneAppearance,
         desktop: paneDesktop, menubar: paneMenuBar, widgets: paneWidgets, apps: paneApps, displays: paneDisplays, wallpaper: paneWallpaper, clock: paneClock, spotlight: paneSpotlight,
-        lock: paneLock, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
+        lock: paneLock, defaults: paneDefaults, accessibility: paneAccessibility, keyboard: paneKeyboard, mouse: paneMouse, general: paneAbout
     })
     Component { id: paneNetwork; PaneNetwork {} }
     Component { id: paneBluetooth; PaneBluetooth {} }
@@ -55,6 +56,7 @@ Scope {
     Component { id: paneLock; PaneLock {} }
     Component { id: paneKeyboard; PaneKeyboard {} }
     Component { id: paneAccessibility; PaneAccessibility {} }
+    Component { id: paneDefaults; PaneDefaults {} }
     Component { id: paneMouse; PaneMouse {} }
     Component { id: paneAbout; PaneAbout {} }
 

@@ -18,7 +18,7 @@ Singleton {
     function read(): void { look.running = false; look.running = true; }
     Process {
         id: look
-        command: ["sh", "-c", 'command -v firewall-cmd >/dev/null || exit 0; echo here; systemctl is-active firewalld; z=$(sed -n "s/^DefaultZone=//p" /etc/firewalld/firewalld.conf 2>/dev/null); firewall-cmd --list-services 2>/dev/null || sed -n "s/.*service name=\\"\\([^\\"]*\\)\\".*/\\1/p" "/etc/firewalld/zones/$z.xml" 2>/dev/null']
+        command: ["sh", "-c", 'command -v firewall-cmd >/dev/null || exit 0; echo here; systemctl is-active firewalld; z=$(sed -n "s/^DefaultZone=//p" /etc/firewalld/firewalld.conf 2>/dev/null); { systemctl -q is-active firewalld && firewall-cmd --list-services 2>/dev/null; } || sed -n "s/.*service name=\\"\\([^\\"]*\\)\\".*/\\1/p" "/etc/firewalld/zones/$z.xml" 2>/dev/null']
         stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n"); root.here = l[0] === "here"; root.on = l[1] === "active"; root.open = l.slice(2).join(" ").split(/\s+/).filter(x => x); } }
     }
     Process { id: act; onExited: root.read() }
