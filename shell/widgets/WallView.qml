@@ -56,6 +56,7 @@ Item {
         id: clk
         anchors.fill: parent
         back: back
+        front: front
         visible: view.clock && view.clockT > 0.001
         opacity: view.clockT
         running: view.playing

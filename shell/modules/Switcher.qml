@@ -94,7 +94,7 @@ Scope {
                 model: sw.apps
                 currentIndex: sw.index
                 highlightFollowsCurrentItem: true
-                highlightMoveDuration: 110
+                highlightMoveDuration: Prefs.reduceMotion ? 0 : 170
                 highlightMoveVelocity: -1
                 highlight: Rectangle {
                     radius: 20
@@ -112,6 +112,8 @@ Scope {
                         implicitSize: sw.icon
                         source: Apps.icon(d.modelData)
                         mipmap: true
+                        scale: d.index === sw.index ? 1.07 : 1        // the chosen app leans forward
+                        Behavior on scale { enabled: !Prefs.reduceMotion; NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
                     }
                     MouseArea {
                         anchors.fill: parent

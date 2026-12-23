@@ -18,17 +18,19 @@ Item {
     Rectangle {
         id: knob
         readonly property real inset: 2
-        width: root.height - 2 * inset
-        height: width
-        radius: width / 2
+        height: root.height - 2 * inset
+        width: height + (press.pressed ? 5 : 0)      // the knob stretches under the finger
+        radius: height / 2
         y: inset
         x: root.checked ? root.width - width - inset : inset
         color: "white"
         border.width: Theme.dark ? 0 : 0.5
         border.color: Qt.rgba(0, 0, 0, 0.08)
-        Behavior on x { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on x { NumberAnimation { duration: Prefs.reduceMotion ? 0 : 320; easing.type: Easing.OutBack; easing.overshoot: 0.8 } }
     }
     MouseArea {
+        id: press
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         onClicked: root.toggled(!root.checked)

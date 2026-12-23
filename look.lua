@@ -124,6 +124,9 @@ hl.curve("macOut",    { type = "bezier", points = { { 0.16, 1.0 }, { 0.3, 1.0 } 
 hl.curve("macIn",     { type = "bezier", points = { { 0.4, 0.0 }, { 1.0, 1.0 } } })
 hl.curve("linear",    { type = "bezier", points = { { 0, 0 }, { 1, 1 } } })
 hl.curve("spaces",    { type = "spring", mass = 1, stiffness = 180, dampening = 26 })
+hl.curve("opening",   { type = "spring", mass = 1, stiffness = 230, dampening = 27 })   -- a breath of overshoot, like iPadOS
+hl.curve("closing",   { type = "bezier", points = { { 0.5, 0.0 }, { 0.2, 1.0 } } })
+hl.curve("late",      { type = "bezier", points = { { 0.75, 0.0 }, { 1.0, 0.9 } } })       -- stays solid, then goes
 hl.curve("settle",    { type = "spring", mass = 1, stiffness = 260, dampening = 30 })
 
 -- every animation is declared once in MAC.anims; MAC.set_anim_speed(f, reduce) re-applies them
@@ -131,11 +134,13 @@ hl.curve("settle",    { type = "spring", mass = 1, stiffness = 260, dampening = 
 MAC.anims = {
     -- Hyprland speed is in 100 ms units. macOS: windows open in ~0.25 s, close in ~0.2 s, Spaces ~0.35 s.
     { "global",        4,   "macEase" },
-    { "windowsIn",     2.5, "macOut",  "popin 90%" },   -- open: grow + fade in from 90 %
-    { "windowsOut",    1.8, "macIn",   "popin 94%" },   -- close: shrink a touch + fade
-    { "windowsMove",   2.6, "macOut" },                  -- programmatic moves/tiling; drags stay 1:1
-    { "fadeIn",        2.0, "macOut" },
-    { "fadeOut",       1.6, "macIn" },
+    -- An app's first window grows out of its Dock icon and its last one goes back there (plugins/liquidglass, part 5);
+    -- the percentages are for all the others: dialogs, second windows, apps that aren't in the Dock.
+    { "windowsIn",     3.4, "opening", "popin 82%" },
+    { "windowsOut",    2.8, "closing", "popin 86%" },
+    { "windowsMove",   3.0, "settle" },                  -- programmatic moves/tiling; drags stay 1:1
+    { "fadeIn",        1.5, "macOut" },
+    { "fadeOut",       2.4, "late" },
     { "fadeSwitch",    2.5, "macEase" },
     { "fadeShadow",    2.5, "macEase" },
     { "fadeDim",       2.5, "macEase" },
@@ -143,6 +148,8 @@ MAC.anims = {
     { "fadeLayersOut", 1.4, "macIn" },
     { "border",        2.5, "macEase" },
     { "layers",        2.0, "macOut",  "fade" },
+    { "layersIn",      3.0, "opening", "fade" },         -- Spotlight, the ⌘Tab shelf, HUD and banners land softly (styles: rules.lua)
+    { "layersOut",     1.9, "closing", "fade" },
     { "workspaces",    3.6, "macOut",  "slide" },        -- Spaces: full-width horizontal slide
     { "specialWorkspace", 2.2, "macOut", "fade" },
     { "zoomFactor",    3,   "macOut" },
@@ -150,14 +157,15 @@ MAC.anims = {
 
 function MAC.set_anim_speed(f, reduce)
     f = (f and f > 0) and f or 1
+    if hl.plugin.liquidglass and hl.plugin.liquidglass.fly then hl.plugin.liquidglass.fly(not reduce) end
     for _, a in ipairs(MAC.anims) do
         local leaf, speed, curve, style = a[1], a[2], a[3], a[4]
         if reduce then
             if leaf == "workspaces" then style = "fade"; curve = "macEase" end
-            if leaf == "windowsIn" or leaf == "windowsOut" then style = "popin 98%" end
+            if leaf == "windowsIn" or leaf == "windowsOut" then style = "popin 98%"; curve = "macOut" end
         end
         local spec = { leaf = leaf, enabled = true, speed = math.max(0.5, speed / f) }
-        if curve == "spaces" or curve == "settle" then spec.spring = curve else spec.bezier = curve end
+        if curve == "spaces" or curve == "settle" or curve == "opening" then spec.spring = curve else spec.bezier = curve end
         if style then spec.style = style end
         hl.animation(spec)
     end

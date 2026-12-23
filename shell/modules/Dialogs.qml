@@ -44,22 +44,23 @@ Scope {
         MouseArea { anchors.fill: parent }
     }
 
-    PanelWindow {
+    GlassHost {
         id: alert
-        screen: Shell.screen
-        visible: dlg.open
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "macos-glass-alert:r20:panel"
-        WlrLayershell.keyboardFocus: dlg.open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        exclusionMode: ExclusionMode.Ignore
-        implicitWidth: 280
-        implicitHeight: col.implicitHeight + 32
-        color: "transparent"
+        name: "alert"; uid: 40
+        shown: dlg.open
+        radius: 20
+        scales: true; inMs: 260
+        origin: 0.5
+        readonly property real ww: 280
+        readonly property real hh: col.implicitHeight + 32
+        readonly property real sw: screen?.width ?? 1920
+        readonly property real sh: screen?.height ?? 1080
+        function around(k: real): rect { return Qt.rect(Math.round((sw - ww * k) / 2), Math.round((sh - hh * k) / 2), Math.round(ww * k), Math.round(hh * k)); }
+        want: around(1)
+        start: around(dlg.open ? 1.16 : 0.94)      // comes towards you and settles; leaves by sinking back
 
-        Glass {
+        Item {
             anchors.fill: parent
-            radius: 20
-            tint: Theme.glassThick
             focus: true
             Keys.onEscapePressed: Shell.closeAll()
             Keys.onReturnPressed: { const r = dlg.k.run; Shell.closeAll(); r(); }

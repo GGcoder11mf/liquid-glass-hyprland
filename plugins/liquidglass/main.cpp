@@ -57,6 +57,13 @@
 #include <hyprland/src/desktop/state/FocusState.hpp>
 #include <hyprland/src/output/Monitor.hpp>
 #include <format>
+#include <hyprland/src/desktop/state/WindowState.hpp>
+#include <hyprland/src/desktop/view/window/WindowMetadata.hpp>
+#include <hyprland/src/desktop/view/window/WindowBackend.hpp>
+#include <hyprland/src/desktop/view/animationControllers/WindowAnimationController.hpp>
+extern "C" {
+#include <lauxlib.h>
+}
 
 inline HANDLE         PHANDLE      = nullptr;
 inline CFunctionHook* g_pCtorHook  = nullptr;
@@ -389,6 +396,143 @@ static void onMouse(const Vector2D& pos) {
     }
 }
 
+// ── 5. windows grow out of their icon and shrink back into it ──
+// hl.plugin.liquidglass.icons("class=x,y;class=x,y;…")  where the Dock keeps each app (global logical px, icon centre)
+// hl.plugin.liquidglass.from("class", x, y)             the next window of that app comes from here instead (Launchpad)
+// hl.plugin.liquidglass.fly(true | false)
+// Everything else (timing, curves, the fade) stays Hyprland's own windowsIn / windowsOut.
+struct SOrigin { Vector2D at; std::chrono::steady_clock::time_point until; };
+static std::unordered_map<std::string, Vector2D> g_icons;
+static std::unordered_map<std::string, SOrigin>  g_from;
+static bool           g_fly = true;
+static CFunctionHook *g_inHook = nullptr, *g_outHook = nullptr;
+using SAnimCtx = Animation::SViewAnimationContext;
+typedef SAnimCtx (*origAnimate)(const void*);
+
+static std::string lower(std::string s) { std::ranges::transform(s, s.begin(), [](unsigned char c) { return std::tolower(c); }); return s; }
+
+static bool wantsFlight(Desktop::View::CWindow* w) {
+    if (!g_fly || !w || w->backend().traits().suggestsNoBorder || w->backend().parent())
+        return false;                                                  // dialogs open in the middle, like sheets
+    const auto size = w->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
+    return size.x >= 240 && size.y >= 160;
+}
+static void toIcon(const Vector2D& icon, const Vector2D& pos, const Vector2D& size, Vector2D& outPos, Vector2D& outSize) {
+    const double k = 54.0 / std::max(size.x, size.y);                  // same proportions, as big as the icon
+    outSize        = size * k;
+    outPos         = icon - outSize / 2.0;
+}
+static bool flying(Desktop::View::CWindow* w, bool open, Vector2D& icon) {
+    if (!wantsFlight(w))
+        return false;
+    const std::string cls = lower(w->metadata().appID());
+    if (cls.empty())
+        return false;
+    if (open) {
+        if (const auto f = g_from.find(cls); f != g_from.end()) {
+            const auto o = f->second;
+            g_from.erase(f);
+            if (std::chrono::steady_clock::now() < o.until) {
+                icon = o.at;
+                return true;
+            }
+        }
+    }
+    // a second window of an app that is already there opens and closes where it stands
+    for (const auto& o : Desktop::windowState()->windows())
+        if (o && o.get() != w && o->mapped() && !o->isHidden() && lower(o->metadata().appID()) == cls)
+            return false;
+    const auto i = g_icons.find(cls);
+    if (i == g_icons.end())
+        return false;
+    icon = i->second;
+    // only on the screen the Dock is on
+    const auto m = w->m_monitor.lock();
+    return m && icon.x >= m->m_position.x && icon.x <= m->m_position.x + m->m_size.x && icon.y >= m->m_position.y && icon.y <= m->m_position.y + m->m_size.y + 80;
+}
+static Desktop::View::CWindow* windowOf(const void* controller) {      // CWindowAnimationController: vtable, then its window
+    return *reinterpret_cast<Desktop::View::CWindow* const*>(reinterpret_cast<const char*>(controller) + sizeof(void*));
+}
+static_assert(sizeof(Desktop::View::CWindowAnimationController) == 2 * sizeof(void*));
+static SAnimCtx hkAnimateIn(const void* self) {
+    auto     ctx = ((origAnimate)g_inHook->m_original)(self);
+    Vector2D icon;
+    if (flying(windowOf(self), true, icon))
+        toIcon(icon, ctx.pos.to, ctx.size.to, ctx.pos.from, ctx.size.from);
+    return ctx;
+}
+static SAnimCtx hkAnimateOut(const void* self) {
+    auto       ctx  = ((origAnimate)g_outHook->m_original)(self);
+    auto* const w   = windowOf(self);
+    Vector2D   icon;
+    if (flying(w, false, icon))
+        toIcon(icon, ctx.pos.from, ctx.size.from, ctx.pos.to, ctx.size.to);
+    return ctx;
+}
+// Many apps (terminals, GTK) blank their window before it goes away, and Hyprland takes the picture for the closing
+// animation after that: only an empty frame would shrink. Keep the last picture for just that moment.
+struct SLast { CWLSurfaceResource* surf = nullptr; SP<Render::ITexture> tex; Vector2D size, bufferSize; };
+static SLast          g_last;
+static CFunctionHook *g_commitHook = nullptr, *g_snapHook1 = nullptr, *g_snapHook2 = nullptr;
+typedef void (*origCommit)(CWLSurfaceResource*, SSurfaceState&);
+typedef SP<Render::IFramebuffer> (*origSnap1)(void*, PHLWINDOW);
+typedef SP<Render::IFramebuffer> (*origSnap2)(void*, PHLWINDOW, Render::eSceneMode);
+
+static void hkCommit(CWLSurfaceResource* self, SSurfaceState& state) {
+    const bool blanks = self->m_mapped && state.updated.bits.buffer && !state.buffer && self->m_current.texture;
+    if (blanks)
+        g_last = {self, self->m_current.texture, self->m_current.size, self->m_current.bufferSize};
+    ((origCommit)g_commitHook->m_original)(self, state);
+    if (blanks)
+        g_last = {};
+}
+template <typename F>
+static SP<Render::IFramebuffer> withLast(const PHLWINDOW& w, F&& take) {
+    const auto surf = w && w->wlSurface() ? w->wlSurface()->resource() : nullptr;
+    if (!surf || g_last.surf != surf.get() || surf->m_current.texture)
+        return take();
+    auto&      c    = surf->m_current;
+    const auto size = c.size, buf = c.bufferSize;
+    c.texture    = g_last.tex;
+    c.size       = g_last.size;
+    c.bufferSize = g_last.bufferSize;
+    auto fb      = take();
+    c.texture.reset();
+    c.size       = size;
+    c.bufferSize = buf;
+    return fb;
+}
+static SP<Render::IFramebuffer> hkSnap1(void* self, PHLWINDOW w) {
+    return withLast(w, [&] { return ((origSnap1)g_snapHook1->m_original)(self, w); });
+}
+static SP<Render::IFramebuffer> hkSnap2(void* self, PHLWINDOW w, Render::eSceneMode mode) {
+    return withLast(w, [&] { return ((origSnap2)g_snapHook2->m_original)(self, w, mode); });
+}
+static int luaIcons(lua_State* L) {
+    std::string_view s = luaL_checkstring(L, 1);
+    g_icons.clear();
+    while (!s.empty()) {
+        const auto  end = s.find(';');
+        const auto  one = std::string{s.substr(0, end)};
+        const auto  eq  = one.rfind('=');
+        double      x = 0, y = 0;
+        if (eq != std::string::npos && eq > 0 && sscanf(one.c_str() + eq + 1, "%lf,%lf", &x, &y) == 2)
+            g_icons[lower(one.substr(0, eq))] = {x, y};
+        if (end == std::string_view::npos)
+            break;
+        s.remove_prefix(end + 1);
+    }
+    return 0;
+}
+static int luaFrom(lua_State* L) {
+    g_from[lower(luaL_checkstring(L, 1))] = {{luaL_checknumber(L, 2), luaL_checknumber(L, 3)}, std::chrono::steady_clock::now() + std::chrono::seconds(12)};
+    return 0;
+}
+static int luaFly(lua_State* L) {
+    g_fly = lua_toboolean(L, 1);
+    return 0;
+}
+
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
 
 static CFunctionHook* hookByName(const std::string& name, const std::string& demangled, void* dest) {
@@ -421,13 +565,25 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     // optional: without it every surface simply uses the global clarity
     g_pFinishHook = hookByName("bindFinish", "CAcrylicBlurMaterial::bindFinish", (void*)&hkFinish);
 
+    // optional too: without them windows zoom in place
+    g_inHook  = hookByName("animateIn", "CWindowAnimationController::animateIn", (void*)&hkAnimateIn);
+    g_outHook = hookByName("animateOut", "CWindowAnimationController::animateOut", (void*)&hkAnimateOut);
+    g_commitHook = hookByName("commitState", "CWLSurfaceResource::commitState", (void*)&hkCommit);
+    if (g_commitHook) {
+        g_snapHook1 = hookByName("makeSnapshotFB", "CWindow>)", (void*)&hkSnap1);
+        g_snapHook2 = hookByName("makeSnapshotFB", "CWindow>, Render::eSceneMode)", (void*)&hkSnap2);
+    }
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "icons", ::luaIcons);
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "from", ::luaFrom);
+    HyprlandAPI::addLuaFunction(PHANDLE, "liquidglass", "fly", ::luaFly);
+
     g_dragMotion = g_layoutManager->dragController()->m_events.motion.listen([] { onDragMotion(); });
     g_dragEnd    = g_layoutManager->dragController()->m_events.ended.listen([] { onDragEnd(); });
 
     g_mouseMove = Event::bus()->m_events.input.mouse.move.listen([](const Vector2D& pos, Event::SCallbackInfo&) { onMouse(pos); });
 
     HyprlandAPI::reloadConfig();   // apply plugin:liquidglass:* values the config/shell already set
-    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.6"};
+    return {"liquidglass", "Rounded, per-surface refracting lens for shell layer surfaces", "macos rice", "1.7"};
 }
 
 APICALL EXPORT void PLUGIN_EXIT() {

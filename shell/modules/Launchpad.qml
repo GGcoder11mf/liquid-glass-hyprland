@@ -5,8 +5,9 @@ import Quickshell.Widgets
 import qs.services
 import qs.widgets
 
-// Launchpad: full-screen frosted backdrop, search, paged 7×5 grid of apps, page dots.
-// Type to filter · ←/→ or scroll to change page · ↩ opens the first match · ⎋ clears / closes.
+// Launchpad, laid out like the iPad's App Library: a search field, groups (made from what the apps say they are), the apps
+// you open most on a glass tray, then every app in pages. All icons sit on the same rounded tile (widgets/AppIcon.qml).
+// Type to filter · ←/→ or scroll to change page · ⇥ next group · ↩ opens the first match · ⎋ clears / closes.
 PanelWindow {
     id: lp
     readonly property bool open: Shell.overlay === "launchpad"
@@ -18,7 +19,7 @@ PanelWindow {
     onBuiltChanged: if (built) warm = true
     Timer { interval: 1500; running: lp.warm; onTriggered: lp.warm = false }
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "macos-full:r0:c0"
+    WlrLayershell.namespace: "macos-over"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     mask: open ? null : noInput          // while it fades out, clicks already go to the desktop
@@ -30,27 +31,39 @@ PanelWindow {
     color: "transparent"
 
     readonly property int cols: 7
-    readonly property int rows: 5
+    readonly property int rows: tray ? 4 : 5
+    readonly property bool tray: filter === "" && group === "" && often.length > 3      // the glass tray with the most used apps
+    readonly property var often: { const n = Prefs.launches; return Apps.list.filter(e => n[e.id] > 0).sort((a, b) => n[b.id] - n[a.id]).slice(0, cols); }
+    property string group: ""
+    readonly property var kinds: [["Internet", ["Network", "WebBrowser", "Email", "InstantMessaging", "Chat"]], ["Creativity", ["Graphics", "AudioVideo", "Audio", "Video", "Photography"]],
+        ["Productivity", ["Office", "Calendar", "TextEditor", "Education", "Science"]], ["Games", ["Game"]], ["Developer", ["Development", "IDE"]], ["Utilities", ["Utility", "FileTools", "FileManager", "Archiving"]], ["System", ["System", "Settings"]]]
+    function kindOf(e): string { const c = e.categories ?? []; for (const [n, l] of kinds) if (l.some(x => c.includes(x))) return n; return "Utilities"; }
+    readonly property var groups: ["", ...kinds.map(k => k[0]).filter(n => Apps.list.some(e => kindOf(e) === n))]
+    function nextGroup(d: int): void { group = groups[(groups.indexOf(group) + d + groups.length) % groups.length]; }
+    onGroupChanged: { page = 0; sel = 0; }
     readonly property int perPage: cols * rows
-    readonly property real gridW: Math.min((width - 2 * bleed) * 0.74, 1240)
+    readonly property real gridW: Math.min((width - 2 * bleed) * 0.76, 1330)
     readonly property real cellW: gridW / cols
-    readonly property real cellH: Math.min(136, (height - 2 * bleed - 260) / rows)
-    readonly property int iconSize: Math.round(Math.min(84, cellW * 0.5))
+    readonly property real cellH: Math.min(144, (height - 2 * bleed - (tray ? 432 : 290)) / rows)
+    readonly property int iconSize: Math.round(Math.min(88, cellW * 0.52, cellH - 50))
     property string filter: ""
     property int page: 0
     property int sel: 0
-    readonly property var apps: filter ? Apps.search(filter, 70) : Apps.list
+    readonly property var apps: filter ? Apps.search(filter, 70) : group ? Apps.list.filter(e => kindOf(e) === group) : Apps.list
     readonly property int pages: Math.max(1, Math.ceil(apps.length / perPage))
     // the grid (some 170 vector icons) is built a moment after login, in the background, so it never delays the desktop
     property bool built: false
     Timer { interval: 2500; running: true; onTriggered: lp.built = true }
     property real progress: open ? 1 : 0
-    Behavior on progress { NumberAnimation { duration: Prefs.reduceMotion ? 80 : 190; easing.type: Easing.OutCubic } }
+    Behavior on progress { NumberAnimation { duration: Prefs.reduceMotion ? 80 : lp.open ? 460 : 220; easing.type: lp.open ? Easing.OutQuart : Easing.OutCubic } }
 
-    onOpenChanged: if (open) { built = true; search.text = ""; page = 0; sel = 0; search.forceActiveFocus(); }
+    onOpenChanged: if (open) { built = true; search.text = ""; group = ""; page = 0; sel = 0; search.forceActiveFocus(); }
     onFilterChanged: { page = 0; sel = 0; }
     function go(p) { page = Math.max(0, Math.min(pages - 1, p)); }
-    function launch(e) { Shell.closeAll(); Apps.launch(e); }
+    function launch(e, from) {
+        if (from) { const p = from.mapToItem(null, from.width / 2, from.height / 2); Genie.openFrom(e.id, p.x - bleed + (screen?.x ?? 0), p.y - bleed + (screen?.y ?? 0)); }
+        Shell.closeAll(); Apps.launch(e);
+    }
 
     // drag an app to the bottom edge = keep it in the Dock, at the place where it is dropped
     property string dragId: ""
@@ -77,13 +90,7 @@ PanelWindow {
         ], p.x - bleed, p.y - bleed);
     }
 
-    Rectangle {
-        anchors.fill: parent
-        visible: lp.progress > 0.001
-        opacity: Math.min(1, lp.progress * 4)
-        // barely-there wash: only there so the compositor blurs the backdrop (ignore_alpha 0.01)
-        color: Theme.dark ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.08)
-    }
+    property var backdrop: Backdrop { shown: lp.open; wash: Theme.dark ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.08) }
     MouseArea {
         anchors.fill: parent
         onClicked: Shell.popup ? Shell.closePopup() : Shell.closeAll()
@@ -100,41 +107,47 @@ PanelWindow {
     Item {
         anchors.fill: parent
         anchors.margins: lp.bleed
-        opacity: lp.warm ? Math.max(0.004, lp.progress) : lp.progress
-        scale: 1.06 - 0.06 * lp.progress
+        opacity: lp.warm ? Math.max(0.004, lp.progress) : Math.min(1, lp.progress * 1.5)
+        scale: 1.10 - 0.10 * lp.progress
 
         // search
-        Rectangle {
+        component Pane: Rectangle {              // clear glass on the frosted backdrop: light from above, a bright edge
+            color: Theme.dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.42)
+            border.width: 1
+            border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.20) : Qt.rgba(1, 1, 1, 0.75)
+            Rectangle {
+                anchors.fill: parent; anchors.margins: 1; radius: parent.radius - 1
+                gradient: Gradient {
+                    GradientStop { position: 0; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.13 : 0.35) }
+                    GradientStop { position: 0.45; color: "transparent" }
+                    GradientStop { position: 1; color: Qt.rgba(1, 1, 1, Theme.dark ? 0.04 : 0.12) }
+                }
+            }
+        }
+        Pane {
             id: searchBox
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 54
-            width: 260; height: 34
-            radius: 10
-            color: Theme.dark ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(1, 1, 1, 0.45)
-            border.width: 1
-            border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.06)
-            Row {
-                anchors.centerIn: search.text === "" ? parent : undefined
-                x: search.text === "" ? 0 : 10
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
-                visible: search.text === ""
-                Sym { anchors.verticalCenter: parent.verticalCenter; text: "search"; size: 17; color: Theme.text2 }
-                Txt { anchors.verticalCenter: parent.verticalCenter; text: "Search"; color: Theme.text2; font.pixelSize: Theme.textMd }
-            }
+            y: 40
+            width: lp.filter ? 420 : 340; height: 42
+            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            radius: height / 2
+            Sym { x: 15; anchors.verticalCenter: parent.verticalCenter; text: "search"; size: 20; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.7) : Theme.text2 }
+            Txt { x: 43; anchors.verticalCenter: parent.verticalCenter; visible: search.text === ""; text: "Search Apps"; color: Theme.dark ? Qt.rgba(1, 1, 1, 0.6) : Theme.text2; font.pixelSize: 15 }
             TextInput {
                 id: search
                 anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
+                anchors.leftMargin: 43
+                anchors.rightMargin: 16
                 verticalAlignment: TextInput.AlignVCenter
                 font.family: Theme.font
-                font.pixelSize: Theme.textMd
+                font.pixelSize: 15
                 color: Theme.text
                 clip: true
                 onTextChanged: lp.filter = text
                 Keys.onPressed: e => {
                     if (e.key === Qt.Key_Escape) { if (text) text = ""; else Shell.closeAll(); }
+                    else if (e.key === Qt.Key_Tab) lp.nextGroup(1);
+                    else if (e.key === Qt.Key_Backtab) lp.nextGroup(-1);
                     else if (e.key === Qt.Key_Right && !text) lp.go(lp.page + 1);
                     else if (e.key === Qt.Key_Left && !text) lp.go(lp.page - 1);
                     else if (e.key === Qt.Key_Right) lp.sel = Math.min(lp.apps.length - 1, lp.sel + 1);
@@ -148,11 +161,134 @@ PanelWindow {
             }
         }
 
+        // groups
+        Row {
+            id: chips
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 98
+            spacing: 8
+            opacity: lp.filter ? 0 : 1
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 160 } }
+            Repeater {
+                model: lp.groups
+                Pane {
+                    id: chip
+                    required property string modelData
+                    readonly property bool on: lp.group === modelData
+                    width: ct.implicitWidth + 30; height: 32; radius: 16
+                    color: on ? (Theme.dark ? Qt.rgba(1, 1, 1, 0.88) : Qt.rgba(0, 0, 0, 0.78)) : chm.containsMouse ? Qt.rgba(1, 1, 1, Theme.dark ? 0.18 : 0.6) : (Theme.dark ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.36))
+                    Behavior on color { ColorAnimation { duration: 180 } }
+                    scale: chm.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                    Txt { id: ct; anchors.centerIn: parent; text: chip.modelData || "All Apps"; font.pixelSize: 13; font.weight: Font.DemiBold; color: chip.on ? (Theme.dark ? "#1c1c1e" : "white") : Theme.dark ? "white" : Qt.rgba(0, 0, 0, 0.8) }
+                    MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: lp.group = chip.modelData }
+                }
+            }
+        }
+
+        // the most used apps on their tray
+        Pane {
+            id: trayBox
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 150
+            width: lp.gridW + 24; height: lp.iconSize + 62; radius: 34
+            opacity: lp.tray ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Row {
+                x: 12
+                Repeater {
+                    model: lp.built ? lp.often : []
+                    Tile { row: -1 }
+                }
+            }
+        }
+
+        component Tile: Item {
+            id: app
+            required property var modelData
+            required property int index
+            property int row: Math.floor(index / lp.cols)
+            property int gi: -1                     // place in the search result
+            readonly property int col: index % lp.cols
+            width: lp.cellW
+            height: row < 0 ? lp.iconSize + 62 : lp.cellH
+            // the icons arrive from the middle outwards
+            readonly property real late: Math.min(1, Math.hypot(col - (lp.cols - 1) / 2, (row - 1.5) * 1.1) / 4)
+            readonly property real t: Prefs.reduceMotion ? 1 : Math.max(0, Math.min(1, lp.progress * 1.45 - late * 0.45))
+            Rectangle {
+                visible: lp.filter !== "" && lp.sel === app.gi
+                anchors.centerIn: icon
+                width: lp.iconSize + 22; height: lp.iconSize + 22
+                radius: 26
+                color: Theme.dark ? Qt.rgba(1, 1, 1, 0.18) : Qt.rgba(0, 0, 0, 0.10)
+            }
+            AppIcon {
+                id: icon
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: app.row < 0 ? 13 : 8
+                size: lp.iconSize
+                source: Apps.icon(app.modelData.id)
+                opacity: ready ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+                property real touch: ma.pressed ? 0.88 : ma.containsMouse && lp.open ? 1.09 : 1
+                Behavior on touch { NumberAnimation { duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2.2 } }
+                scale: touch * (0.72 + 0.28 * app.t)
+            }
+            Txt {
+                id: name
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: icon.bottom
+                anchors.topMargin: 5
+                width: lp.cellW - 12
+                horizontalAlignment: Text.AlignHCenter
+                text: Apps.label(app.modelData)
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                color: Theme.dark ? "white" : Qt.rgba(0, 0, 0, 0.85)
+                opacity: app.t
+            }
+            Rectangle {                             // running
+                visible: Windows.apps.includes(app.modelData.id)
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: name.bottom; anchors.topMargin: 3
+                width: 5; height: 5; radius: 2.5
+                color: Theme.dark ? Qt.rgba(1, 1, 1, 0.85) : Qt.rgba(0, 0, 0, 0.6)
+            }
+            MouseArea {
+                id: ma
+                anchors.fill: parent
+                anchors.margins: 6
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                preventStealing: true
+                onClicked: m => {
+                    if (lp.dragId !== "" || lp.dropped) return;
+                    if (m.button === Qt.RightButton) lp.menuFor(app.modelData, mapToItem(null, m.x, m.y));
+                    else if (Shell.popup) Shell.closePopup();
+                    else lp.launch(app.modelData, icon);
+                }
+                property point from
+                onPressed: m => { from = Qt.point(m.x, m.y); lp.dropped = false; }
+                onPositionChanged: m => {
+                    if (!(m.buttons & Qt.LeftButton)) return;
+                    if (lp.dragId === "" && Math.hypot(m.x - from.x, m.y - from.y) < 10) return;
+                    const p = mapToItem(null, m.x, m.y);
+                    lp.dragX = p.x; lp.dragY = p.y; lp.dragId = app.modelData.id;
+                }
+                onReleased: { if (lp.dragId !== "") { lp.drop(); lp.dropped = true; } }
+                onCanceled: lp.dragId = ""
+            }
+        }
+
         // pages
         Item {
             id: viewport
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 130
+            y: lp.tray ? trayBox.y + trayBox.height + 18 : lp.filter ? 116 : 152
+            Behavior on y { enabled: lp.open; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
             width: lp.gridW
             height: lp.rows * lp.cellH
             clip: false
@@ -172,72 +308,7 @@ PanelWindow {
                         width: lp.gridW
                         Repeater {
                             model: lp.apps.slice(pageGrid.index * lp.perPage, (pageGrid.index + 1) * lp.perPage)
-                            Item {
-                                id: app
-                                required property var modelData
-                                required property int index
-                                readonly property int gi: pageGrid.index * lp.perPage + index
-                                width: lp.cellW
-                                height: lp.cellH
-                                Rectangle {
-                                    visible: lp.filter !== "" && lp.sel === app.gi
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    y: 4
-                                    width: lp.iconSize + 20; height: lp.iconSize + 20
-                                    radius: 20
-                                    color: Theme.dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.08)
-                                }
-                                IconImage {
-                                    id: icon
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    y: 14
-                                    implicitSize: lp.iconSize
-                                    source: Apps.icon(app.modelData.id)
-                                    mipmap: true
-                                    asynchronous: true
-                                    opacity: status === Image.Ready ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 150 } }
-                                    scale: ma.pressed ? 0.9 : 1
-                                    Behavior on scale { NumberAnimation { duration: 120 } }
-                                }
-                                Txt {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    anchors.top: icon.bottom
-                                    anchors.topMargin: 10
-                                    width: lp.cellW - 16
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: Apps.label(app.modelData)
-                                    font.pixelSize: 13
-                                    font.weight: Font.Medium
-                                    color: Theme.dark ? "white" : Qt.rgba(0, 0, 0, 0.85)
-                                    style: Text.Raised
-                                    styleColor: Theme.dark ? Qt.rgba(0, 0, 0, 0.35) : "transparent"
-                                }
-                                MouseArea {
-                                    id: ma
-                                    anchors.fill: parent
-                                    anchors.margins: 6
-                                    cursorShape: Qt.PointingHandCursor
-                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                    preventStealing: true
-                                    onClicked: m => {
-                                        if (lp.dragId !== "" || lp.dropped) return;
-                                        if (m.button === Qt.RightButton) lp.menuFor(app.modelData, mapToItem(null, m.x, m.y));
-                                        else if (Shell.popup) Shell.closePopup();
-                                        else lp.launch(app.modelData);
-                                    }
-                                    property point from
-                                    onPressed: m => { from = Qt.point(m.x, m.y); lp.dropped = false; }
-                                    onPositionChanged: m => {
-                                        if (!(m.buttons & Qt.LeftButton)) return;
-                                        if (lp.dragId === "" && Math.hypot(m.x - from.x, m.y - from.y) < 10) return;
-                                        const p = mapToItem(null, m.x, m.y);
-                                        lp.dragX = p.x; lp.dragY = p.y; lp.dragId = app.modelData.id;
-                                    }
-                                    onReleased: { if (lp.dragId !== "") { lp.drop(); lp.dropped = true; } }
-                                    onCanceled: lp.dragId = ""
-                                }
-                            }
+                            Tile { gi: pageGrid.index * lp.perPage + index }
                         }
                     }
                 }
@@ -254,28 +325,39 @@ PanelWindow {
             border.width: 1.5; border.color: Qt.rgba(1, 1, 1, lp.overDock ? 0.8 : 0.35)
             Txt { anchors.centerIn: parent; text: lp.overDock ? "Release to keep in the Dock" : "Drag here to keep in the Dock"; color: "white"; font.weight: Font.DemiBold }
         }
-        IconImage {
+        AppIcon {
             z: 50
             visible: lp.dragId !== ""
-            implicitSize: lp.iconSize
+            size: lp.iconSize
+            scale: 1.08
             x: lp.dragX - lp.bleed - width / 2; y: lp.dragY - lp.bleed - height / 2
             source: lp.dragId ? Apps.icon(lp.dragId) : ""
-            opacity: 0.92
         }
 
-        // page dots
-        Row {
+        // nothing found
+        Txt { visible: lp.filter !== "" && lp.apps.length === 0; anchors.horizontalCenter: parent.horizontalCenter; y: 300; text: "No app called “" + lp.filter + "”"; font.pixelSize: 17; color: Theme.text2 }
+
+        // page dots, on a small capsule
+        Pane {
             visible: lp.pages > 1
             anchors.horizontalCenter: parent.horizontalCenter
-            y: viewport.y + viewport.height + 24
-            spacing: 10
-            Repeater {
-                model: lp.pages
-                Rectangle {
-                    required property int index
-                    width: 8; height: 8; radius: 4
-                    color: lp.page === index ? (Theme.dark ? "white" : Qt.rgba(0, 0, 0, 0.75)) : (Theme.dark ? Qt.rgba(1, 1, 1, 0.3) : Qt.rgba(0, 0, 0, 0.2))
-                    MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: lp.go(index) }
+            y: parent.height - 66
+            width: dots.width + 26; height: 26; radius: 13
+            Row {
+                id: dots
+                anchors.centerIn: parent
+                spacing: 9
+                Repeater {
+                    model: lp.pages
+                    Rectangle {
+                        id: dot
+                        required property int index
+                        readonly property bool on: lp.page === index
+                        width: on ? 20 : 8; height: 8; radius: 4
+                        Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                        color: on ? (Theme.dark ? "white" : Qt.rgba(0, 0, 0, 0.75)) : (Theme.dark ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0, 0, 0, 0.22))
+                        MouseArea { anchors.fill: parent; anchors.margins: -6; cursorShape: Qt.PointingHandCursor; onClicked: lp.go(dot.index) }
+                    }
                 }
             }
         }

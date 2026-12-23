@@ -9,7 +9,7 @@ port() { sed -e 's#^import qs\.services#import "../services"#' -e 's#^import qs\
 for f in "$S"/clock/*.qml; do port "$f" "$O/ui/clock/$(basename "$f")"; done
 for f in DepthClock LensGlass Sym Txt; do port "$S/widgets/$f.qml" "$O/ui/widgets/$f.qml"; done
 sed -e '/^import Quickshell/d; /^import qs/d' -e 's/^Singleton {/Item {/' -e '/^    IpcHandler {/,/^    }/d' "$S/services/Clocks.qml" > "$O/ui/services/Clocks.qml"
-cp "$S/shaders/glyphglass.frag.qsb" "$S/shaders/lens.frag.qsb" "$O/ui/shaders/"
+cp "$S/shaders/glyphglass.frag.qsb" "$S/shaders/behind.frag.qsb" "$S/shaders/lens.frag.qsb" "$O/ui/shaders/"
 # whatever other shaders the faces use
 for q in $(grep -hoE 'shaders/[a-z]+\.frag\.qsb' "$S"/clock/*.qml | sort -u); do cp "$S/$q" "$O/ui/shaders/"; done
 # the login screen can't look into anybody's home, so it carries its fonts

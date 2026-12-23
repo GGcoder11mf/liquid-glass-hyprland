@@ -15,7 +15,7 @@ PanelWindow {
     screen: Shell.screen
     visible: open || progress > 0.01          // stay mapped while the close animation plays
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "macos-full:r0:c0"
+    WlrLayershell.namespace: "macos-over"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     exclusionMode: ExclusionMode.Ignore
     mask: open ? null : noInput          // while it fades out, clicks already go to the desktop
@@ -71,10 +71,7 @@ PanelWindow {
         return out;
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Theme.dark ? Qt.rgba(0, 0, 0, 0.16 * mc.progress) : Qt.rgba(1, 1, 1, 0.10 * mc.progress)
-    }
+    property var backdrop: Backdrop { shown: mc.open || mc.progress > 0.06; wash: Theme.dark ? Qt.rgba(0, 0, 0, 0.16) : Qt.rgba(1, 1, 1, 0.10) }
     MouseArea { anchors.fill: parent; onClicked: Shell.closeAll() }
 
     Item {
@@ -92,13 +89,13 @@ PanelWindow {
         id: screenArea
         anchors.fill: parent
         anchors.margins: mc.bleed
-        opacity: mc.progress
+        opacity: Math.min(1, mc.progress * 9)        // solid until they are back on their windows
 
-        // ── Spaces bar ──
+        // ── Spaces bar ── (comes down from the top edge)
         Row {
             id: spaces
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 18
+            y: 18 - 170 * (1 - mc.progress)
             spacing: 16
             readonly property real thumbW: 176
             readonly property real thumbH: thumbW * (screenArea.height / Math.max(1, screenArea.width))
@@ -212,18 +209,27 @@ PanelWindow {
         }
 
         Repeater {
-            model: mc.layout
+            model: ScriptModel { values: [...mc.wins] }      // the windows themselves, not the layout: thumbnails survive every change
             Item {
                 id: w
                 required property var modelData
-                readonly property var t: modelData.t
+                readonly property var t: modelData
+                readonly property var slot: mc.layout.find(l => l.t === t) ?? { x: 0, y: 0, w: 1, h: 1 }
                 readonly property var g: mc.geo(t)
                 readonly property bool hovered: wMa.containsMouse
                 // fly from the window's real place into the grid
-                x: area.x + (mc.progress * modelData.x + (1 - mc.progress) * (g.x - area.x))
-                y: area.y + (mc.progress * modelData.y + (1 - mc.progress) * (g.y - area.y))
-                width: mc.progress * modelData.w + (1 - mc.progress) * g.w
-                height: mc.progress * modelData.h + (1 - mc.progress) * g.h
+                x: area.x + (mc.progress * slot.x + (1 - mc.progress) * (g.x - area.x))
+                y: area.y + (mc.progress * slot.y + (1 - mc.progress) * (g.y - area.y))
+                // scaled, not resized: a capture loses its picture for a frame whenever its size changes
+                width: slot.w
+                height: slot.h
+                transform: [
+                    Scale {
+                        xScale: mc.progress + (1 - mc.progress) * w.g.w / Math.max(1, w.width)
+                        yScale: mc.progress + (1 - mc.progress) * w.g.h / Math.max(1, w.height)
+                    },
+                    Translate { x: wMa.drag.active ? dragProxy.x : 0; y: wMa.drag.active ? dragProxy.y : 0 }
+                ]
                 z: wMa.drag.active ? 10 : 0
 
                 ClippingRectangle {
@@ -233,7 +239,7 @@ PanelWindow {
                     color: Theme.dark ? "#1c1c1e" : "#f2f2f4"
                     ScreencopyView {
                         anchors.fill: parent
-                        captureSource: mc.open ? w.t?.wayland ?? null : null
+                        captureSource: mc.visible ? w.t?.wayland ?? null : null      // until the last frame: the picture flies back too
                         live: true
                     }
                 }
@@ -290,10 +296,6 @@ PanelWindow {
                     }
                 }
                 Item { id: dragProxy }
-                transform: Translate {
-                    x: wMa.drag.active ? dragProxy.x : 0
-                    y: wMa.drag.active ? dragProxy.y : 0
-                }
                 // close button
                 Rectangle {
                     visible: w.hovered && !wMa.drag.active

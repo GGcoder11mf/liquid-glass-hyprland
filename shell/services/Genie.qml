@@ -9,6 +9,19 @@ Singleton {
     id: root
     property var flights: []                 // { addr, win, x, y, w, h, back }
     property var slots: ({})                 // address → centre of its place in the Dock (modules/Dock.qml), screen pixels
+    // where each app sits in the Dock, for windows opening and closing (plugins/liquidglass, part 5): "class=x,y;…"
+    property string icons: ""
+    onIconsChanged: tellIcons.restart()
+    Timer { id: tellIcons; interval: 60; onTriggered: Shell.hypr(`if hl.plugin.liquidglass and hl.plugin.liquidglass.icons then hl.plugin.liquidglass.icons(${JSON.stringify(root.icons)}) end`) }
+    function keys(id: string): var {          // every window class that may belong to an app
+        const e = Apps.entry(id), out = [id, id.split(".").pop(), e?.startupClass ?? "", ...Windows.forApp(id).map(t => Windows.cls(t))];
+        if (id === "settings") out.push("org.quickshell");
+        return out.map(k => k.toLowerCase()).filter((k, i, a) => k && !/[=;,]/.test(k) && a.indexOf(k) === i);
+    }
+    // the next window of this app comes out of a point on the screen (a Launchpad icon)
+    function openFrom(id: string, x: real, y: real): void {
+        Shell.hypr(`if hl.plugin.liquidglass and hl.plugin.liquidglass.from then for _, k in ipairs({ ${keys(id).map(k => JSON.stringify(k)).join(", ")} }) do hl.plugin.liquidglass.from(k, ${Math.round(x)}, ${Math.round(y)}) end end`);
+    }
     property real trashX: -1                 // where the next minimised window will land: just left of the Trash
     property real dockY: 0
     property var last: ({})                  // address → [x, y, w, h] when it was minimised

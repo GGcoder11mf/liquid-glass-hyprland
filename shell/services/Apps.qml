@@ -16,11 +16,11 @@ Singleton {
     // file managers never both read "Files". Searching the original name still finds the app.
     readonly property var apple: [
         ["Files", "system-file-manager", ["rice.cove", "org.kde.dolphin", "thunar", "org.gnome.Nautilus", "nemo", "pcmanfm"]],
-        ["Safari", "safari", ["zen", "firefox", "chromium", "org.garudalinux.firedragon", "brave-browser"]],
+        ["Safari", "safari", ["rice.ripple", "zen", "firefox", "chromium", "org.garudalinux.firedragon", "brave-browser"]],
         ["Terminal", "", ["foot", "kitty", "Alacritty", "org.kde.konsole"]],
         ["Photos", "org.gnome.Photos", ["org.kde.gwenview", "org.gnome.Loupe", "imv"]],
         ["Music", "org.gnome.Music", ["org.kde.elisa", "org.gnome.Music"]],
-        ["TV", "", ["vlc", "mpv"]],
+        ["TV", "", ["rice.player", "vlc", "mpv"]],
         ["Notes", "org.gnome.Notes", ["rice.notes", "org.kde.kate", "org.kde.kwrite", "org.gnome.TextEditor", "obsidian"]],
         ["TextEdit", "accessories-text-editor", ["rice.textedit", "org.kde.kwrite"]],
         ["Mail", "internet-mail", ["org.mozilla.Thunderbird", "thunderbird", "org.gnome.Geary"]],
@@ -47,7 +47,7 @@ Singleton {
         const have = new Set(DesktopEntries.applications.values.filter(e => !e.noDisplay && e.name).map(e => e.id));
         for (const [name, icon, ids] of apple) {
             const id = ids.find(i => have.has(i) && !(i in out));
-            if (id && !id.startsWith("rice.")) out[id] = { name: name, icon: icon };   // this desktop's own apps keep their name and icon
+            if (id) out[id] = { name: name, icon: id.startsWith("rice.") ? "" : icon };   // this desktop's own apps keep their icon
         }
         return out;
     }
@@ -74,6 +74,7 @@ Singleton {
     function idOf(cls: string): string { return cls === "org.quickshell" ? "settings" : entry(cls)?.id ?? cls; }
     function icon(id: string): string {
         if (id === "settings" || id === "org.quickshell") return Quickshell.iconPath("gnome-control-center", "preferences-system");
+        if (id === "launchpad") return Quickshell.iconPath("rice.launchpad", "view-app-grid");
         if (id === "trash") return Quickshell.iconPath(Trash.full ? "user-trash-full" : "user-trash", "user-trash");
         const e = entry(id);
         const ai = alias[e?.id]?.icon;

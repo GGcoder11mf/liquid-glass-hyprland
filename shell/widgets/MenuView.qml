@@ -42,10 +42,24 @@ Item {
         }
     }
     function trigger(i) {
+        if (blink.running) return;
         const it = items[i];
         if (!it || !selectable(i)) return;
         if (it.sub) { openSub(it, rows.itemAt(i)?.y ?? 0); return; }
-        activated(it);
+        // the chosen entry blinks once before the menu goes, as on a Mac
+        if (Prefs.reduceMotion) { activated(it); return; }
+        current = i; picked = it; blink.restart();
+    }
+    property var picked: null
+    property bool dark: false
+    onItemsChanged: { blink.stop(); dark = false; }
+    SequentialAnimation {
+        id: blink
+        ScriptAction { script: root.dark = true }
+        PauseAnimation { duration: 50 }
+        ScriptAction { script: root.dark = false }
+        PauseAnimation { duration: 60 }
+        ScriptAction { script: { const it = root.picked; root.picked = null; if (it) root.activated(it); } }
     }
 
     Column {
@@ -65,7 +79,7 @@ Item {
                 readonly property bool sep: !!modelData.sep
                 readonly property bool header: modelData.header !== undefined
                 readonly property bool enabled: !sep && !header && modelData.enabled !== false
-                readonly property bool hot: root.current === index && enabled
+                readonly property bool hot: root.current === index && enabled && !root.dark
                 width: col.width
                 height: sep ? 11 : header ? 22 : Theme.menuItemH
 

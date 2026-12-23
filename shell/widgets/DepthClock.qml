@@ -9,6 +9,7 @@ import qs.clock
 Item {
     id: root
     property Item back
+    property Item front                               // what stands before the clock: the glass must not bend that
     property bool running: true                       // false while nobody can see it: no seconds
     property bool small: false
     property real lock: 0                             // 0 desktop … 1 lock screen: makes room for the password
@@ -161,12 +162,28 @@ Item {
             sourceRect: Qt.rect(box.x, box.y, box.width, box.height)
             visible: false
         }
+        ShaderEffectSource {
+            id: frontTex
+            sourceItem: root.visible && root.look !== "solid" ? root.front : null
+            sourceRect: Qt.rect(box.x, box.y, box.width, box.height)
+            visible: false
+        }
+        ShaderEffect {
+            id: behindFx
+            anchors.fill: parent
+            visible: root.look !== "solid" && root.front !== null
+            property var back: backTex
+            property var front: frontTex
+            property vector2d res: Qt.vector2d(width, height)
+            fragmentShader: Qt.resolvedUrl("../shaders/behind.frag.qsb")
+        }
+        ShaderEffectSource { id: behindTex; anchors.fill: parent; sourceItem: behindFx.visible ? behindFx : null; hideSource: true; visible: false; mipmap: true; smooth: true }
         ShaderEffect {
             anchors.fill: parent
             visible: root.look !== "solid"
             property var glyph: glyphTex
             property var soft: softTex
-            property var back: backTex
+            property var back: root.front ? behindTex : backTex
             property vector2d res: Qt.vector2d(width, height)
             property real bend: 9 * Math.pow(box.soften / 22, 1.4)
             property real frost: root.look === "tinted" ? 0.9 : 0.5

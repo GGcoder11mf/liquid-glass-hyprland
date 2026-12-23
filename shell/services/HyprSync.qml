@@ -66,6 +66,7 @@ pcall(hl.config, { plugin = { liquidglass = {
   panel_clarity = ${n(solid ? 0 : P.glassStyle === "tinted" ? 0 : P.glassPanelClarity)},
 } } })
 MAC.set_anim_speed(${n(P.animSpeed)}, ${P.reduceMotion})
+if hl.plugin.liquidglass and hl.plugin.liquidglass.icons then hl.plugin.liquidglass.icons(${q(Genie.icons)}) end
 MAC.set_tiling(${P.tiling})
 MAC.bar_height = ${P.titlebars ? P.titlebarHeight : 0}
 if hl.plugin.hyprbars then

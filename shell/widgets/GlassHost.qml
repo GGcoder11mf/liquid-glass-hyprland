@@ -18,6 +18,8 @@ PanelWindow {
     property color tint: Theme.glassThick
     property bool through: false             // clicks go through it
     property rect start                      // where it grows out of; empty: the corner given by origin and up
+    property bool scales: false              // the content grows with the glass (alerts) instead of being uncovered (menus)
+    property int inMs: 180
     property real radius: Theme.radiusMenu
     property int uid: 1                      // the lens is matched by surface size (±2 px): every host needs its own
     property int keys: WlrKeyboardFocus.Exclusive       // while it is open
@@ -60,7 +62,7 @@ PanelWindow {
                 if (first) { move.stop(); at = from = to = seed(want); }
                 if (!backingWindowVisible) return;           // onBackingWindowVisibleChanged continues
             }
-            if (to !== want) go(want, 180, Easing.OutCubic);
+            if (to !== want) go(want, inMs, Easing.OutCubic);
             fade.to = 1; fade.duration = Prefs.reduceMotion ? 1 : 90; fade.restart();
         } else if (up1) {
             up1 = false;
@@ -101,6 +103,8 @@ PanelWindow {
                     x: (box.width - width) * host.origin
                     y: host.up ? box.height - height : 0
                     width: host.want.width; height: host.want.height
+                    transformOrigin: Item.Top
+                    scale: host.scales && width > 0 ? box.width / width : 1
                 }
             }
         }

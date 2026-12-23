@@ -75,6 +75,25 @@ Variants {
         }
 
         // ── layout (one pass, shared by both surfaces) ──
+        // an app that joins grows into its place, one that leaves lets the others close up
+        function keyOf(it) { return it.kind === "min" ? "min:" + it.win.address : it.kind + ":" + it.id; }
+        property var known: null
+        property var fresh: ({})
+        property real freshT: 1
+        property int gapAt: -1
+        property real gapW: 0
+        function age(it) { return freshT < 1 && fresh[keyOf(it)] ? freshT : 1; }
+        onItemsChanged: {
+            const now = items.map(keyOf), old = known;
+            known = now;
+            if (!old || Prefs.reduceMotion || dragIndex >= 0) return;
+            const add = now.filter(k => !old.includes(k)), gone = old.filter(k => !now.includes(k));
+            if (add.length && add.length < 4) { const f = {}; for (const k of add) f[k] = true; fresh = f; freshT = 0; joinA.restart(); }
+            if (gone.length === 1 && !add.length) { gapAt = old.indexOf(gone[0]); gapW = slotW; leaveA.restart(); }
+        }
+        NumberAnimation { id: joinA; target: dock; property: "freshT"; to: 1; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+        NumberAnimation { id: leaveA; target: dock; property: "gapW"; to: 0; duration: 300; easing.type: Easing.InOutCubic; onFinished: dock.gapAt = -1 }
+
         function baseW(it) { return it.kind === "sep" ? sepW : size; }
         readonly property real restWidth: {
             let w = 2 * pad + spacing * (items.length - 1);
@@ -83,29 +102,32 @@ Variants {
         }
         readonly property var layout: {
             const n = items.length;
-            const restLeft = (screenW - restWidth) / 2;
-            const sizes = [];
+            const rest = restWidth + gapW - items.reduce((a, it) => a + (1 - age(it)) * (baseW(it) + spacing), 0);
+            const restLeft = (screenW - rest) / 2;
+            const sizes = [], steps = [];
             let x = restLeft + pad, shift = 0, grow = 0;
             for (let i = 0; i < n; i++) {
-                const b = baseW(items[i]);
+                const a = age(items[i]), b = baseW(items[i]) * a;
+                if (i === gapAt) x += gapW;
                 let s = b;
                 if (items[i].kind !== "sep" && mag > 0) {
                     const d = Math.abs(mouseX - (x + b / 2));
                     const f = d < reach ? (Math.cos(Math.PI * d / reach) + 1) / 2 : 0;
-                    s = size + (maxSize - size) * mag * f;
+                    s = (size + (maxSize - size) * mag * f) * a;
                 }
                 sizes.push(s);
                 // the share of this slot left of the pointer grows leftwards, the rest rightwards
                 const frac = Math.max(0, Math.min(1, (mouseX - (x - spacing / 2)) / (b + spacing)));
                 shift += (s - b) * frac;
                 grow += s - b;
-                x += b + spacing;
+                steps.push(spacing * a);
+                x += b + spacing * a;
             }
-            const width = restWidth + grow;
+            const width = rest + grow;
             const left = Math.max(4, Math.min(screenW - width - 4, restLeft - shift));
             const xs = [];
             let xx = left + pad;
-            for (let i = 0; i < n; i++) { xs.push(xx); xx += sizes[i] + spacing; }
+            for (let i = 0; i < n; i++) { if (i === gapAt) xx += gapW; xs.push(xx); xx += sizes[i] + steps[i]; }
             return { left: left, width: width, xs: xs, sizes: sizes };
         }
         readonly property int hoverIndex: {
@@ -132,6 +154,12 @@ Variants {
         readonly property bool main: modelData === Quickshell.screens[0]
         Binding { when: dock.main; target: Genie; property: "dockY"; value: dock.modelData.y + dock.modelData.height - dock.bottomGap - dock.pad - dock.size * 0.14 }
         Binding { when: dock.main; target: Genie; property: "trashX"; value: dock.modelData.x + (dock.screenW + dock.restWidth) / 2 - dock.pad - dock.size - dock.spacing }
+        Binding { when: dock.main; target: Genie; property: "icons"; value: {
+            const out = [], y = Math.round(dock.modelData.y + dock.modelData.height - dock.bottomGap - dock.pad - dock.size / 2);
+            let x = dock.modelData.x + (dock.screenW - dock.restWidth) / 2 + dock.pad;
+            for (const it of dock.items) { const b = dock.baseW(it); if (it.kind === "app" && it.id !== "launchpad") for (const k of Genie.keys(it.id)) out.push(k + "=" + Math.round(x + b / 2) + "," + y); x += b + dock.spacing; }
+            return out.join(";");
+        } }
         Binding { when: dock.main; target: Genie; property: "slots"; value: { const o = {}; let x = dock.modelData.x + (dock.screenW - dock.restWidth) / 2 + dock.pad; for (const it of dock.items) { const b = dock.baseW(it); if (it.kind === "min") o[it.win.address] = x + b / 2; x += b + dock.spacing; } return o; } }
 
         function openContext(i: int): void {
@@ -307,7 +335,7 @@ Variants {
                         // again for every size, which made the Dock drop to 20 fps under the pointer.)
                         Image {
                             visible: cell.modelData.kind !== "min"
-                            source: cell.modelData.id === "launchpad" ? Quickshell.iconPath("view-app-grid", "applications-all") : Apps.icon(cell.modelData.id)
+                            source: Apps.icon(cell.modelData.id)
                             width: dock.maxSize; height: dock.maxSize
                             sourceSize: Qt.size(dock.maxSize, dock.maxSize)
                             fillMode: Image.PreserveAspectFit
@@ -535,7 +563,7 @@ Variants {
                 IconImage {
                     anchors.fill: parent
                     readonly property var it: dock.items[dock.dragIndex]
-                    source: !it ? "" : it.id === "launchpad" ? Quickshell.iconPath("view-app-grid", "applications-all") : Apps.icon(it.id)
+                    source: !it ? "" : Apps.icon(it.id)
                     implicitSize: dock.maxSize
                     mipmap: true
                     opacity: dock.removing ? 0.7 : 1

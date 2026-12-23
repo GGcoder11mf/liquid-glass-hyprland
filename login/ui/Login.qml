@@ -33,8 +33,8 @@ Item {
             Rectangle { anchors.fill: parent; gradient: Gradient { GradientStop { position: 0; color: "#1f3470" } GradientStop { position: 0.6; color: "#7a5a9e" } GradientStop { position: 1; color: "#f6aa7e" } } }
             Image { id: pic; anchors.fill: parent; source: v.dir + "/back.png"; fillMode: Image.PreserveAspectCrop; cache: false }
         }
-        DepthClock { anchors.fill: parent; back: back; lock: 1 }
-        Image { anchors.fill: parent; source: Wall.layered ? v.dir + "/front.png" : ""; fillMode: Image.PreserveAspectCrop; cache: false; opacity: Prefs.b("faint", false) ? 0.35 : 1 }
+        DepthClock { anchors.fill: parent; back: back; front: Wall.layered ? front : null; lock: 1 }
+        Image { id: front; anchors.fill: parent; source: Wall.layered ? v.dir + "/front.png" : ""; fillMode: Image.PreserveAspectCrop; cache: false; opacity: Prefs.b("faint", false) ? 0.35 : 1 }
         Rectangle { anchors.fill: parent; color: Wall.timeTint; visible: color.a > 0 }
     }
     MouseArea { anchors.fill: parent; onPressed: { v.menu = ""; input.forceActiveFocus(); } }

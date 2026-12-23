@@ -59,6 +59,10 @@ Every glass surface is refracted by the **compositor**, not painted on:
   later, anywhere. It only remembers where things are (nothing is moved) and forgets them when you log out.
 - Dynamic Island: shows one activity, a second one drips off as a bubble (scroll or click to swap). Anything can report progress:
   `qs -p ~/.config/hypr/rices/macos/shell ipc call shell progress ID ICON TITLE 0.4 "3 min left"` (1 = done). Cove and Ripple do.
+- Windows grow out of their Dock (or Launchpad) icon and the last one shrinks back into it; dialogs and second windows
+  zoom in place (`plugins/liquidglass`, part 5; timing in `look.lua`). Apps that blank their window before closing
+  still fly with their last picture.
+- The glass clock bends only what is behind it: the cut-out subject is removed first (`shaders/behind.frag`).
 - Folders and the Trash open in Cove (`scripts/files.sh`; Dolphin if Cove isn't installed).
 - Screenshots (⇧⌘3/4/5, Print) all land in `~/Pictures/Screenshots` (⌃ variants also copy).
 - Tune everything in **System Settings › Appearance › Liquid Glass**.
@@ -66,7 +70,7 @@ Every glass surface is refracted by the **compositor**, not painted on:
 ## What's here
 Menu bar (app menus, status items, tray, clock) · Dock (magnification, bounce, minimised windows, context menus) ·
 Control Center · Notification Center (+ calendar, weather) · banners · volume HUD · Spotlight (apps, calculator,
-files, actions with quick keys, the menus of the app in front, clipboard history, web) · Launchpad · Mission Control (live thumbnails, Spaces bar, drag to desktop) · ⌘Tab
+files, actions with quick keys, the menus of the app in front, clipboard history, web) · Launchpad (groups, most used apps, one tile shape for every icon) · Mission Control (live thumbnails, Spaces bar, drag to desktop) · ⌘Tab
 switcher · alerts (Shut Down / Restart / Log Out / Empty Trash) · System Settings (every option, live) ·
 About This Computer · Hot Corners · traffic-light titlebars (hyprbars) · own lock screen (hyprlock as fallback) · idle (hypridle).
 
@@ -84,7 +88,7 @@ glass live. In-app shortcuts use ⌃ (Super belongs to the desktop).
 
 | App | What it does |
 |---|---|
-| **Cove** (`rice-cove`) | File browser: icons, list, columns and gallery; tabs, split view, Quick Look, tags, search, batch rename, archives, Trash, undo for everything; Quick Actions (convert, rotate, remove background, text from pictures, PDF, MP3, GIF), what takes up space. Stays loaded, so windows open at once |
+| **Cove** (`rice-cove`) | File browser, shown as "Files": icons, list, columns and gallery; preview panel (⇧⌃P); tabs, split view, Quick Look, tags, search, batch rename, archives, Trash, undo for everything; Quick Actions (convert, rotate, remove background, text from pictures, PDF, MP3, GIF), what takes up space. Stays loaded, so windows open at once |
 | **Ripple** (`rice-ripple`) | Web browser (Chromium engine): glass toolbar, top or side tabs, tab overview, ad and tracker blocking (EasyList), reader, private windows, floating video, bookmarks, history, downloads, passwords in the system keyring, import, userscripts, split view (⇧⌃E), command palette (⌃K), hiding parts of a page, depth wallpaper maker |
 | Calculator, Calendar, Clock, Notes, Text Editor, Preview, Player, Voice Memos, Activity Monitor | `rice-suite <app>` |
 

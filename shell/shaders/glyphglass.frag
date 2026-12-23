@@ -8,7 +8,13 @@ layout(std140, binding = 0) uniform buf {
 };
 layout(binding = 1) uniform sampler2D glyph;     // crisp text (alpha)
 layout(binding = 2) uniform sampler2D soft;      // blurred text (alpha)
-layout(binding = 3) uniform sampler2D back;      // wallpaper behind the clock
+layout(binding = 3) uniform sampler2D back;      // what is behind the clock; alpha 0 where something stands in front of it (behind.frag)
+// Holes are filled from ever coarser mip levels: the digits only ever bend what is really behind them.
+vec3 behind(vec2 p) {
+    vec4 c = textureLod(back, p, 0.0);
+    for (int l = 1; l < 9 && c.a < 0.995; l++) c += (1.0 - c.a) * textureLod(back, p, float(l));
+    return c.rgb / max(c.a, 1e-3);
+}
 void main() {
     vec2 uv = qt_TexCoord0, px = 1.0 / res;
     // 3x supersampled glyph, tent-filtered over ~1.5 px: smooth outlines without stair steps
@@ -28,12 +34,12 @@ void main() {
     vec3 col = vec3(0.0);
     for (int i = -3; i <= 3; i++) {
         vec2 o = uv + sh * (1.0 + float(i) * 0.035) + vec2(-sh.y * res.y, sh.x * res.x) * px * float(i) * 0.02;
-        col += vec3(texture(back, o + sh * 0.10).r, texture(back, o).g, texture(back, o - sh * 0.10).b);
+        col += vec3(behind(o + sh * 0.10).r, behind(o).g, behind(o - sh * 0.10).b);
     }
     col /= 7.0;
     if (frost > 0.0) {
         vec3 b = vec3(0.0);
-        for (int i = 0; i < 12; i++) { float t = float(i) * 2.399963; b += texture(back, uv + sh + vec2(cos(t), sin(t)) * sqrt(float(i) + 0.5) * px * 5.0).rgb; }
+        for (int i = 0; i < 12; i++) { float t = float(i) * 2.399963; b += behind(uv + sh + vec2(cos(t), sin(t)) * sqrt(float(i) + 0.5) * px * 5.0); }
         col = mix(col, b / 12.0, frost);
     }
     float slope = clamp(length(g) * 7.0, 0.0, 1.0);

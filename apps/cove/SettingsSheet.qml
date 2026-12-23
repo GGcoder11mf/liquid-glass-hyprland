@@ -5,7 +5,7 @@ Sheet {
     required property var win
     readonly property var cfg: win.app.cfg
     property bool def: false
-    title: "Cove Settings"; w: 440
+    title: "Settings"; w: 440
     onOpenChanged: if (open) def = Fs.isDefaultManager()
     onDismissed: win.pane.focusView()
     component Opt: Item { property string t; property alias on: tg.checked; signal flip(bool v); width: parent.width; height: 30; Txt { text: parent.t; height: 30 } Toggle { id: tg; anchors.right: parent.right; y: 6; onToggled: v => parent.flip(v) } Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.separator } }

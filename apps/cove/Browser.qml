@@ -10,10 +10,16 @@ AppWindow {
     property alias menu: menu
     property bool dragCopy: false
     width: 980; height: 620
-    title: pane ? pane.title : "Cove"
+    title: pane ? pane.title : "Files"
     readonly property bool bar: app.cfg.sidebar && width > 640
     readonly property real sbw: bar ? sideW : 0
     property real sideW: Os.setting("sideW", 208)
+    // the preview beside the files; Columns and Gallery bring their own
+    property bool wantPreview: Os.setting("sidePreview", true)
+    property real prevW: Os.setting("prevW", 280)
+    readonly property bool previewOn: wantPreview && !!pane && pane.view !== "columns" && pane.view !== "gallery" && width - sbw - prevW > 330
+    readonly property real pvw: previewOn ? prevW : 0
+    function togglePreview() { wantPreview = !wantPreview; Os.setSetting("sidePreview", wantPreview); }
 
     // ── tabs ──
     ListModel { id: tabs }
@@ -53,6 +59,7 @@ AppWindow {
         else if (c && (k === Qt.Key_Tab || k === Qt.Key_Backtab || k === Qt.Key_PageDown || k === Qt.Key_PageUp)) tab = (tab + (s || k === Qt.Key_PageUp || k === Qt.Key_Backtab ? tabs.count - 1 : 1)) % tabs.count;
         else if (c && k === Qt.Key_L || k === Qt.Key_F4 || e.text === "/" || e.text === "~") { path.edit(e.text === "/" ? "/" : e.text === "~" ? "~/" : ""); }
         else if (c && k === Qt.Key_F || k === Qt.Key_F3 && !s) find.input.forceActiveFocus();
+        else if (c && s && k === Qt.Key_P) togglePreview();
         else if (c && k === Qt.Key_B) app.cfg.put("sidebar", !app.cfg.sidebar);
         else if (c && k === Qt.Key_Backslash) split();
         else if (k === Qt.Key_F6 || k === Qt.Key_Tab) { const p = page(tab); if (p.two) p.other().focusView(); }
@@ -108,6 +115,7 @@ AppWindow {
             Segmented { visible: w.width > 780; value: w.pane ? w.pane.view : ""; options: [{ value: "icons", icon: "grid_view", tip: "Icons" }, { value: "list", icon: "view_list", tip: "List" }, { value: "columns", icon: "view_column", tip: "Columns" }, { value: "gallery", icon: "view_carousel", tip: "Gallery" }]; onPicked: v => w.pane.setView(v) }
             IconBtn { id: vb; icon: w.width > 780 ? "sort" : "grid_view"; tip: "View options"; onClicked: w.menu.popupAt(vb, w.pane.viewMenu()) }
             IconBtn { id: nb; icon: "add"; size: 21; enabled: !!w.pane && !w.pane.virt; tip: "New"; onClicked: w.menu.popupAt(nb, w.pane.newMenu()) }
+            IconBtn { visible: w.width > 700; icon: "right_panel_open"; active: w.previewOn; tip: "Preview (⇧⌃P)"; onClicked: w.togglePreview() }
             IconBtn { id: mb; icon: "more_horiz"; tip: "More"; onClicked: w.menu.popupAt(mb, w.moreMenu()) }
             Field {
                 id: find
@@ -129,7 +137,7 @@ AppWindow {
             { text: "Select All", icon: "select_all", shortcut: "⌃A", action: () => pane.dir.selectAll() }, { text: "Select by Pattern…", icon: "filter_alt", shortcut: "⌃S", action: () => selS.show() }, { text: "Invert Selection", icon: "flip", shortcut: "⇧⌃I", action: () => pane.dir.invert() }, { sep: true },
             { text: "Go to Folder…", icon: "arrow_forward", shortcut: "⌃L", action: () => path.edit("") }, { text: "Open in Terminal", icon: "terminal", enabled: !pane.virt, action: () => Fs.terminal(pane.loc) }, { text: "Get Info", icon: "info", shortcut: "⌃I", action: () => info(l.length ? l : [pane.loc]) },
             pane.trashView ? { text: "Empty Trash…", icon: "delete_forever", danger: true, enabled: pane.dir.count > 0, action: () => emptyTrash() } : null, { sep: true },
-            { text: "Path Bar", icon: "bottom_navigation", checked: app.cfg.pathBar, action: () => app.cfg.put("pathBar", !app.cfg.pathBar) }, { text: "Keyboard Shortcuts", icon: "keyboard", shortcut: "F1", action: () => keyS.open = true }, { text: "Cove Settings…", icon: "settings", shortcut: "⌃,", action: () => setS.open = true }];
+            { text: "Preview", icon: "right_panel_open", shortcut: "⇧⌃P", checked: wantPreview, action: () => togglePreview() }, { text: "Path Bar", icon: "bottom_navigation", checked: app.cfg.pathBar, action: () => app.cfg.put("pathBar", !app.cfg.pathBar) }, { text: "Keyboard Shortcuts", icon: "keyboard", shortcut: "F1", action: () => keyS.open = true }, { text: "Settings…", icon: "settings", shortcut: "⌃,", action: () => setS.open = true }];
     }
     Rectangle {     // folder suggestions while typing a path
         id: sug
@@ -165,7 +173,7 @@ AppWindow {
     }
     Item {
         id: body
-        x: w.sbw; y: 52 + strip.height; width: parent.width - x; height: parent.height - y - foot.height
+        x: w.sbw; y: 52 + strip.height; width: parent.width - x - side.width; height: parent.height - y - foot.height
         Repeater {
             id: pages
             model: tabs
@@ -188,6 +196,16 @@ AppWindow {
                 MouseArea { visible: pg.two; x: parent.width * pg.cut - 4; width: 8; height: parent.height; cursorShape: Qt.SplitHCursor; onPositionChanged: e => pg.cut = Math.max(0.2, Math.min(0.8, mapToItem(pg, e.x, 0).x / pg.width)) }
             }
         }
+    }
+    Item {
+        id: side
+        anchors.right: parent.right
+        y: body.y; height: body.height; width: w.pvw; clip: true; visible: width > 0
+        Timer { id: settled; interval: 500; running: true }
+        Behavior on width { enabled: !grip.pressed && !settled.running; NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } }
+        Rectangle { width: 1; height: parent.height; color: Theme.separator }
+        Loader { width: w.prevW; height: parent.height; active: side.visible; sourceComponent: Component { SidePreview { win: w } } }
+        MouseArea { id: grip; x: -3; width: 8; height: parent.height; cursorShape: Qt.SplitHCursor; onPositionChanged: e => w.prevW = Math.max(220, Math.min(460, w.width - mapToItem(null, e.x, 0).x)); onReleased: Os.setSetting("prevW", w.prevW) }
     }
     PathBar { id: foot; win: w; visible: w.app.cfg.pathBar; height: visible ? 28 : 0; x: w.sbw; width: parent.width - x; anchors.bottom: parent.bottom }
 
@@ -285,7 +303,7 @@ AppWindow {
     Sheet {
         id: keyS
         title: "Keyboard shortcuts"; w: 620
-        readonly property var keys: [["Open", "↩"], ["Quick Look", "Space"], ["Rename", "F2"], ["Get Info", "⌃I"], ["Move to Trash", "Del"], ["Delete forever", "⇧Del"], ["Copy / Cut / Paste", "⌃C ⌃X ⌃V"], ["Copy path", "⇧⌃C"], ["Duplicate", "⌃D"], ["Undo / Redo", "⌃Z ⇧⌃Z"], ["New folder", "⇧⌃N"], ["Folder with selection", "⌃G"], ["Back / Forward", "⌥← ⌥→"], ["Parent folder", "⌥↑"], ["Go to folder", "⌃L or /"], ["Search", "⌃F"], ["New tab / window", "⌃T ⌃N"], ["Next tab", "⌃⇥"], ["Reopen closed tab", "⇧⌃T"], ["Split view", "⌃\\"], ["Other pane", "⇥"], ["Views", "⌃1 – ⌃4"], ["Icon size", "⌃+ ⌃−"], ["Hidden files", "⌃H"], ["Sidebar", "⌃B"], ["Select by pattern", "⌃S"]]
+        readonly property var keys: [["Open", "↩"], ["Quick Look", "Space"], ["Rename", "F2"], ["Get Info", "⌃I"], ["Move to Trash", "Del"], ["Delete forever", "⇧Del"], ["Copy / Cut / Paste", "⌃C ⌃X ⌃V"], ["Copy path", "⇧⌃C"], ["Duplicate", "⌃D"], ["Undo / Redo", "⌃Z ⇧⌃Z"], ["New folder", "⇧⌃N"], ["Folder with selection", "⌃G"], ["Back / Forward", "⌥← ⌥→"], ["Parent folder", "⌥↑"], ["Go to folder", "⌃L or /"], ["Search", "⌃F"], ["New tab / window", "⌃T ⌃N"], ["Next tab", "⌃⇥"], ["Reopen closed tab", "⇧⌃T"], ["Split view", "⌃\\"], ["Other pane", "⇥"], ["Views", "⌃1 – ⌃4"], ["Icon size", "⌃+ ⌃−"], ["Hidden files", "⌃H"], ["Sidebar", "⌃B"], ["Preview beside the files", "⇧⌃P"], ["Select by pattern", "⌃S"]]
         Grid { columns: 2; columnSpacing: 28; Repeater { model: keyS.keys; Item { required property var modelData; width: 278; height: 25; Txt { text: parent.modelData[0]; height: 25 } Txt { anchors.right: parent.right; height: 25; text: parent.modelData[1]; color: Theme.text2 } Rectangle { width: parent.width; height: 1; anchors.bottom: parent.bottom; color: Theme.separator } } } }
         Txt { width: parent.width; wrapMode: Text.Wrap; color: Theme.text2; font.pixelSize: 12; text: "Search understands kind:pdf, ext:png, size:>10mb, modified:week and tag:red. Hold ⌃ while dropping to copy instead of move." }
         onDismissed: w.pane.focusView()
