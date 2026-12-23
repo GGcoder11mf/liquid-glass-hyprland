@@ -16,8 +16,18 @@ Singleton {
     Process {
         running: true
         command: ["hyprctl", "activewindow", "-j"]
-        stdout: StdioCollector { onStreamFinished: { try { root.startAddr = (JSON.parse(text).address ?? "").replace(/^0x/, ""); } catch (e) {} } }
+        stdout: StdioCollector { onStreamFinished: { try { const w = JSON.parse(text); root.startAddr = (w.address ?? "").replace(/^0x/, ""); root.under = (w.fullscreen ?? 0) >= 2; } catch (e) {} root.asked = true; } }
     }
+    // Hyprland never shows a background surface that first appeared while something was fullscreen (black desktop
+    // afterwards). So when the shell starts under a fullscreen window, the wallpaper and widgets wait until it's gone.
+    property bool asked: false
+    property bool under: false
+    property bool ground: false              // sticky: the wallpaper and widgets may appear
+    function settle(): void { if (asked && !(under && fullscreen)) ground = true; }
+    onAskedChanged: if (under) grace.start(); else settle()
+    onFullscreenChanged: if (!grace.running) settle()
+    Timer { id: grace; interval: 1500; onTriggered: root.settle() }          // the window list needs a moment after start
+    Timer { interval: 1000; running: !root.asked; onTriggered: root.asked = true }
     readonly property string activeClass: active && !isSpecial(active) ? cls(active) : ""
     readonly property string activeApp: activeClass ? Apps.idOf(activeClass) : ""
     // true full screen only (mode 2). A zoomed window (green button, mode 1) keeps the menu bar and Dock, like macOS.

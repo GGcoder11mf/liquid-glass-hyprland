@@ -15,6 +15,7 @@ Variants {
         screen: modelData
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "macos-wall"
+        visible: Windows.ground
         exclusionMode: ExclusionMode.Ignore
         anchors { top: true; bottom: true; left: true; right: true }
         color: "black"
