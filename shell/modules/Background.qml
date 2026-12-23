@@ -20,19 +20,44 @@ Variants {
         color: "black"
 
         WallView {
+            id: wall
             anchors.fill: parent
             clockT: Prefs.desktopClock ? 1 : 0
             Behavior on clockT { NumberAnimation { duration: Theme.slow } }
             playing: !Windows.fullscreen && !Shell.locked
         }
         MouseArea {
+            id: ma
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            hoverEnabled: true
+            readonly property rect b: wall.clockItem.block
+            readonly property bool over: Prefs.desktopClock && mouseX > b.x && mouseX < b.x + b.width && mouseY > b.y && mouseY < b.y + b.height
+            property bool held: false                  // pressed on the clock: moving the pointer moves it
+            property point grab
+            cursorShape: Clocks.moving ? Qt.ClosedHandCursor : over ? Qt.OpenHandCursor : Qt.ArrowCursor
+            onPositionChanged: m => {
+                if (!held || !Clocks.moving && Math.hypot(m.x - grab.x - b.x - b.width / 2, m.y - grab.y - b.y - b.height / 2) < 6) return;
+                if (!Clocks.moving) Clocks.release(width, height);
+                Clocks.moving = true;
+                Clocks.putAt((m.x - grab.x) / width, (m.y - grab.y) / height);
+            }
+            onReleased: { held = false; Clocks.moving = false; }
+            onCanceled: { held = false; Clocks.moving = false; }
+            onDoubleClicked: if (over) { Clocks.moving = false; Shell.clockEdit = true; }
             onPressed: m => {
-                if (m.button === Qt.RightButton) Shell.openMenu("desktop", Menus.desktop, win.modelData.x + m.x, win.modelData.y + m.y, false);
+                held = m.button === Qt.LeftButton && over;
+                grab = Qt.point(m.x - b.x - b.width / 2, m.y - b.y - b.height / 2);
+                if (m.button === Qt.RightButton) Shell.openMenu("desktop", over ? Menus.clock : Menus.desktop, win.modelData.x + m.x, win.modelData.y + m.y, false);
                 else if (Shell.widgetEdit) Shell.widgetEdit = false;
                 else Shell.closeAll();
             }
         }
+        Binding { target: Clocks; property: "deskBox"; value: wall.clockItem.block; when: win.modelData === Quickshell.screens[0] }
+        Binding { target: Login; property: "view"; value: wall; when: win.modelData === Quickshell.screens[0] }
+        Binding { target: Clocks; property: "deskFit"; value: wall.clockItem.fit; when: win.modelData === Quickshell.screens[0] }
+        // guides while it lines up with the middle
+        Rectangle { visible: Clocks.moving && Clocks.snapX; x: parent.width / 2; width: 1; height: parent.height; color: Theme.accent }
+        Rectangle { visible: Clocks.moving && Clocks.snapY; y: parent.height / 2; height: 1; width: parent.width; color: Theme.accent }
     }
 }

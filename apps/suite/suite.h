@@ -36,6 +36,7 @@ class Sys : public QObject {
     Q_INVOKABLE void         reveal(const QString& path);
     // calculator
     Q_INVOKABLE QVariantMap  calc(const QString& e, bool deg, double ansHi, const QString& ans, const QVariantMap& vars) const;
+    Q_INVOKABLE QVariantMap  plot(const QString& e, double x0, double x1, int n, bool deg) const;      // { ok, error, y: [n values, NaN where undefined] }
     Q_INVOKABLE QVariantMap  icalc(const QString& e, int base, int bits, bool sg, const QString& ansHex) const;
     Q_INVOKABLE QString      num(double v, int digits = 10) const { return Calc::format(v, digits); }
     Q_INVOKABLE void         rates();                       // ECB reference rates → ratesReady

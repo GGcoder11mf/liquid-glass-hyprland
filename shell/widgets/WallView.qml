@@ -12,6 +12,7 @@ Item {
     property real lock: 0                   // 1 on the lock screen
     readonly property alias backItem: back
     readonly property alias clockItem: clk
+    readonly property alias frontItem: front
     readonly property bool ready: Wall.kind !== "image" && Wall.kind !== "set" ? true : a.status === Image.Ready || b.status === Image.Ready
     // picture deleted or unreadable: Glass Hills instead of a black screen
     readonly property bool hills: Wall.kind === "hills" || Wall.setFailed || (Wall.image !== "" && (stack.flip ? b : a).status === Image.Error)
@@ -62,18 +63,42 @@ Item {
         small: view.small
     }
 
-    // the subject / the hills, over the clock
-    Hills { anchors.fill: parent; front: true; visible: view.hills && Prefs.depthEffect && clk.visible; opacity: clk.hillsFront }
-    Image {
+    Item {
+        id: front
         anchors.fill: parent
-        readonly property bool on: Wall.mask !== "" && Wall.image !== "" && Prefs.depthEffect
-        visible: on && clk.visible
-        source: on ? "file://" + Wall.mask : ""
-        fillMode: a.fillMode
-        sourceSize: a.sourceSize
-        asynchronous: true
-        opacity: status === Image.Ready ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 500 } }
+        // what stands in front of the clock: the near hills, or the near part of the picture
+        Hills { anchors.fill: parent; front: true; visible: view.hills && Prefs.depthEffect && clk.visible; opacity: clk.frontT }
+        Loader {
+            id: cutaway
+            anchors.fill: parent
+            active: !view.hills && Wall.layered && clk.visible
+            sourceComponent: Item {
+                Image {
+                    id: map
+                    anchors.fill: parent
+                    source: "file://" + Wall.mask
+                    fillMode: a.fillMode
+                    sourceSize: a.sourceSize
+                    asynchronous: true
+                    visible: false
+                }
+                ShaderEffectSource { id: mapTex; anchors.fill: parent; sourceItem: map; visible: false }
+                ShaderEffectSource { id: picTex; anchors.fill: parent; sourceItem: back; visible: false }
+                ShaderEffect {
+                    anchors.fill: parent
+                    property var pic: picTex
+                    property var map: mapTex
+                    property real cut: Wall.depthCut
+                    property real wNear: Wall.depthMode === "subject" ? 0 : 1
+                    property real wSubject: Wall.depthMode === "near" ? 0 : 1
+                    Behavior on wNear { NumberAnimation { duration: 260 } }
+                    Behavior on wSubject { NumberAnimation { duration: 260 } }
+                    opacity: map.status === Image.Ready ? clk.frontT : 0
+                    Behavior on opacity { NumberAnimation { duration: 500; easing.type: Easing.InOutQuad } }
+                    fragmentShader: Qt.resolvedUrl("../shaders/depthcut.frag.qsb")
+                }
+            }
+        }
     }
     Rectangle { anchors.fill: parent; color: Wall.timeTint; visible: color.a > 0 }
 }

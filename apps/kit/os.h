@@ -1,6 +1,7 @@
 #pragma once
 // System glue for the rice's own apps: live theme from System Settings, Hyprland window control,
 // single instance with commands, clipboard, opening files.
+#include <QJSValue>
 #include <QObject>
 #include <QVariantMap>
 #include <QFileSystemWatcher>
@@ -36,6 +37,8 @@ class Os : public QObject {
     static QByteArray hypr(const QByteArray& cmd);           // hyprctl over its socket (no process)
 
     Q_INVOKABLE void run(const QString& program, const QStringList& args = {}, const QString& dir = {});
+    Q_INVOKABLE void job(const QStringList& cmd, const QJSValue& done);      // done(ok, output, error)
+    Q_INVOKABLE void quick(const QString& action, const QStringList& files, const QJSValue& done);      // scripts/quick.sh
     Q_INVOKABLE void open(const QString& pathOrUrl);         // default app
     Q_INVOKABLE void notify(const QString& title, const QString& body, const QString& icon = {});
     Q_INVOKABLE void copyText(const QString& text);

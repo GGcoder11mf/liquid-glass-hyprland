@@ -43,13 +43,45 @@ AppWindow {
         if (key === curKey) show(model.get(i + 1 < model.count ? i + 1 : i - 1).key);
         model.remove(i); delete pages[key]; pagesChanged(); t.destroy(); save();
     }
+    // ── split view: two tabs side by side ──
+    property var pair: []                           // [left key, right key]
+    property real cutAt: Os.setting("splitAt", 0.5)
+    readonly property bool halves: pair.length === 2 && pair.includes(curKey) && !full && !!pages[pair[0]] && !!pages[pair[1]]
+    function split(key) {
+        if (halves && key === undefined) { pair = []; return; }
+        let k = key;
+        if (k === undefined) { const i = indexOf(curKey); k = model.count > 1 ? model.get(i + 1 < model.count ? i + 1 : i - 1).key : add("", { bg: true, after: curKey }).key; }
+        const keep = curKey; pair = [keep, k]; pages[k].wake(); show(keep);
+    }
+    function swap() { pair = [pair[1], pair[0]]; }
+    function toWall(v, action, how) { app.wallNext = how; app.wallWait.restart(); v.triggerWebAction(action); }
+    function depthPick() { dp.open(); }
+    function zap() { cur.zap(); }
+    function commands() {
+        const c = cur, page = !!c && !c.blank;
+        return [
+            { text: "New Tab", icon: "add", keys: "⌃T", run: () => add("", {}) }, { text: "New Window", icon: "web_asset", keys: "⌃N", run: () => Os.command(["--new-window"], "/") }, { text: "New Private Window", icon: "domino_mask", keys: "⇧⌃N", run: () => Os.command(["--private"], "/") },
+            { text: "Reopen Closed Tab", icon: "undo", keys: "⇧⌃T", on: app.closedTabs.length > 0, run: () => reopen() },
+            { text: halves ? "Leave Split View" : "Split View", icon: "splitscreen_right", keys: "⇧⌃E", run: () => split() }, { text: "Swap Sides", icon: "swap_horiz", on: halves, run: () => swap() },
+            { text: "Make a Depth Wallpaper…", icon: "layers", run: () => depthPick() },
+            { text: "Hide Something on This Page…", icon: "ink_eraser", on: page, run: () => zap() }, { text: "Show Hidden Things Again", icon: "visibility", on: page && c.zapped, run: () => c.unzap() },
+            { text: "Reader", icon: "article", keys: "⇧⌃R", on: page, run: () => c.read() }, { text: "Picture in Picture", icon: "picture_in_picture_alt", on: page, run: () => c.pop() },
+            { text: "Screenshot of the Page", icon: "screenshot_region", keys: "⇧⌃S", on: page, run: () => shoot() }, { text: "Print or Save as PDF…", icon: "print", keys: "⌃P", on: page, run: () => printPage() },
+            { text: "Copy Address", icon: "link", on: page, run: () => { Os.copyText(c.url); toast("Address copied"); } }, { text: "Add Bookmark…", icon: "star", keys: "⌃D", on: page, run: () => mark() },
+            { text: "Put Other Tabs to Sleep", icon: "bedtime", on: model.count > 1, run: () => { let n = 0; for (const t of all()) if (!t.shown && t.nap()) n++; toast(n ? n + (n === 1 ? " tab is" : " tabs are") + " asleep and out of memory" : "Every other tab is in use or asleep already"); } },
+            { text: "Close Other Tabs", icon: "tab_close", on: model.count > 1, run: () => { for (const x of all()) if (x !== c && !x.pinned) closeKey(x.key); } }, { text: "All Tabs", icon: "grid_view", keys: "⇧⌃A", run: () => { c.snap(); overview = true; } },
+            { text: c?.view.audioMuted ? "Unmute Tab" : "Mute Tab", icon: "volume_off", keys: "⌃M", on: page, run: () => c.view.audioMuted = !c.view.audioMuted },
+            { text: "Bookmarks", icon: "star", keys: "⌃B", run: () => library_("marks") }, { text: "History", icon: "history", keys: "⌃H", run: () => library_("history") }, { text: "Downloads", icon: "download", keys: "⌃J", run: () => library_("downloads") },
+            { text: cfg.vertical ? "Tabs Across the Top" : "Tabs in the Sidebar", icon: "dock_to_right", run: () => cfg.put("vertical", !cfg.vertical) }, { text: "Developer Tools", icon: "code", keys: "F12", on: page, run: () => c.dev = !c.dev },
+            { text: "Passwords", icon: "key", run: () => prefs("passwords") }, { text: "Extensions", icon: "extension", run: () => prefs("extensions") }, { text: "Settings…", icon: "settings", keys: "⌃,", run: () => prefs() }];
+    }
     function step(d) { show(model.get((indexOf(curKey) + d + model.count) % model.count).key); }
     function reopen() { const l = app.closedTabs.slice(), t = l.pop(); if (t) { app.closedTabs = l; add(t.url, {}); } }
     function pin(t) { t.pinned = !t.pinned; const n = all().filter(x => x.pinned && x !== t).length; model.move(indexOf(t.key), n, 1); save(); }
     function setGroup(t, g) { t.group = g; if (g) { const l = all(); let last = -1; l.forEach((x, i) => { if (x !== t && x.group === g) last = i; }); if (last >= 0) { const i = indexOf(t.key); model.move(i, i < last ? last : last + 1, 1); } } save(); }
     function tabMenu(t) {
         const groups = ["red", "orange", "yellow", "green", "blue", "purple"];
-        ctx.popup([{ text: "Reload", icon: "refresh", action: () => t.reload(false) }, { text: "Duplicate", icon: "content_copy", action: () => add(t.url, { after: t.key }) }, { text: t.pinned ? "Unpin Tab" : "Pin Tab", icon: "keep", action: () => pin(t) }, { text: t.view.audioMuted ? "Unmute Tab" : "Mute Tab", icon: "volume_off", action: () => t.view.audioMuted = !t.view.audioMuted },
+        ctx.popup([{ text: "Open Beside This Tab", icon: "splitscreen_right", hidden: t === cur, action: () => split(t.key) }, { text: "Reload", icon: "refresh", action: () => t.reload(false) }, { text: "Duplicate", icon: "content_copy", action: () => add(t.url, { after: t.key }) }, { text: t.pinned ? "Unpin Tab" : "Pin Tab", icon: "keep", action: () => pin(t) }, { text: t.view.audioMuted ? "Unmute Tab" : "Mute Tab", icon: "volume_off", action: () => t.view.audioMuted = !t.view.audioMuted },
             { text: "Group", icon: "palette", sub: groups.map(g => ({ text: g[0].toUpperCase() + g.slice(1), color: Theme.accents[g], checked: t.group === g, action: () => setGroup(t, t.group === g ? "" : g) })) }, { sep: true },
             { text: "Move to New Window", icon: "select_window", enabled: model.count > 1 && !!t.url, action: () => { const u = t.url; closeKey(t.key); app.cfg.restore ? app.open([u], secret) : app.open([u], secret); } }, { text: "Copy Address", icon: "link", enabled: !!t.url, action: () => Os.copyText(t.url) }, { sep: true },
             { text: "Close Tab", icon: "close", shortcut: "⌃W", action: () => closeKey(t.key) }, { text: "Close Other Tabs", enabled: model.count > 1, action: () => { for (const x of all()) if (x !== t && !x.pinned) closeKey(x.key); } }, { text: "Close This Group", hidden: !t.group, action: () => { const g = t.group; for (const x of all()) if (x.group === g) closeKey(x.key); } }]);
@@ -81,17 +113,18 @@ AppWindow {
         const v = t.view, M = WebEngineView, link = String(r.linkUrl), media = String(r.mediaUrl), img = r.mediaType === ContextMenuRequest.MediaTypeImage, vid = r.mediaType === ContextMenuRequest.MediaTypeVideo, sel = r.selectedText, ed = r.isContentEditable, l = [];
         if (r.misspelledWord) { for (const s of r.spellCheckerSuggestions.slice(0, 4)) l.push({ text: s, icon: "spellcheck", action: () => v.replaceMisspelledWord(s) }); l.push({ sep: true }); }
         if (link) l.push({ text: "Open Link in New Tab", icon: "tab", action: () => add(link, { bg: true, after: t.key }) }, { text: "Open Link in Private Window", icon: "domino_mask", action: () => Os.command(["--private", link], "/") }, { text: "Copy Link", icon: "link", action: () => Os.copyText(link) }, { text: "Download Link", icon: "download", action: () => v.triggerWebAction(M.DownloadLinkToDisk) }, { sep: true });
-        if (img) l.push({ text: "Open Image in New Tab", icon: "image", action: () => add(media, { bg: true, after: t.key }) }, { text: "Save Image", icon: "download", action: () => v.triggerWebAction(M.DownloadImageToDisk) }, { text: "Copy Image", icon: "content_copy", action: () => v.triggerWebAction(M.CopyImageToClipboard) }, { sep: true });
+        if (img) l.push({ text: "Open Image in New Tab", icon: "image", action: () => add(media, { bg: true, after: t.key }) }, { text: "Save Image", icon: "download", action: () => v.triggerWebAction(M.DownloadImageToDisk) }, { text: "Copy Image", icon: "content_copy", action: () => v.triggerWebAction(M.CopyImageToClipboard) },
+            { text: "Make Depth Wallpaper…", icon: "layers", action: () => toWall(v, M.DownloadImageToDisk, p => dw.make(p)) }, { text: "Set as Wallpaper", icon: "wallpaper", action: () => toWall(v, M.DownloadImageToDisk, p => { Os.shell(["wall", "set", p]); toast("It’s on your desktop now"); }) }, { sep: true });
         if (vid) l.push({ text: "Picture in Picture", icon: "picture_in_picture_alt", action: () => t.pop() }, { text: "Loop", action: () => v.triggerWebAction(M.ToggleMediaLoop) }, { text: "Save Video", icon: "download", enabled: !media.startsWith("blob"), action: () => v.triggerWebAction(M.DownloadMediaToDisk) }, { sep: true });
         if (ed) l.push({ text: "Undo", icon: "undo", shortcut: "⌃Z", action: () => v.triggerWebAction(M.Undo) }, { text: "Cut", icon: "content_cut", shortcut: "⌃X", enabled: !!sel, action: () => v.triggerWebAction(M.Cut) });
         if (ed || sel) l.push({ text: "Copy", icon: "content_copy", shortcut: "⌃C", enabled: !!sel, action: () => v.triggerWebAction(M.Copy) });
         if (ed) l.push({ text: "Paste", icon: "content_paste", shortcut: "⌃V", action: () => v.triggerWebAction(M.Paste) }, { text: "Paste as Plain Text", action: () => v.triggerWebAction(M.PasteAndMatchStyle) }, { text: "Select All", shortcut: "⌃A", action: () => v.triggerWebAction(M.SelectAll) });
         if (sel) l.push({ text: "Search “" + sel.slice(0, 28) + (sel.length > 28 ? "…" : "") + "”", icon: "search", action: () => add(Rip.resolve(sel + " ", cfg.engine), { after: t.key }) });
         if (!link && !img && !vid && !ed && !sel) l.push({ text: "Back", icon: "arrow_back", enabled: v.canGoBack, action: () => v.goBack() }, { text: "Forward", icon: "arrow_forward", enabled: v.canGoForward, action: () => v.goForward() }, { text: "Reload", icon: "refresh", shortcut: "⌃R", action: () => t.reload(false) }, { sep: true }, { text: "Reader", icon: "article", action: () => t.read() }, { text: "Save Page", icon: "download", action: () => v.triggerWebAction(M.SavePage) }, { text: "Screenshot", icon: "screenshot_region", action: () => shoot() }, { text: "Print or Save as PDF…", icon: "print", shortcut: "⌃P", action: () => printPage() }, { text: "View Source", icon: "code", action: () => add("view-source:" + t.url, { after: t.key }) });
-        l.push({ sep: true }, { text: "Inspect", icon: "frame_inspect", action: () => { t.dev = true; Qt.callLater(() => v.triggerWebAction(M.InspectElement)); } });
+        l.push({ sep: true }, { text: "Hide This Element…", icon: "ink_eraser", action: () => zap() }, { text: "Inspect", icon: "frame_inspect", action: () => { t.dev = true; Qt.callLater(() => v.triggerWebAction(M.InspectElement)); } });
         const p = v.mapToItem(null, r.position.x, r.position.y); ctx.show(l, p.x, p.y, 1, 1);
     }
-    function more(it) { ctx.popupAt(it, [{ text: "New Tab", icon: "add", shortcut: "⌃T", action: () => add("", {}) }, { text: "New Window", icon: "web_asset", shortcut: "⌃N", action: () => Os.command(["--new-window"], "/") }, { text: "New Private Window", icon: "domino_mask", shortcut: "⇧⌃N", action: () => Os.command(["--private"], "/") }, { text: "Reopen Closed Tab", icon: "undo", shortcut: "⇧⌃T", enabled: app.closedTabs.length > 0, action: () => reopen() }, { sep: true },
+    function more(it) { ctx.popupAt(it, [{ text: "Commands…", icon: "bolt", shortcut: "⌃K", action: () => pal.show() }, { sep: true }, { text: halves ? "Leave Split View" : "Split View", icon: "splitscreen_right", shortcut: "⇧⌃E", action: () => split() }, { text: "Make a Depth Wallpaper…", icon: "layers", action: () => depthPick() }, { sep: true }, { text: "New Tab", icon: "add", shortcut: "⌃T", action: () => add("", {}) }, { text: "New Window", icon: "web_asset", shortcut: "⌃N", action: () => Os.command(["--new-window"], "/") }, { text: "New Private Window", icon: "domino_mask", shortcut: "⇧⌃N", action: () => Os.command(["--private"], "/") }, { text: "Reopen Closed Tab", icon: "undo", shortcut: "⇧⌃T", enabled: app.closedTabs.length > 0, action: () => reopen() }, { sep: true },
         { text: "Bookmarks", icon: "star", shortcut: "⌃B", action: () => library_("marks") }, { text: "History", icon: "history", shortcut: "⌃H", action: () => library_("history") }, { text: "Downloads", icon: "download", shortcut: "⌃J", action: () => library_("downloads") }, { sep: true }, { text: "Find in Page", icon: "search", shortcut: "⌃F", action: () => find() }, { text: "Zoom In", icon: "zoom_in", shortcut: "⌃+", action: () => zoom(1) }, { text: "Zoom Out", icon: "zoom_out", shortcut: "⌃−", action: () => zoom(-1) },
         { text: "Picture in Picture", icon: "picture_in_picture_alt", action: () => cur.pop() }, { text: "Screenshot", icon: "screenshot_region", shortcut: "⇧⌃S", action: () => shoot() }, { text: "Print or Save as PDF…", icon: "print", shortcut: "⌃P", action: () => printPage() }, { text: "Developer Tools", icon: "code", shortcut: "F12", action: () => cur.dev = !cur.dev }, { sep: true }, { text: "Settings…", icon: "settings", shortcut: "⌃,", action: () => prefs() }]); }
     function find() { bar.on = true; ff.input.forceActiveFocus(); ff.input.selectAll(); if (ff.text) cur.view.findText(ff.text); }
@@ -107,6 +140,8 @@ AppWindow {
     Key { sequence: "Ctrl+Shift+R"; run: () => w.cur.read() }
     Key { sequence: "Alt+Left"; run: () => w.cur.view.goBack() }
     Key { sequence: "Alt+Right"; run: () => w.cur.view.goForward() }
+    Key { sequences: ["Ctrl+K"]; run: () => pal.open ? pal.shut() : pal.show() }
+    Key { sequence: "Ctrl+Shift+E"; run: () => w.split() }
     Key { sequence: "Ctrl+F"; run: () => w.find() }
     Key { sequences: ["Ctrl+G", "F3"]; run: () => w.cur.view.findText(ff.text) }
     Key { sequence: "Ctrl+D"; run: () => w.mark() }
@@ -128,7 +163,7 @@ AppWindow {
     Key { sequence: "Esc"; enabled: w.full || bar.on || w.overview; run: () => { if (w.full) w.cur.view.fullScreenCancelled(); else if (w.overview) w.overview = false; else bar.shut(); } }
     Instantiator { model: 9; delegate: Shortcut { required property int index; sequence: "Ctrl+" + (index + 1); onActivated: { const i = index === 8 ? w.model.count - 1 : index; if (i < w.model.count) w.show(w.model.get(i).key); } } }
     // ── chrome ──
-    Rectangle { anchors.fill: parent; color: w.secret ? (Theme.dark ? Qt.rgba(0.13, 0.08, 0.20, 0.80) : Qt.rgba(0.88, 0.84, 0.97, 0.86)) : Theme.chrome; visible: !w.full }
+    Glass { anchors.fill: parent; tint: !w.secret ? Theme.window : Theme.dark ? Qt.rgba(0.17, 0.08, 0.28, Math.min(1, Theme.sheetA + 0.1)) : Qt.rgba(0.86, 0.80, 0.98, Math.min(1, Theme.sheetA + 0.1)); visible: !w.full }
     Item {
         id: top_
         width: parent.width; height: w.full ? 0 : 52; visible: !w.full; z: 40
@@ -199,7 +234,7 @@ AppWindow {
         Column {
             id: bars
             y: tabbar.height + marks.height; width: parent.width; z: 2
-            component Strip: Rectangle { property bool on: false; width: bars.width; height: on ? 42 : 0; visible: height > 0; clip: true; color: Theme.content; Behavior on height { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } } Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.separator } }
+            component Strip: Rectangle { property bool on: false; width: bars.width; height: on ? 42 : 0; visible: height > 0; clip: true; color: "transparent"; Behavior on height { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } } Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.separator } }
             Strip {
                 id: bar
                 function shut() { on = false; w.cur.view.findText(""); w.cur.view.forceActiveFocus(); }
@@ -220,8 +255,15 @@ AppWindow {
                 Row { anchors { right: parent.right; rightMargin: 12 } y: 7; spacing: 8; Btn { text: "Block"; onClicked: { w.cur.asking.deny(); w.cur.asking = null; } } Btn { text: "Allow"; primary: true; onClicked: { w.cur.asking.grant(); w.cur.asking = null; } } }
             }
         }
-        Rectangle { anchors { fill: parent; topMargin: bars.y } color: w.cur?.blank || w.cur?.failure ? Theme.content : Theme.dark ? "#1c1c1e" : "white" }
-        Item { id: stack; anchors { fill: parent; topMargin: bars.y + bars.height } }
+        Rectangle { anchors { fill: parent; topMargin: bars.y } color: w.cur?.blank || w.cur?.failure ? "transparent" : Theme.dark ? "#1c1c1e" : "white" }
+        Item {
+            id: stack; anchors { fill: parent; topMargin: bars.y + bars.height }
+            Rectangle {
+                visible: w.halves; z: 5; x: Math.round(parent.width * w.cutAt) - 3; width: 6; height: parent.height; color: Theme.window
+                Rectangle { anchors.centerIn: parent; width: 3; height: 34; radius: 2; color: Theme.text3 }
+                MouseArea { anchors { fill: parent; margins: -4 } cursorShape: Qt.SplitHCursor; onPositionChanged: m => w.cutAt = Math.max(0.2, Math.min(0.8, (mapToItem(stack, m.x, 0).x) / stack.width)); onReleased: Os.setSetting("splitAt", w.cutAt); onDoubleClicked: w.cutAt = 0.5 }
+            }
+        }
         // every tab at a glance
         Rectangle {
             anchors.fill: parent; z: 6; color: Theme.dark ? "#f0161619" : "#f0ececf0"; opacity: w.overview ? 1 : 0; visible: opacity > 0
@@ -285,6 +327,9 @@ AppWindow {
         Field { id: aup; width: parent.width; icon: "key"; secret: true; placeholder: "Password"; onAccepted: au.end(true); onEscaped: au.end(false) }
         Row { anchors.right: parent.right; spacing: 8; Btn { text: "Cancel"; onClicked: au.end(false) } Btn { text: "Sign In"; primary: true; onClicked: au.end(true) } } }
     Prefs { id: ss; win: w }
+    Commands { id: pal; win: w }
+    Depth { id: dw; win: w; onDismissed: w.cur.view.forceActiveFocus() }
+    FileDialog { id: dp; title: "Choose a Picture"; currentFolder: "file://" + Rip.wallpapers(); nameFilters: ["Pictures (*.jpg *.jpeg *.png *.webp *.avif *.bmp)"]; onAccepted: dw.make(decodeURIComponent(String(selectedFile).slice(7))) }
     FileDialog { id: sd; property var req; fileMode: FileDialog.SaveFile; onAccepted: { const p = decodeURIComponent(String(selectedFile).slice(7)), i = p.lastIndexOf("/"); req.downloadDirectory = p.slice(0, i); req.downloadFileName = p.slice(i + 1); w.app.take(req); } onRejected: req.cancel() }
     Menu { id: ctx; onClosed: if (!addr.editing && w.cur && !w.cur.blank && !ms.open && !ss.open && !ps.open && !bar.on) w.cur.view.forceActiveFocus() }
     Component.onCompleted: if (secret) side = false

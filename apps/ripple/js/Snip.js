@@ -33,3 +33,26 @@ const popVideo = `(() => { const v = [...document.querySelectorAll("video")].sor
   const s = document.createElement("style"); s.id = "ripple-pip"; s.textContent = "html,body{overflow:hidden!important} .ripple-pip{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;transform:none!important;margin:0!important;left:0!important;top:0!important} .ripple-up{transform:none!important;filter:none!important;contain:none!important;z-index:2147483647!important;will-change:auto!important;perspective:none!important}";
   document.head.append(s); v.classList.add("ripple-pip"); for (let e = v.parentElement; e && e !== document.body; e = e.parentElement) e.classList.add("ripple-up"); return v.videoWidth / (v.videoHeight || 1) || 16 / 9; })()`;
 const unpopVideo = `document.getElementById("ripple-pip")?.remove(); document.querySelectorAll(".ripple-pip,.ripple-up").forEach(e => e.classList.remove("ripple-pip", "ripple-up"));`;
+
+// pick an element: outline what is under the pointer, click hides it and remembers a selector
+var zap = `(() => {
+    if (window.__zap) return; window.__zap = 1;
+    const o = document.createElement("div"); o.style.cssText = "position:fixed;z-index:2147483647;pointer-events:none;border:2px solid #ff453a;background:rgba(255,69,58,.18);border-radius:6px;transition:all .08s"; document.documentElement.append(o);
+    let el = null;
+    const move = e => { const x = document.elementFromPoint(e.clientX, e.clientY); if (!x || x === document.documentElement || x === document.body) return; el = x; const r = x.getBoundingClientRect(); Object.assign(o.style, { left: r.left - 2 + "px", top: r.top - 2 + "px", width: r.width + "px", height: r.height + "px" }); };
+    const path = x => {
+        const one = s => { try { return document.querySelectorAll(s).length === 1; } catch (e) { return false; } }, out = [];
+        for (let n = x; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+            if (n.id && !/[0-9]{3,}/.test(n.id) && one("#" + CSS.escape(n.id))) { out.unshift("#" + CSS.escape(n.id)); break; }
+            const c = [...n.classList].filter(k => k.length < 32 && !/[0-9]{3,}/.test(k)).slice(0, 3).map(k => "." + CSS.escape(k)).join("");
+            const same = [...(n.parentElement?.children ?? [])].filter(k => k.tagName === n.tagName);
+            out.unshift(n.tagName.toLowerCase() + c + (same.length > 1 ? ":nth-of-type(" + (same.indexOf(n) + 1) + ")" : ""));
+            if (one(out.join(" > "))) break;
+        }
+        return out.join(" > ");
+    };
+    const end = () => { o.remove(); delete window.__zap; for (const [k, f] of all) removeEventListener(k, f, true); };
+    const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const all = [["mousemove", move], ["mousedown", stop], ["mouseup", stop], ["click", e => { stop(e); if (!el) move(e); const s = el && path(el); if (s) { el.style.setProperty("display", "none", "important"); window.__rip?.zapped(s); } end(); }], ["keydown", e => { if (e.key === "Escape") { stop(e); end(); } }]];
+    for (const [k, f] of all) addEventListener(k, f, true);
+})()`;

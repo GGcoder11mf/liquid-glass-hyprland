@@ -14,6 +14,7 @@ Column {
             onToggled: Bt.toggle()
         }
     }
+    Binding { target: Bt; property: "pairing"; value: true }
     Binding { target: Bt.adapter; property: "discovering"; value: Bt.on; when: Bt.on }
     Group {
         visible: Bt.on
@@ -28,7 +29,7 @@ Column {
                 icon: Bt.icon(modelData); iconColor: modelData.connected ? "#0a84ff" : "#8e8e93"
                 Row {
                     spacing: 6
-                    SButton { text: dev.modelData.connected ? "Disconnect" : "Connect"; onClicked: dev.modelData.connected = !dev.modelData.connected }
+                    SButton { text: Bt.busy(dev.modelData) || (dev.modelData.connected ? "Disconnect" : "Connect"); onClicked: Bt.press(dev.modelData) }
                     SButton { text: "Forget"; onClicked: dev.modelData.forget() }
                 }
             }
@@ -38,7 +39,7 @@ Column {
         visible: Bt.on
         title: "Nearby Devices"
         Repeater {
-            model: (Bt.adapter?.devices?.values ?? []).filter(d => !d.paired && !d.connected && d.name)
+            model: Bt.all.filter(d => !d.paired && !d.connected && d.name)
             SRow {
                 id: nd
                 required property var modelData

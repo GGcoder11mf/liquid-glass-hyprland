@@ -125,6 +125,20 @@ QVariantMap Sys::calc(const QString& e, bool deg, double hi, const QString& ans,
     snprintf(b, sizeof b, "%.21Lg", r.v);
     return {{"ok", r.ok()}, {"error", r.error}, {"text", r.ok() ? Calc::format(r.v) : QString()}, {"raw", QString::fromLatin1(b)}, {"value", double(r.v)}};
 }
+QVariantMap Sys::plot(const QString& e, double x0, double x1, int n, bool deg) const {
+    Calc::Options o;
+    o.degrees = deg;
+    QVariantList y;
+    QString err;
+    int good = 0;
+    for (int i = 0; i < n; i++) {
+        o.vars["x"] = x0 + (x1 - x0) * i / qMax(1, n - 1);
+        const auto r = Calc::eval(e, o);
+        if (r.ok()) good++; else err = r.error;
+        y << (r.ok() ? double(r.v) : qQNaN());
+    }
+    return {{"ok", good > 0}, {"error", good ? QString() : err}, {"y", y}};
+}
 QVariantMap Sys::icalc(const QString& e, int base, int bits, bool sg, const QString& ans) const {
     const auto r = Calc::ieval(e, base, bits, sg, ans.toULongLong(nullptr, 16));
     QVariantMap m{{"ok", r.ok()}, {"error", r.error}, {"hex", QString::number(r.v, 16)}};

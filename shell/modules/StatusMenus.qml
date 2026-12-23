@@ -73,8 +73,8 @@ Scope {
                     icon: Bt.icon(modelData)
                     active: modelData.connected
                     title: modelData.name || modelData.deviceName
-                    subtitle: modelData.connected ? (modelData.batteryAvailable ? "Connected · " + Math.round(modelData.battery * 100) + " %" : "Connected") : ""
-                    onClicked: modelData.connected ? modelData.disconnect() : modelData.connect()
+                    subtitle: Bt.busy(modelData) || (modelData.connected ? (modelData.batteryAvailable ? "Connected · " + Math.round(modelData.battery * 100) + " %" : "Connected") : "")
+                    onClicked: Bt.press(modelData)
                 }
             }
             Sep {}

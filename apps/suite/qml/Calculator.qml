@@ -6,8 +6,8 @@ Frame {
     plain: true
     property string mode: Os.setting("mode", "basic")
     property bool tape: Os.setting("tape", false)
-    readonly property real padW: mode === "basic" ? 260 : mode === "convert" ? 420 : mode === "sci" ? 560 : 460
-    readonly property real padH: mode === "basic" ? 430 : mode === "convert" ? 440 : mode === "sci" ? 430 : 560
+    readonly property real padW: mode === "basic" ? 260 : mode === "convert" ? 420 : mode === "sci" || mode === "graph" ? 560 : 460
+    readonly property real padH: mode === "basic" ? 430 : mode === "convert" ? 440 : mode === "sci" ? 430 : mode === "graph" ? 620 : 560
     // the compositor owns the size of a floating window, so ask it for the new one
     readonly property real wantW: padW + (tape ? 230 : 0)
     width: wantW; height: padH
@@ -68,7 +68,7 @@ Frame {
         if (c && e.key === Qt.Key_C) { Os.copyText(fresh ? plainAns() : live.ok ? (prog ? live["b" + base].replace(/[ ,]/g, "") : live.text.replace(/,/g, "").replace(/−/g, "-")) : ex); return true; }
         if (c && e.key === Qt.Key_V) { const p = Os.pasteText().trim().replace(/\s*=\s*$/, ""); if (p && p.length < 300 && !p.includes("\n")) put(p.replace(/−/g, "-").replace(/×/g, "*").replace(/÷/g, "/")); return true; }
         if (c && e.key === Qt.Key_H) { tape = !tape; return true; }
-        if (c && e.key >= Qt.Key_1 && e.key <= Qt.Key_4) { mode = ["basic", "sci", "prog", "convert"][e.key - Qt.Key_1]; return true; }
+        if (c && e.key >= Qt.Key_1 && e.key <= Qt.Key_5) { mode = ["basic", "sci", "prog", "convert", "graph"][e.key - Qt.Key_1]; return true; }
         if (c) return false;
         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || t === "=") { equals(); return true; }
         if (e.key === Qt.Key_Backspace) { back(); return true; }
@@ -83,14 +83,15 @@ Frame {
     Shortcut { sequence: "Ctrl+2"; onActivated: w.mode = "sci" }
     Shortcut { sequence: "Ctrl+3"; onActivated: w.mode = "prog" }
     Shortcut { sequence: "Ctrl+4"; onActivated: w.mode = "convert" }
-    Item { id: keys; anchors.fill: parent; focus: true; Keys.onPressed: e => { if (w.mode === "convert") return; e.accepted = w.key(e); } }
+    Shortcut { sequence: "Ctrl+5"; onActivated: w.mode = "graph" }
+    Item { id: keys; anchors.fill: parent; focus: true; Keys.onPressed: e => { if (w.mode === "convert" || w.mode === "graph") return; e.accepted = w.key(e); } }
     Component.onCompleted: mode === "convert" ? Qt.callLater(conv.take) : keys.forceActiveFocus()
 
-    IconBtn { id: mb; x: w.padW - 40; y: 10; icon: "calculate"; tip: "Kind of calculator"; onClicked: w.menu.popupAt(mb, [["basic", "Basic", "1"], ["sci", "Scientific", "2"], ["prog", "Programmer", "3"], ["convert", "Convert", "4"]].map(m => ({ text: m[1], shortcut: "⌃" + m[2], checked: w.mode === m[0], action: () => w.mode = m[0] })).concat([{ sep: true }, { text: "History", shortcut: "⌃H", checked: w.tape, action: () => w.tape = !w.tape }])) }
+    IconBtn { id: mb; x: w.padW - 40; y: 10; icon: "calculate"; tip: "Kind of calculator"; onClicked: w.menu.popupAt(mb, [["basic", "Basic", "1"], ["sci", "Scientific", "2"], ["prog", "Programmer", "3"], ["convert", "Convert", "4"], ["graph", "Graph", "5"]].map(m => ({ text: m[1], shortcut: "⌃" + m[2], checked: w.mode === m[0], action: () => w.mode = m[0] })).concat([{ sep: true }, { text: "History", shortcut: "⌃H", checked: w.tape, action: () => w.tape = !w.tape }])) }
 
     // display
     Item {
-        visible: w.mode !== "convert"
+        visible: w.mode !== "convert" && w.mode !== "graph"
         x: 16; y: 44; width: w.padW - 32; height: 92
         Txt { width: parent.width; height: 20; horizontalAlignment: Text.AlignRight; elide: Text.ElideLeft; font.pixelSize: 15; color: Theme.text2; text: w.fresh ? w.sub : w.live.ok && w.ex !== "" && (w.prog || !/^[\d.]+$/.test(w.ex)) ? "= " + (w.prog ? w.live["b" + w.base] : w.live.text) : "" }
         Txt {
@@ -173,6 +174,7 @@ Frame {
         }
     }
     Converter { id: conv; visible: w.mode === "convert"; x: 0; y: 44; width: w.padW; height: parent.height - 44; active: visible; menu: w.menu }
+    Plotter { visible: w.mode === "graph"; x: 14; y: 46; width: w.padW - 28; height: parent.height - 60; deg: false }
     // history
     Item {
         visible: w.tape; x: w.padW; width: 230; height: parent.height

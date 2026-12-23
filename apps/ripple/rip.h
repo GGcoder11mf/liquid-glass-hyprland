@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QSqlDatabase>
 #include <QTimer>
+#include "os.h"
 #include <QVariant>
 #include <QtQml/qqmlregistration.h>
 #include <QtWebEngineQuick/qquickwebengineprofile.h>
@@ -13,6 +14,8 @@ class Rip : public QObject {
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
+    Q_PROPERTY(int zapCount MEMBER m_zaps NOTIFY zapsChanged)
+    Q_PROPERTY(QString firefox READ firefox CONSTANT)
     Q_PROPERTY(QQuickWebEngineProfile* profile READ profile CONSTANT)
     Q_PROPERTY(QQuickWebEngineProfile* secret READ secret CONSTANT)
     Q_PROPERTY(QVariantList bookmarks READ bookmarks NOTIFY bookmarksChanged)
@@ -23,6 +26,7 @@ class Rip : public QObject {
     Q_PROPERTY(QVariantList extensions READ extensions NOTIFY extensionsChanged)
     Q_PROPERTY(QVariantList importable READ importable CONSTANT)
   public:
+    static QString firefox() { return QString::fromLatin1(Blocker::firefox()); }
     explicit Rip(QObject* p);
     static Rip* instance();
     static Rip* create(QQmlEngine*, QJSEngine*);
@@ -69,6 +73,11 @@ class Rip : public QObject {
     Q_INVOKABLE void removeExtension(const QString& id);
     Q_INVOKABLE void makeDefault();
     Q_INVOKABLE bool isDefault() const;
+    Q_INVOKABLE void makeDepth(const QString& image);                                        // answers with depthReady; the model runs in its own process and exits
+    Q_INVOKABLE QString wallpapers() const;
+    Q_INVOKABLE QStringList zaps(const QString& host) const { return Os::instance()->setting("zaps", QVariantMap()).toMap().value(siteOf(host)).toStringList(); }      // elements hidden by hand
+    Q_INVOKABLE void zap(const QString& host, const QString& sel) { auto m = Os::instance()->setting("zaps", QVariantMap()).toMap(); auto l = m.value(siteOf(host)).toStringList(); if (!l.contains(sel)) l << sel; m[siteOf(host)] = l; Os::instance()->setSetting("zaps", m); m_zaps++; emit zapsChanged(); }
+    Q_INVOKABLE void unzap(const QString& host) { auto m = Os::instance()->setting("zaps", QVariantMap()).toMap(); m.remove(siteOf(host)); Os::instance()->setSetting("zaps", m); m_zaps++; emit zapsChanged(); }
     Q_INVOKABLE QString shotPath(const QString& title) const;
     Q_INVOKABLE bool saveUrl(const QString& path, const QByteArray& data) const;
     Q_INVOKABLE QString site(const QString& host) const { return siteOf(host); }
@@ -78,6 +87,8 @@ class Rip : public QObject {
     QVariantList extensionScripts() const;
     Q_INVOKABLE QVariantList scripts() const;                                                // the user's own .user.js files
   signals:
+    void zapsChanged();
+    void depthReady(const QString& image, const QString& map, const QVariantMap& info);      // empty map: it failed
     void bookmarksChanged();
     void blockingChanged();
     void extensionsChanged();
@@ -85,6 +96,7 @@ class Rip : public QObject {
     void blocked(const QUrl& page);
     void say(const QString& message);
   private:
+    int m_zaps = 0;
     void setup(QQuickWebEngineProfile*);
     void saveMarks();
     void loadFilters();

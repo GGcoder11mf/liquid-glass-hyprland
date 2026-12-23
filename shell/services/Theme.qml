@@ -52,6 +52,11 @@ Singleton {
     readonly property real outline: dark ? 0.0 : 0.55
 
     // controls sitting on glass
+    // windows (System Settings): the same numbers as apps/kit/Theme.qml
+    readonly property real sheetA: Prefs.reduceTransparency ? 1 : !clear ? 0.82 : dark ? 0.55 : 0.60
+    readonly property color window: dark ? Qt.rgba(0.085, 0.085, 0.10, sheetA) : Qt.rgba(0.97, 0.97, 0.98, sheetA)
+    readonly property color side: dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(1, 1, 1, 0.34)
+    readonly property color sideEdge: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.55)
     readonly property color fill: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.06)
     readonly property color fillHover: dark ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.10)
     readonly property color fillPress: dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.15)

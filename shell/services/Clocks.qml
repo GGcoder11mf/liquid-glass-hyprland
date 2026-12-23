@@ -10,49 +10,48 @@ Singleton {
     id: root
 
     // font: uses Font/Weight · secs: can show seconds · full: spans the screen · home: [x, y] anchor when Position is Automatic
+    // sky: tallest it gets on Automatic with depth, as a fraction of the screen (two rows must both stay readable)
     // date: above | below | top (centred at the top of the screen) · w: sizes offered as a desktop widget
     readonly property var faces: [
-        { id: "classic", name: "Classic", group: "Simple", font: true, secs: true, w: "smlx" },
-        { id: "banner", name: "Billboard", group: "Simple", font: true, secs: false, w: "mx" },
-        { id: "serif", name: "Editorial", group: "Simple", secs: true, w: "smlx" },
-        { id: "duo", name: "Duo", group: "Simple", font: true, secs: true, w: "sml" },
-        { id: "roman", name: "Roman", group: "Simple", w: "mx" },
+        { id: "classic", name: "Classic", group: "Numerals", font: true, secs: true, w: "smlx" },
+        { id: "banner", name: "Billboard", group: "Numerals", font: true, secs: false, w: "mx" },
+        { id: "duo", name: "Duo", group: "Numerals", font: true, secs: true, w: "sml" },
+        { id: "serif", name: "Editorial", group: "Numerals", secs: true, w: "smlx" },
+        { id: "wide", name: "Panorama", group: "Numerals", secs: true, w: "mx" },
+        { id: "liquid", name: "Liquid", group: "Numerals", secs: false, w: "smx" },
+        { id: "outline", name: "Outline", group: "Numerals", secs: true, w: "smx" },
 
-        { id: "tall", name: "Skyline", group: "Tall", secs: true, w: "slt" },
-        { id: "tower", name: "Tower", group: "Tall", secs: true, home: [0.5, 0], w: "slt" },
-        { id: "stack", name: "Stacked", group: "Tall", font: true, secs: true, w: "slt" },
-        { id: "strip", name: "Totem", group: "Tall", home: [1, 0.42], date: "top", w: "t" },
-        { id: "sideways", name: "Sideways", group: "Tall", font: true, home: [1, 0.42], date: "top", w: "t" },
-        { id: "stairs", name: "Stairs", group: "Tall", font: true, w: "sl" },
+        { id: "tall", name: "Skyline", group: "Tall", secs: true, sky: 0.33, w: "slt" },
+        { id: "tower", name: "Tower", group: "Tall", secs: true, home: [0.5, 0], sky: 0.30, w: "slt" },
+        { id: "stack", name: "Stacked", group: "Tall", font: true, secs: true, sky: 0.30, w: "slt" },
 
-        { id: "wide", name: "Panorama", group: "Wide", secs: true, w: "mx" },
-        { id: "horizon", name: "Horizon", group: "Wide", full: true, date: "above", w: "x" },
-        { id: "thread", name: "Thread", group: "Wide", secs: true, full: true, w: "mx" },
-        { id: "timeline", name: "Timeline", group: "Wide", font: true, full: true, home: [0.5, 0.1], w: "mx" },
-        { id: "corners", name: "Four Corners", group: "Wide", font: true, full: true, date: "top", w: "sl" },
-
-        { id: "flip", name: "Flip", group: "Mechanical", font: true, secs: true, w: "smx" },
-        { id: "roll", name: "Rolling", group: "Mechanical", font: true, secs: true, w: "smlt" },
-        { id: "seven", name: "Seven Segment", group: "Mechanical", secs: true, w: "smx" },
-        { id: "dots", name: "Dot Matrix", group: "Mechanical", secs: true, w: "smx" },
-        { id: "type", name: "Typewriter", group: "Mechanical", w: "mx" },
-
-        { id: "liquid", name: "Liquid", group: "Unusual", secs: false, w: "smx" },
-        { id: "outline", name: "Outline", group: "Unusual", secs: true, w: "smx" },
-        { id: "neon", name: "Neon", group: "Unusual", secs: true, w: "smx" },
-        { id: "beads", name: "Beads", group: "Unusual", secs: true, w: "smx" },
-        { id: "blinds", name: "Blinds", group: "Unusual", font: true, secs: true, w: "smx" },
-        { id: "pixel", name: "Pixel", group: "Unusual", secs: true, w: "smx" },
-        { id: "overlap", name: "Overlap", group: "Unusual", font: true, w: "sl" },
-        { id: "ring", name: "Ring", group: "Unusual", font: true, secs: true, w: "sl" },
-        { id: "orbit", name: "Orbit", group: "Unusual", font: true, secs: true, w: "sl" },
-        { id: "words", name: "In Words", group: "Unusual", font: true, w: "sml" },
-        { id: "wordgrid", name: "Word Grid", group: "Unusual", w: "sl" },
-        { id: "tide", name: "Tide", group: "Unusual", w: "smx" },
-        { id: "domino", name: "Domino", group: "Unusual", secs: true, w: "smx" },
-        { id: "binary", name: "Binary", group: "Unusual", secs: true, w: "sm" }
+        { id: "seven", name: "Seven Segment", group: "Digital", secs: true, w: "smx" },
+        { id: "flip", name: "Flip", group: "Digital", font: true, secs: true, w: "smx" },
+        { id: "dots", name: "Dot Matrix", group: "Digital", secs: true, w: "smx" },
+        { id: "pixel", name: "Pixel", group: "Digital", secs: true, w: "smx" }
     ]
-    readonly property var groups: ["Simple", "Tall", "Wide", "Mechanical", "Unusual"]
+    readonly property var groups: ["Numerals", "Tall", "Digital"]
+    // where the desktop shows the clock (its digits and date, screen pixels); moving and resizing work on this
+    property rect deskBox: Qt.rect(0, 0, 0, 0)
+    property real deskFit: 1                 // how much Automatic shrank it
+    property bool moving: false
+    // from Automatic to a free position without a jump
+    function release(w: real, h: real): void {
+        if (Prefs.clockPos === "free") return;
+        const b = deskBox, f = deskFit;
+        Prefs.clockSize = Math.round(Prefs.clockSize * f * 100) / 100;
+        Prefs.clockDX = (b.x + b.width / 2) / w; Prefs.clockDY = (b.y + b.height / 2) / h; Prefs.clockPos = "free";
+    }
+    // put the clock's centre at a point of the screen (fractions); snaps to the middle
+    property bool snapX: false
+    property bool snapY: false
+    function putAt(x: real, y: real): void {
+        snapX = Math.abs(x - 0.5) < 0.012; snapY = Math.abs(y - 0.5) < 0.014;
+        Prefs.clockDX = snapX ? 0.5 : Math.max(0.03, Math.min(0.97, x));
+        Prefs.clockDY = snapY ? 0.5 : Math.max(0.06, Math.min(0.94, y));
+        Prefs.clockPos = "free";
+    }
+    function step(n: int): void { const i = faces.findIndex(f => f.id === current.id); Prefs.clockFace = faces[(i + n + faces.length) % faces.length].id; }
     function info(id: string): var { return faces.find(f => f.id === id) ?? faces[0]; }
     readonly property var current: info(Prefs.clockFace)
 
@@ -65,36 +64,6 @@ Singleton {
         return { H: H, M: M, S: S, h12: h12, h: h, hh: Prefs.clock24h ? z(H) : z(h12), m: z(M), s: z(S), pm: Prefs.clock24h ? "" : (H < 12 ? "AM" : "PM"), hm: h + ":" + z(M) };
     }
     readonly property var sample: ({ H: 10, M: 8, S: 36, h12: 10, h: "10", hh: "10", m: "08", s: "36", pm: Prefs.clock24h ? "" : "AM", hm: "10:08" })
-
-    function roman(n: int): string {
-        if (n === 0) return "N";             // nulla: the Romans had no zero
-        let r = "";
-        for (const [v, s] of [[50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]]) while (n >= v) { r += s; n -= v; }
-        return r;
-    }
-    readonly property var ones: ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
-    readonly property var tens: ["", "", "twenty", "thirty", "forty", "fifty"]
-    function word(n: int): string { return n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? "-" + ones[n % 10] : ""); }
-    function words(t: var): var {
-        const h = word(Prefs.clock24h ? t.H : t.h12);
-        return t.M === 0 ? [h, Prefs.clock24h ? "hundred" : "o’clock"] : t.M < 10 ? [h, "oh " + ones[t.M]] : [h, word(t.M)];
-    }
-
-    // word grid: [row, column, length]
-    readonly property var grid: ["ITLISASAMPM", "ACQUARTERDC", "TWENTYFIVEX", "HALFSTENFTO", "PASTERUNINE", "ONESIXTHREE", "FOURFIVETWO", "EIGHTELEVEN", "SEVENTWELVE", "TENSEOCLOCK"]
-    function lit(t: var): var {
-        const hrs = [[8, 5, 6], [5, 0, 3], [6, 8, 3], [5, 6, 5], [6, 0, 4], [6, 4, 4], [5, 3, 3], [8, 0, 5], [7, 0, 5], [4, 7, 4], [9, 0, 3], [7, 5, 6]];
-        const five = [2, 6, 4], ten = [3, 5, 3], quarter = [1, 2, 7], twenty = [2, 0, 6], half = [3, 0, 4], past = [4, 0, 4], to = [3, 9, 2];
-        const m = Math.floor(t.M / 5), w = [[0, 0, 2], [0, 3, 2]];
-        const mins = [[], [five], [ten], [[1, 0, 1], quarter], [twenty], [twenty, five], [half], [twenty, five], [twenty], [[1, 0, 1], quarter], [ten], [five]][m];
-        w.push(...mins);
-        if (m === 0) w.push([9, 5, 6]); else w.push(m <= 6 ? past : to);
-        w.push(hrs[(t.h12 + (m > 6 ? 1 : 0)) % 12]);
-        w.push(t.H < 12 ? [0, 7, 2] : [0, 9, 2]);
-        const on = {};
-        for (const [r, c, n] of w) for (let i = 0; i < n; i++) on[r * 11 + c + i] = true;
-        return on;
-    }
 
     // 5 × 7 dot font
     readonly property var dot: ({

@@ -51,13 +51,15 @@ Singleton {
         if (isSpecial(t)) restore(t);
         else Hyprland.dispatch(`hl.dsp.focus({ window = "${sel(t)}" })`);
     }
-    function restore(t: var): void {
+    function restore(t: var): void { if (t && !Genie.restore(t)) bring(t); }
+    function bring(t: var): void {
         const ws = Hyprland.focusedWorkspace?.id ?? 1;
         Hyprland.dispatch(`hl.dsp.window.move({ window = "${sel(t)}", workspace = ${ws}, follow = true })`);
         Qt.callLater(() => Hyprland.dispatch(`hl.dsp.focus({ window = "${sel(t)}" })`));
     }
     function minimize(t: var): void {
-        if (t) Hyprland.dispatch(`hl.dsp.window.move({ window = "${sel(t)}", workspace = "special:minimized", follow = false })`);
+        const o = t?.lastIpcObject;
+        if (t) Genie.minimize(t.address, o?.at?.[0] ?? 0, o?.at?.[1] ?? 0, o?.size?.[0] ?? 0, o?.size?.[1] ?? 0);
     }
     function close(t: var): void {
         if (t) Hyprland.dispatch(`hl.dsp.window.close({ window = "${sel(t)}" })`);

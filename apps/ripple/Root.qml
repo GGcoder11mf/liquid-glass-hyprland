@@ -54,6 +54,7 @@ QtObject {
             property string path: (req?.downloadDirectory ?? "") + "/" + name
             property string from: String(req?.url ?? "")
             property bool live: true
+            property var then: null
             property bool done: false
             property bool failed: false
             property bool paused: false
@@ -79,18 +80,26 @@ QtObject {
                     const st = d.req.state; d.live = false; d.done = st === WebEngineDownloadRequest.DownloadCompleted; d.failed = !d.done; d.part = 1;
                     d.note = d.done ? Os.bytes(d.req.totalBytes > 0 ? d.req.totalBytes : d.req.receivedBytes) : st === WebEngineDownloadRequest.DownloadCancelled ? "Cancelled" : "Failed: " + d.req.interruptReasonString;
                     if (d.done && !root.windows.some(w => w.active)) Os.notify("Download finished", d.name, "rice.ripple");
+                    if (d.then && d.done) d.then(d.path);
                     root.downs = root.downs.slice(); d.req = null;
                 }
             }
         }
     }
+    property var wallNext: null                    // the next download is a picture for the desktop
     function download(r) {
+        if (wallNext) {
+            const f = wallNext; wallNext = null; wallWait.stop();
+            r.downloadDirectory = Rip.wallpapers(); r.downloadFileName = Rip.uniqueDownload(r.downloadDirectory, r.downloadFileName);
+            take(r, true); downs[0].then = f; return;
+        }
         r.downloadFileName = Rip.uniqueDownload(r.downloadDirectory, r.downloadFileName);
         const w = windows.find(x => x.active) ?? windows[0];
         if (cfg.askSave && w) { w.askSave(r); return; }
         take(r);
     }
-    function take(r) { downs = [dl.createObject(root, { req: r, name: r.downloadFileName, path: r.downloadDirectory + "/" + r.downloadFileName, from: String(r.url) })].concat(downs).slice(0, 60); r.accept(); (windows.find(x => x.active) ?? windows[0])?.toast("Downloading “" + r.downloadFileName + "”"); }
+    readonly property Timer wallWait: Timer { interval: 8000; onTriggered: root.wallNext = null }
+    function take(r, quiet) { downs = [dl.createObject(root, { req: r, name: r.downloadFileName, path: r.downloadDirectory + "/" + r.downloadFileName, from: String(r.url) })].concat(downs).slice(0, 60); r.accept(); if (!quiet) (windows.find(x => x.active) ?? windows[0])?.toast("Downloading “" + r.downloadFileName + "”"); }
     readonly property Connections d1: Connections { target: Rip.profile; function onDownloadRequested(r) { root.download(r); } }
     property Connections d2: null
     readonly property Component d2c: Component { Connections { target: Rip.secret; function onDownloadRequested(r) { root.download(r); } } }

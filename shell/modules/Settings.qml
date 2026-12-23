@@ -77,18 +77,18 @@ Scope {
             // window body: translucent so the compositor's glass shows through the sidebar
             Rectangle {
                 anchors.fill: parent
-                color: Theme.dark ? Qt.rgba(0.11, 0.11, 0.125, Prefs.reduceTransparency ? 1 : 0.82) : Qt.rgba(0.96, 0.96, 0.97, Prefs.reduceTransparency ? 1 : 0.86)
+                color: Theme.window
             }
 
             // ── sidebar: floating inset glass ──
             Rectangle {
                 id: side
-                x: 8; y: 8
-                width: 232; height: parent.height - 16
-                radius: 14
-                color: Theme.dark ? Qt.rgba(1, 1, 1, 0.06) : Qt.rgba(1, 1, 1, 0.55)
+                x: 7; y: 7
+                width: 233; height: parent.height - 14
+                radius: 12
+                color: Theme.side
                 border.width: 1
-                border.color: Theme.dark ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(0, 0, 0, 0.05)
+                border.color: Theme.sideEdge
 
                 MouseArea { anchors.left: parent.left; anchors.right: parent.right; height: 44; onPressed: win.startSystemMove() }
 

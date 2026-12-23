@@ -4,7 +4,7 @@ Frame {
     id: w
     width: 980; height: 680; minimumWidth: 560
     title: isPdf ? Sys.baseName(path) : pic.path ? Sys.baseName(pic.path) : "Preview"
-    dim: Theme.dark ? Qt.rgba(0.07, 0.07, 0.08, Theme.solid ? 1 : 0.80) : Qt.rgba(0.93, 0.93, 0.94, Theme.solid ? 1 : 0.84)
+    dim: full || show ? "black" : "transparent"
     property string path: ""
     readonly property bool isPdf: path.toLowerCase().endsWith(".pdf")
     property var files: []
@@ -29,6 +29,9 @@ Frame {
     function setZoom(n, cx, cy) { n = Math.max(0.02, Math.min(40, n)); const o = z, px = (fl.contentX + cx - pic.x) / o, py = (fl.contentY + cy - pic.y) / o; zoom = n; fit = false; fl.contentX = Math.max(0, Math.min(Math.max(0, fl.contentWidth - fl.width), px * n + pic.x - cx)); fl.contentY = Math.max(0, Math.min(Math.max(0, fl.contentHeight - fl.height), py * n + pic.y - cy)); }
     function flip() { if (fit) setZoom(Math.max(1, z * 2), fl.width / 2, fl.height / 2); else fit = true; }
     function openDialog() { picker.show({ mode: "open", globs: globs, dir: path ? Sys.dirName(path) : Sys.folder("pictures"), done: l => w.open(l[0]) }); }
+    // name, brightness, contrast, colour, warmth
+    readonly property var looks: [["Enhance", 0.05, 0.14, 0.14, 0], ["Vivid", 0.02, 0.18, 0.42, 0.04], ["Warm", 0.04, 0.04, 0.10, 0.36], ["Cool", 0.02, 0.06, 0.04, -0.34], ["Faded", 0.12, -0.24, -0.26, 0.08], ["Mono", 0.02, 0.10, -1, 0], ["Noir", -0.06, 0.42, -1, 0], ["Silver", 0.12, -0.08, -1, 0]]
+    function quick(a, done) { flash("Working…"); Os.quick(a, [path], (ok, out, err) => ok ? done(out) : flash(err || "That didn’t work")); }
     function setFull(on) { if (on !== full) { full = on; Os.fullscreen(); } }
     function slides(on) { if (on === show) return; show = on; setFull(on); fit = true; }
     onClosing: e => { if (pic.modified && !isPdf) { e.accepted = false; guard(() => { pic.modified = false; w.close(); }); } }
@@ -162,7 +165,7 @@ Frame {
     readonly property var rootWin: w
 
     // ── toolbar ──
-    Rectangle { visible: !w.full; width: parent.width; height: w.barH; color: Theme.chrome; Rectangle { y: w.barH - 1; width: parent.width; height: 1; color: Theme.separator } }
+    Rectangle { visible: !w.full; width: parent.width; height: w.barH; color: "transparent"; Rectangle { y: w.barH - 1; width: parent.width; height: 1; color: Theme.separator } }
     Item {
         visible: !w.full; width: parent.width; height: w.barH
         Column { x: 88; anchors.verticalCenter: parent.verticalCenter; Txt { width: Math.max(60, w.width - 470); text: (w.path ? Sys.baseName(w.path) : "Preview") + (pic.modified && !w.isPdf ? " — Edited" : ""); font.weight: Font.DemiBold; elide: Text.ElideMiddle } Txt { visible: w.path !== ""; font.pixelSize: 11; color: Theme.text2; text: w.isPdf ? (pdf.item ? `Page ${pdf.item.page + 1} of ${pdf.item.pages}` : "") : pic.w ? `${pic.w} × ${pic.h}  ·  ${Math.round(w.z * 100)}%${w.files.length > 1 && w.at >= 0 ? `  ·  ${w.at + 1} of ${w.files.length}` : ""}` : "" } }
@@ -179,13 +182,16 @@ Frame {
     function picMenu(b) {
         const img = !isPdf && pic.w > 0, items = [{ text: "Open…", icon: "folder_open", shortcut: "⌃O", action: openDialog }, { text: "Save", icon: "save", shortcut: "⌃S", hidden: !img, enabled: pic.modified, action: () => save() }, { text: "Save As…", icon: "save_as", shortcut: "⇧⌃S", hidden: !img, action: () => saveAs() }, { sep: true, hidden: !img },
             { text: "Undo", icon: "undo", shortcut: "⌃Z", hidden: !img, enabled: pic.canUndo, action: () => pic.undo() }, { text: "Redo", icon: "redo", shortcut: "⇧⌃Z", hidden: !img, enabled: pic.canRedo, action: () => pic.redo() }, { text: "Copy", icon: "content_copy", shortcut: "⌃C", hidden: !img, action: () => { pic.copy(); flash("Copied"); } },
-            { text: "Flip Horizontally", icon: "flip", hidden: !img, action: () => pic.flip(true) }, { text: "Flip Vertically", icon: "swap_vert", hidden: !img, action: () => pic.flip(false) }, { text: "Resize…", icon: "photo_size_select_large", hidden: !img, action: () => rs.show() }, { sep: true },
+            { text: "Flip Horizontally", icon: "flip", hidden: !img, action: () => pic.flip(true) }, { text: "Flip Vertically", icon: "swap_vert", hidden: !img, action: () => pic.flip(false) }, { text: "Resize…", icon: "photo_size_select_large", hidden: !img, action: () => rs.show() },
+            { text: "Looks", icon: "filter_vintage", hidden: !img, sub: looks.map(l => ({ text: l[0], action: () => pic.adjust(l[1], l[2], l[3], l[4]) })) }, { sep: true, hidden: !img },
+            { text: "Remove Background", icon: "background_replace", hidden: !img, enabled: !pic.modified, action: () => quick("cutout", p => load(p)) }, { text: "Copy Text in Picture", icon: "text_fields", hidden: !img, enabled: !pic.modified, action: () => quick("text", t => { if (!t) return flash("No text found"); Os.copyText(t); flash("Text copied"); }) },
+            { text: "Make Depth Wallpaper", icon: "layers", hidden: !img, enabled: !pic.modified, action: () => { Os.shell(["wall", "depth", path]); flash("The clock will stand behind it in a few seconds"); } }, { sep: true },
             { text: "Slideshow", icon: "slideshow", shortcut: "F5", hidden: !img, enabled: files.length > 1, action: () => slides(true) }, { text: "Full Screen", icon: "fullscreen", shortcut: "F11", action: () => setFull(!full) }, { text: "Information", icon: "info", shortcut: "⌃I", enabled: path !== "", action: () => inf.open = true }, { text: "Set as Wallpaper", icon: "wallpaper", hidden: !img || pic.modified, action: () => Os.shell(["wall", "set", path]) }, { text: "Show in Files", icon: "folder", enabled: path !== "", action: () => Sys.reveal(path) }, { sep: true }, { text: "Move to Trash", icon: "delete", danger: true, enabled: path !== "", action: trash }];
         b ? menu.popupAt(b, items) : menu.popup(items);
     }
     // ── tool strips ──
     Rectangle {
-        visible: w.mode !== "" && !w.full; y: w.barH; width: parent.width; height: 44; color: Theme.chrome
+        visible: w.mode !== "" && !w.full; y: w.barH; width: parent.width; height: 44; color: "transparent"
         Rectangle { y: 43; width: parent.width; height: 1; color: Theme.separator }
         Row { visible: w.mode === "crop"; anchors.centerIn: parent; spacing: 8; Segmented { options: [{ value: 0, label: "Free" }, { value: 1, label: "1:1" }, { value: 4 / 3, label: "4:3" }, { value: 3 / 2, label: "3:2" }, { value: 16 / 9, label: "16:9" }, { value: 9 / 16, label: "9:16" }]; value: crop.ratio; onPicked: v => { crop.ratio = v; if (v) crop.lock(); } } Txt { height: 28; width: 100; horizontalAlignment: Text.AlignHCenter; color: Theme.text2; text: `${Math.round(crop.r.width * pic.w)} × ${Math.round(crop.r.height * pic.h)}` } Btn { text: "Cancel"; onClicked: w.mode = "" } Btn { text: "Crop"; primary: true; onClicked: crop.apply() } }
         Row { visible: w.mode === "markup"; anchors.centerIn: parent; spacing: 3

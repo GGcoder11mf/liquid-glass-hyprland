@@ -136,7 +136,7 @@ Frame {
     Shortcut { sequence: "Ctrl+/"; onActivated: w.tab.sel(w.tab.file.comment(w.tab.edit.selectionStart, w.tab.edit.selectionEnd)) }
     onCurrentChanged: Qt.callLater(() => { if (tab) { tab.edit.forceActiveFocus(); look(0); } })
 
-    Rectangle { width: parent.width; height: w.barH; color: Theme.chrome }
+    Rectangle { width: parent.width; height: w.barH; color: "transparent" }
     TabStrip { x: 88; y: 9; width: Math.min(parent.width - x - 92, 214 * model.count); height: 30; tabs: w.names; current: w.current; onPicked: i => w.current = i; onClosing: i => w.closeTab(i)
         onMenuFor: i => w.menu.popup([{ text: "Close", action: () => w.closeTab(i) }, { text: "Copy Path", enabled: tabs.itemAt(i).file.path !== "", action: () => Os.copyText(tabs.itemAt(i).file.path) }, { text: "Show in Files", enabled: tabs.itemAt(i).file.path !== "", action: () => Sys.reveal(tabs.itemAt(i).file.path) }]) }
     IconBtn { x: Math.min(parent.width - 84, 92 + 214 * model.count); y: 10; icon: "add"; tip: "New tab"; onClicked: w.newTab() }
@@ -145,7 +145,7 @@ Frame {
 
     Rectangle {
         id: fbar
-        y: w.barH; width: parent.width; height: w.finding ? (w.replacing ? 76 : 42) : 0; visible: height > 0; clip: true; color: Theme.chrome
+        y: w.barH; width: parent.width; height: w.finding ? (w.replacing ? 76 : 42) : 0; visible: height > 0; clip: true; color: "transparent"
         Behavior on height { NumberAnimation { duration: Theme.fast; easing.type: Easing.OutCubic } }
         Row {
             x: 12; y: 7; spacing: 6
@@ -169,7 +169,7 @@ Frame {
         DropArea { anchors.fill: parent; keys: ["text/uri-list"]; onDropped: d => { if (d.hasUrls) { d.urls.forEach(u => w.openPath(u.toString())); d.accept(); } } Rectangle { anchors { fill: parent; margins: 8 } visible: parent.containsDrag; radius: 12; color: "transparent"; border.width: 3; border.color: Theme.accent } }
     }
     Rectangle {
-        anchors.bottom: parent.bottom; width: parent.width; height: 28; color: Theme.chrome
+        anchors.bottom: parent.bottom; width: parent.width; height: 28; color: "transparent"
         Rectangle { width: parent.width; height: 1; color: Theme.separator }
         component Bit: Hover { property string t; height: 22; width: l.implicitWidth + 16; radius: 6; anchors.verticalCenter: parent.verticalCenter; Txt { id: l; anchors.centerIn: parent; text: parent.t; font.pixelSize: 12; color: Theme.text2 } }
         Row {

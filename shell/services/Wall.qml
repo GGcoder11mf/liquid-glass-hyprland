@@ -8,7 +8,7 @@ import Quickshell.Io
 //   image  a picture (optionally a second one for dark mode, or a slideshow)
 //   set    dynamic wallpaper: Apple .heic, or a folder of pictures named by hour
 //   video  live wallpaper (.mp4 .webm .mkv)
-// `mask` is the picture's subject cut out by scripts/depth.py: it is drawn in front of the clock.
+// `mask` is the picture's depth map from scripts/depth.py: everything nearer than `cut` is drawn in front of the clock.
 Singleton {
     id: root
     readonly property string rice: Quickshell.env("HOME") + "/.config/hypr/rices/macos"
@@ -57,23 +57,65 @@ Singleton {
         Prefs.wallpaper = l[(l.indexOf(Prefs.wallpaper) + 1) % l.length];
     }
 
-    // ── depth: the subject, cut out once per picture and cached ──
+    // ── depth: worked out once per picture by a local model, then cached; the model is gone again afterwards ──
     property string mask: ""
+    property var depth: null                  // { cut, mode, subject, gw, gh, depth[], subj[], w, h }
     property bool cutting: false
+    property bool depthFailed: false
     readonly property string wantMask: Prefs.depthEffect && image !== "" ? image : ""
-    onWantMaskChanged: { mask = ""; if (wantMask !== "") cutDelay.restart(); }
-    Timer { id: cutDelay; interval: 900; onTriggered: { cut.running = false; cut.running = true; } }
+    onWantMaskChanged: { mask = ""; depth = null; depthFailed = false; if (wantMask !== "") cutDelay.restart(); }
+    Timer { id: cutDelay; interval: 250; onTriggered: { cut.running = false; cut.running = true; } }
     Process {
         id: cut
         property string src: ""
-        command: ["sh", "-c", 'src=$1; c=$2/depth; mkdir -p "$c"; k=$(printf %s "$src:$(stat -c %Y "$src")" | sha1sum | cut -c1-16)\n' +
-            '[ -f "$c/$k.png" ] && { echo "ok $c/$k.png"; exit; }; [ -f "$c/$k.none" ] && { echo none; exit; }\n' +
-            'py=$HOME/.local/share/macos-rice/depth/bin/python; [ -x "$py" ] || { echo none; exit; }\n' +
-            'r=$(nice -n 15 "$py" "$3" "$src" "$c/$k.png" 2>/dev/null); case $r in ok*) echo "ok $c/$k.png";; none*) : > "$c/$k.none"; echo none;; *) echo none;; esac',
+        command: ["sh", "-c", 'src=$1; c=$2/depth2; mkdir -p "$c"; k=$(printf %s "$src:$(stat -c %Y "$src")" | sha1sum | cut -c1-16)\n' +
+            'py=$HOME/.local/share/macos-rice/depth/bin/python\n' +
+            '[ -f "$c/$k.png" ] && [ -f "$c/$k.json" ] || nice -n 15 "$py" "$3" "$src" "$c/$k.png" >/dev/null 2>&1 || { echo none; exit; }\n' +
+            'echo "$c/$k.png"; cat "$c/$k.json"',
             "cut", root.wantMask, root.cache, root.rice + "/scripts/depth.py"]
         onStarted: { src = root.wantMask; root.cutting = true; }
         onExited: root.cutting = false
-        stdout: StdioCollector { onStreamFinished: { const t = text.trim(); if (cut.src === root.wantMask) root.mask = t.startsWith("ok ") ? t.slice(3) : ""; } }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (cut.src !== root.wantMask) return;
+                const n = text.indexOf("\n"), a = text.slice(0, n);
+                try { root.depth = JSON.parse(text.slice(n + 1)); root.mask = a; root.depthFailed = false; } catch (e) { root.depth = null; root.mask = ""; root.depthFailed = true; }
+            }
+        }
+    }
+    // the user's choice for this picture, or what the model found
+    readonly property var pick: Prefs.wallDepth[image] ?? ({})
+    readonly property string depthMode: pick.mode ?? depth?.mode ?? "near"      // near | subject | both
+    readonly property real depthCut: pick.cut ?? depth?.cut ?? 0.5
+    function setDepth(o: var): void { const d = Object.assign({}, Prefs.wallDepth); if (o === null) delete d[image]; else d[image] = Object.assign({}, d[image], o); Prefs.wallDepth = d; }
+
+    readonly property bool layered: Prefs.depthEffect && (kind === "hills" || mask !== "" && depth !== null)
+    // 0…1: is this point of the screen (fractions) in front of the clock?
+    function front(x: real, y: real, asp: real): real {
+        if (kind === "hills" || setFailed) {
+            const e0 = 0.60 - 0.33 * Math.exp(-Math.pow((x - 0.665) / 0.125, 2)) - 0.17 * Math.exp(-Math.pow((x - 0.43) / 0.14, 2)) + 0.012 * Math.sin(x * 9 + 0.6);
+            const e1 = 0.615 + 0.045 * Math.sin(x * 4.2 + 2.6) - 0.15 * Math.exp(-Math.pow((x - 0.14) / 0.17, 2)) - 0.05 * Math.exp(-Math.pow((x - 0.88) / 0.12, 2));
+            return y > Math.min(e0, e1) ? 1 : 0;
+        }
+        const d = depth;
+        if (!d) return 0;
+        let u = x, v = y;
+        const k = d.w / d.h / asp;                                       // picture shape / screen shape
+        if (Prefs.wallFit === "fill") { if (k > 1) u = 0.5 + (x - 0.5) / k; else v = 0.5 + (y - 0.5) * k; }
+        else if (Prefs.wallFit === "fit") { if (k > 1) v = 0.5 + (y - 0.5) * k; else u = 0.5 + (x - 0.5) / k; }
+        if (u < 0 || u > 1 || v < 0 || v > 1) return 0;
+        const i = Math.min(d.gh - 1, Math.floor(v * d.gh)) * d.gw + Math.min(d.gw - 1, Math.floor(u * d.gw));
+        return depthMode !== "subject" && d.depth[i] / 255 > depthCut || depthMode !== "near" && (d.subj[i] ?? 0) > 127 ? 1 : 0;
+    }
+    // how much of a box is behind the scenery: [whole box, its most hidden eighth]
+    function cover(x: real, y: real, w: real, h: real, asp: real): var {
+        let all = 0, most = 0;
+        for (let q = 0; q < 8; q++) {                    // four across, two down: about one digit each
+            let c = 0;
+            for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) c += front(x + w * ((q % 4) * 5 + i + 0.5) / 20, y + h * ((q >> 2) * 4 + j + 0.5) / 8, asp);
+            c /= 20; all += c / 8; most = Math.max(most, c);
+        }
+        return [all, most];
     }
 
     // ── Glass Hills palette: hour, sky top/mid/low, six ridges, sun colour, glow, sun x/y, stars ──
@@ -145,6 +187,9 @@ Singleton {
         target: "wall"
         function hour(h: real): void { root.fakeHour = h; }       // -1 = real time
         function next(): void { root.next(); }
-        function info(): string { return JSON.stringify({ kind: root.kind, image: root.image, hour: root.hour, mask: root.mask, cutting: root.cutting, lightTop: root.lightTop, frames: root.frames.length }); }
+        function set(path: string): void { Prefs.wallpaperDark = ""; Prefs.wallpaper = path; }
+        function layers(path: string, mode: string, cut: real): void { depth(path); const d = Object.assign({}, Prefs.wallDepth); d[path] = { mode: mode, cut: cut }; Prefs.wallDepth = d; }
+        function depth(path: string): void { Prefs.depthEffect = true; Prefs.desktopClock = true; Prefs.wallpaperDark = ""; Prefs.wallpaper = path; }
+        function info(): string { return JSON.stringify({ kind: root.kind, image: root.image, hour: root.hour, mask: root.mask, mode: root.depthMode, cut: root.depthCut, cutting: root.cutting, lightTop: root.lightTop, frames: root.frames.length }); }
     }
 }

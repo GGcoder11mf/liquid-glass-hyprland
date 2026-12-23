@@ -11,7 +11,12 @@ PanelWindow {
     id: lp
     readonly property bool open: Shell.overlay === "launchpad"
     screen: Shell.screen
-    visible: open || progress > 0.01          // stay mapped while the close animation plays
+    // Stays mapped, transparent and click-through, with its icons already on the graphics card: opening is only the
+    // animation. Gone while something is fullscreen, so games and films keep their direct path to the screen.
+    visible: open || progress > 0.001 || built && !Windows.fullscreen
+    property bool warm: false                 // the first frames after building draw everything once, invisibly
+    onBuiltChanged: if (built) warm = true
+    Timer { interval: 1500; running: lp.warm; onTriggered: lp.warm = false }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "macos-full:r0:c0"
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -40,7 +45,7 @@ PanelWindow {
     property bool built: false
     Timer { interval: 2500; running: true; onTriggered: lp.built = true }
     property real progress: open ? 1 : 0
-    Behavior on progress { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    Behavior on progress { NumberAnimation { duration: Prefs.reduceMotion ? 80 : 190; easing.type: Easing.OutCubic } }
 
     onOpenChanged: if (open) { built = true; search.text = ""; page = 0; sel = 0; search.forceActiveFocus(); }
     onFilterChanged: { page = 0; sel = 0; }
@@ -74,6 +79,8 @@ PanelWindow {
 
     Rectangle {
         anchors.fill: parent
+        visible: lp.progress > 0.001
+        opacity: Math.min(1, lp.progress * 4)
         // barely-there wash: only there so the compositor blurs the backdrop (ignore_alpha 0.01)
         color: Theme.dark ? Qt.rgba(1, 1, 1, 0.03) : Qt.rgba(1, 1, 1, 0.08)
     }
@@ -93,7 +100,7 @@ PanelWindow {
     Item {
         anchors.fill: parent
         anchors.margins: lp.bleed
-        opacity: lp.progress
+        opacity: lp.warm ? Math.max(0.004, lp.progress) : lp.progress
         scale: 1.06 - 0.06 * lp.progress
 
         // search

@@ -128,6 +128,12 @@ Variants {
         readonly property real hideY: Math.max(hideT, Shell.lockT) * (dockH + bottomGap + 6)
         readonly property bool fullscreen: Hyprland.focusedMonitor?.name === modelData.name && Windows.fullscreen
 
+        // where minimised windows sit, for the genie effect
+        readonly property bool main: modelData === Quickshell.screens[0]
+        Binding { when: dock.main; target: Genie; property: "dockY"; value: dock.modelData.y + dock.modelData.height - dock.bottomGap - dock.pad - dock.size * 0.14 }
+        Binding { when: dock.main; target: Genie; property: "trashX"; value: dock.modelData.x + (dock.screenW + dock.restWidth) / 2 - dock.pad - dock.size - dock.spacing }
+        Binding { when: dock.main; target: Genie; property: "slots"; value: { const o = {}; let x = dock.modelData.x + (dock.screenW - dock.restWidth) / 2 + dock.pad; for (const it of dock.items) { const b = dock.baseW(it); if (it.kind === "min") o[it.win.address] = x + b / 2; x += b + dock.spacing; } return o; } }
+
         function openContext(i: int): void {
             const it = items[i];
             const running = it.kind === "app" && Windows.isRunning(it.id);
@@ -267,7 +273,7 @@ Variants {
                     width: s
                     y: vis.baseY - s
                     height: s
-                    opacity: dock.dragIndex === index ? 0 : 1
+                    opacity: dock.dragIndex === index || modelData.kind === "min" && Genie.flying(modelData.win.address) ? 0 : 1
 
                     Rectangle {                     // separator
                         visible: cell.isSep

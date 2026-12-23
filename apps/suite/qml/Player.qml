@@ -5,7 +5,7 @@ Frame {
     id: w
     width: 960; height: 600; minimumWidth: 320; minimumHeight: 180
     title: name || "Player"
-    dim: video ? "black" : Theme.content
+    dim: video ? "black" : "transparent"
     property var list: []
     property int at: -1
     property bool side: false

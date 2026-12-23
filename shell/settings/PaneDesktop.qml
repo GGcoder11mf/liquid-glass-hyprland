@@ -18,6 +18,7 @@ Column {
         SSlider { label: "Magnified size"; enabled: Prefs.dockMagnify; key: "dockMagnifySize"; from: Prefs.dockSize; to: 128; step: 1; fmt: v => Math.round(v) + " px" }
         SToggle { label: "Liquid glass swell"; sub: "The Dock's glass rises around the icons under the pointer"; key: "dockLiquid"; enabled: Prefs.dockMagnify }
         SToggle { label: "Automatically hide and show the Dock"; key: "dockAutohide" }
+        SToggle { label: "Genie effect"; sub: "Minimised windows pour into the Dock"; checked: Prefs.minimizeEffect === "genie"; onToggled: Prefs.minimizeEffect = checked ? "off" : "genie" }
         SToggle { label: "Animate opening applications"; key: "dockBounce" }
         SToggle { label: "Show indicators for open applications"; key: "dockIndicators" }
         SToggle { label: "Show suggested and recent apps in Dock"; key: "dockShowRecents" }

@@ -1,0 +1,5 @@
+singleton Prefs 1.0 Prefs.qml
+singleton Theme 1.0 Theme.qml
+singleton Wall 1.0 Wall.qml
+singleton Clocks 1.0 Clocks.qml
+SystemClock 1.0 SystemClock.qml

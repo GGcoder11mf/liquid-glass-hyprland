@@ -50,7 +50,7 @@ Item {
     Rectangle { visible: p.side; x: 150; width: 1; height: parent.height; color: Theme.separator }
     PdfPages { id: v; x: p.side ? 151 : 0; y: p.finding ? 42 : 0; width: parent.width - x; height: parent.height - y; document: doc; find: p.finding ? ff.text : ""; zoomFit: 1; onMenu: p.win.picMenu() }
     Rectangle {
-        visible: p.finding; x: v.x; width: v.width; height: 42; color: Theme.chrome
+        visible: p.finding; x: v.x; width: v.width; height: 42; color: "transparent"
         Row { x: 12; y: 7; spacing: 6; Field { id: ff; width: 260; icon: "search"; placeholder: "Find in document"; onAccepted: v.results.currentResult++; onEscaped: { p.finding = false; text = ""; } } IconBtn { icon: "expand_less"; tip: "Previous"; onClicked: v.results.currentResult-- } IconBtn { icon: "expand_more"; tip: "Next"; onClicked: v.results.currentResult++ } Txt { height: 28; color: Theme.text2; text: ff.text === "" ? "" : v.results.count ? `${v.results.currentResult + 1} of ${v.results.count}` : "Not found" } }
     }
     Txt { anchors.centerIn: v; visible: doc.status === PdfDocument.Error; text: "This PDF can’t be opened"; color: Theme.text2 }

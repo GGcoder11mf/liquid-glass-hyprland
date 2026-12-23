@@ -32,6 +32,23 @@ Frame {
     }
     function create(text) { const p = st.create(st.folder, text ?? ""); if (!p) return; st.filter = ""; sf.text = ""; open(p); ed.forceActiveFocus(); ed.cursorPosition = ed.length; }
     function trash(p) { const i = st.notes.findIndex(n => n.path === p), nx = st.notes[i + 1] ?? st.notes[i - 1]; if (p === path) { saver.stop(); dirty = false; path = ""; loading = true; ed.text = ""; loading = false; } st.remove(p); if (!path && nx) open(nx.path); }
+    // ── daily note, links between notes, templates ──
+    readonly property string todayT: Qt.formatDate(new Date(), "d MMMM yyyy")
+    function daily() {
+        const t = Qt.formatDate(new Date(), "d MMMM yyyy"), p = st.find(t);
+        sf.text = "";
+        if (p) return open(p);
+        if (!st.folders.some(f => f.name === "Daily")) st.addFolder("Daily");
+        st.folder = "Daily"; create("# " + t + "\n\n- [ ] ");
+    }
+    function follow(t) { const p = st.find(t); if (p) return open(p); create("# " + t + "\n\n"); }
+    function put(t) { ed.insert(ed.cursorPosition, t); ed.forceActiveFocus(); }
+    readonly property var templates: [["Meeting", "# Meeting\n\n**Who:** \n**When:** " + todayT + "\n\n## Notes\n\n- \n\n## To do\n\n- [ ] "], ["To-Do List", "# To do\n\n- [ ] \n- [ ] \n- [ ] "], ["Journal", "# " + todayT + "\n\n## What happened\n\n\n## What was good\n\n\n## Tomorrow\n\n- [ ] "], ["Project", "# Project\n\n**Goal:** \n**Until:** \n\n## Steps\n\n- [ ] \n\n## Ideas\n\n- "], ["Recipe", "# Recipe\n\n**For:** 2\n\n## Ingredients\n\n- [ ] \n\n## Steps\n\n1. "]]
+    function extras(b) {
+        const t = note?.title ?? "", all = st.titles().filter(x => x !== t);
+        menu.popupAt(b, [{ text: "Link to a Note", icon: "link", enabled: all.length > 0, sub: all.slice(0, 30).map(x => ({ text: x, action: () => put("[[" + x + "]]") })) }, { text: "Notes That Link Here", icon: "account_tree", enabled: !!t, action: () => { st.folder = ""; sf.text = "[[" + Sys.baseName(path).replace(/\.[^.]+$/, "") + "]]"; } }, { sep: true },
+            { text: "Table", icon: "table", action: () => put("\n| Name | Value |\n| --- | --- |\n|  |  |\n") }, { text: "Divider", icon: "horizontal_rule", action: () => put("\n---\n") }, { text: "Today’s Date", icon: "today", action: () => put(todayT) }, { text: "Time", icon: "schedule", action: () => put(Qt.formatTime(new Date(), "h:mm AP")) }]);
+    }
     function fmt(kind) { sel(st.prefix(ed.textDocument, ed.selectionStart, ed.selectionEnd, kind)); }
     function wrap(m) { sel(st.wrap(ed.textDocument, ed.selectionStart, ed.selectionEnd, m)); }
     function sel(r) { ed.select(r[0], r[1]); ed.forceActiveFocus(); }
@@ -42,6 +59,7 @@ Frame {
     Connections { target: Os; function onCommand(a) { if (a[0] === "--new") w.create(); } }
     Connections { target: Theme; function onDarkChanged() { st.style(ed.textDocument, Theme.dark, Theme.accent); } function onAccentChanged() { st.style(ed.textDocument, Theme.dark, Theme.accent); } }
     Shortcut { sequence: "Ctrl+N"; onActivated: w.create() }
+    Shortcut { sequence: "Ctrl+T"; onActivated: w.daily() }
     Shortcut { sequence: "Ctrl+F"; onActivated: sf.input.forceActiveFocus() }
     Shortcut { sequence: "Ctrl+B"; onActivated: w.wrap("**") }
     Shortcut { sequence: "Ctrl+I"; onActivated: w.wrap("*") }
@@ -56,7 +74,7 @@ Frame {
         visible: w.folders; width: 190; height: parent.height
         ListView {
             id: fv
-            x: 8; y: w.barH + 6; width: parent.width - 16; height: parent.height - y - 40; clip: true; spacing: 1; boundsBehavior: Flickable.StopAtBounds
+            x: 8; y: w.barH + 6; width: parent.width - 16; height: Math.min(contentHeight, parent.height - y - 40 - Math.min(tagc.implicitHeight, parent.height * 0.4)); clip: true; spacing: 1; boundsBehavior: Flickable.StopAtBounds
             model: [{ name: "", count: st.folders.reduce((a, f) => a + f.count, 0) }].concat(st.folders)
             delegate: SideRow {
                 required property var modelData
@@ -67,6 +85,14 @@ Frame {
                 DropArea { anchors.fill: parent; keys: ["note"]; enabled: modelData.name !== ""; onDropped: d => { const p = d.source.notePath; const n = st.move(p, modelData.name); if (p === w.path) w.path = n; } Rectangle { anchors.fill: parent; radius: 8; visible: parent.containsDrag; color: "transparent"; border.width: 2; border.color: "#ff9f0a" } }
             }
         }
+        Column {
+            id: tagc
+            visible: st.tags.length > 0
+            x: 8; y: fv.y + fv.height + 10; width: parent.width - 16; spacing: 6
+            Txt { x: 8; text: "Tags"; font.pixelSize: 11; font.weight: Font.Bold; color: Theme.text2; height: 18 }
+            Flow { x: 6; width: parent.width - 12; spacing: 5
+                Repeater { model: st.tags.slice(0, 24); Hover { id: tg; required property var modelData; readonly property bool on: sf.text === "#" + modelData.name; width: tt.implicitWidth + 16; height: 22; radius: 11; color: on ? "#ff9f0a" : Theme.fill; Txt { id: tt; anchors.centerIn: parent; text: "#" + tg.modelData.name; font.pixelSize: 12; color: tg.on ? "white" : Theme.text } onClicked: { st.folder = ""; sf.text = on ? "" : "#" + modelData.name; } } } }
+        }
         SideRow { x: 8; anchors.bottom: parent.bottom; anchors.bottomMargin: 8; width: 174; icon: "create_new_folder"; tint: Theme.text2; text: "New Folder"; onClicked: w.ask.show({ title: "New Folder", field: "", placeholder: "Name", buttons: [{ text: "Cancel", cancel: true }, { text: "Create", primary: true, action: n => { const f = st.addFolder(n); if (f) st.folder = f; } }] }) }
     }
     Rectangle { x: 190; visible: w.folders; width: 1; height: parent.height; color: Theme.separator }
@@ -76,7 +102,8 @@ Frame {
         Row { x: w.folders ? 10 : 84; y: 10; spacing: 2; IconBtn { icon: "side_navigation"; tip: "Folders"; onClicked: { w.folders = !w.folders; Os.setSetting("folders", w.folders); } } }
         Row { anchors.right: parent.right; anchors.rightMargin: 8; y: 10; spacing: 2
             IconBtn { id: so; icon: "sort"; tip: "Sort"; onClicked: w.menu.popupAt(so, [["modified", "Date Edited"], ["title", "Title"]].map(x => ({ text: x[1], checked: st.sort === x[0], action: () => { st.sort = x[0]; Os.setSetting("sort", x[0]); } }))) }
-            IconBtn { icon: "edit_square"; tip: "New note"; ink: "#ff9f0a"; onClicked: w.create() } }
+            IconBtn { icon: "today"; tip: "Today’s note  ⌃T"; onClicked: w.daily() }
+            IconBtn { id: nn; icon: "edit_square"; tip: "New note  (right-click: templates)"; ink: "#ff9f0a"; onClicked: w.create(); onRightClicked: w.menu.popupAt(nn, [{ text: "Empty Note", action: () => w.create() }, { sep: true }].concat(w.templates.map(t => ({ text: t[0], action: () => w.create(t[1]) })))) } }
         Field { id: sf; x: 10; y: w.barH; width: parent.width - 20; icon: "search"; placeholder: "Search notes"; clearable: true; onTextChanged: { w.flush(false); st.filter = text; } onEscaped: ed.forceActiveFocus(); input.Keys.onDownPressed: list.forceActiveFocus() }
         ListView {
             id: list
@@ -120,12 +147,13 @@ Frame {
             IconBtn { icon: "checklist"; tip: "Checklist"; onClicked: w.fmt("check") }
             IconBtn { icon: "format_list_bulleted"; tip: "Bullets"; onClicked: w.fmt("bullet") }
             IconBtn { icon: "format_list_numbered"; tip: "Numbers"; onClicked: w.fmt("number") }
+            IconBtn { id: xb; icon: "add_circle"; tip: "Insert"; onClicked: w.extras(xb) }
         }
         Row { anchors.right: parent.right; anchors.rightMargin: 12; y: 10; spacing: 2; enabled: w.path !== ""; opacity: enabled ? 1 : 0.4
             IconBtn { icon: "keep"; fill: w.note && w.note.pinned ? 1 : 0; ink: w.note && w.note.pinned ? "#ff9f0a" : Theme.text; tip: "Pin"; onClicked: st.pin(w.path, !w.note.pinned) }
             IconBtn { icon: "ios_share"; tip: "Export"; onClicked: w.exp(w.note ?? { path: w.path }) }
             IconBtn { icon: "delete"; tip: "Move to Trash"; onClicked: w.trash(w.path) } }
-        Txt { visible: !!w.note; y: w.barH; width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 11; color: Theme.text3; text: w.note ? Qt.formatDateTime(w.note.time, "d MMMM yyyy 'at' h:mm AP") : "" }
+        Txt { visible: !!w.note; y: w.barH; width: parent.width; horizontalAlignment: Text.AlignHCenter; font.pixelSize: 11; color: Theme.text3; text: w.note ? Qt.formatDateTime(w.note.time, "d MMMM yyyy 'at' h:mm AP") + "   ·   " + words + (words === 1 ? " word" : " words") : ""; readonly property int words: { ed.length; return ed.getText(0, ed.length).split(/[^A-Za-z0-9\u00c0-\uffff'’]+/).filter(x => x).length; } }
         Flickable {
             id: fl
             y: w.barH + 18; width: parent.width; height: parent.height - y; visible: w.path !== ""
@@ -153,7 +181,7 @@ Frame {
                         Sym { visible: parent.modelData.on; anchors.centerIn: parent; text: "check"; size: 14; weight: 700; color: "white" }
                     }
                 }
-                TapHandler { onTapped: p => { const i = ed.positionAt(point.position.x, point.position.y); if (st.toggleCheck(ed.textDocument, i)) return; if (point.modifiers & Qt.ControlModifier) { const t = ed.getText(0, ed.length), a = t.lastIndexOf("\n", i - 1) + 1, l = t.slice(a, (t.indexOf("\n", i) + t.length + 1) % (t.length + 1)); for (const m of l.matchAll(/\]\(([^)]+)\)|(https?:\/\/[^\s)>]+)/g)) if (i - a >= m.index - 60 && i - a <= m.index + m[0].length) { Os.open(m[1] ?? m[2]); break; } } } }
+                TapHandler { onTapped: p => { const i = ed.positionAt(point.position.x, point.position.y); if (st.toggleCheck(ed.textDocument, i)) return; { const a_ = ed.getText(0, ed.length), o = a_.lastIndexOf("[[", i), e_ = a_.indexOf("]]", o); if (point.modifiers & Qt.ControlModifier && o >= 0 && e_ >= i && !a_.slice(o, e_).includes("\n")) return w.follow(a_.slice(o + 2, e_)); } if (point.modifiers & Qt.ControlModifier) { const t = ed.getText(0, ed.length), a = t.lastIndexOf("\n", i - 1) + 1, l = t.slice(a, (t.indexOf("\n", i) + t.length + 1) % (t.length + 1)); for (const m of l.matchAll(/\]\(([^)]+)\)|(https?:\/\/[^\s)>]+)/g)) if (i - a >= m.index - 60 && i - a <= m.index + m[0].length) { Os.open(m[1] ?? m[2]); break; } } } }
                 TapHandler { acceptedButtons: Qt.RightButton; onTapped: { const s = ed.selectedText !== ""; w.menu.popup([{ text: "Undo", enabled: ed.canUndo, action: () => ed.undo() }, { text: "Redo", enabled: ed.canRedo, action: () => ed.redo() }, { sep: true }, { text: "Cut", enabled: s, action: () => ed.cut() }, { text: "Copy", enabled: s, action: () => ed.copy() }, { text: "Paste", action: () => ed.paste() }, { text: "Select All", action: () => ed.selectAll() }]); } }
             }
         }

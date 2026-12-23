@@ -20,6 +20,7 @@ Singleton {
     property string settingsPane: "appearance"
     property string settingsFind: ""         // Apps pane: start with this search
     property bool widgetEdit: false          // desktop widgets: gallery open, remove buttons shown
+    property bool clockEdit: false           // the desktop clock: frame, handles and toolbar shown
     property bool locked: false              // our lock screen is up (LockScreen.qml)
     property real lockT: 0                   // 0 desktop … 1 locked: Dock, menu bar and island follow it
     signal lockRequested(bool instant)
@@ -136,6 +137,7 @@ Singleton {
         function reload(): void { if (!root.locked) Quickshell.reload(false); }
         function event(icon: string, title: string, sub: string): void { root.islandEvent(icon, title, sub, "transparent"); }
         function timer(sec: real, name: string): void { root.startTimer(sec, name); }
+        function clock(edit: bool): void { root.closeAll(); root.clockEdit = edit; }
         function widgets(edit: bool): void { root.closeAll(); root.widgetEdit = edit; }
         // debug/testing: open a menu-bar menu at x
         function menu(title: string, x: real): void { root.openMenu("bar:" + title, Menus.items(title), x, Theme.barHeight + 3, false); }

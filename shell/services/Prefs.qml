@@ -50,6 +50,7 @@ Singleton {
     property int dockMagnifySize: 82
     property bool dockLiquid: true           // the glass itself swells around the magnified icons
     property bool dockAutohide: false
+    property string minimizeEffect: "genie"  // genie, off
     property bool dockShowRecents: true
     property bool dockIndicators: true
     property bool dockBounce: true
@@ -122,14 +123,15 @@ Singleton {
     property bool desktopClock: true
     property bool depthEffect: true          // the subject of the picture stands in front of the clock
     property string clockStyle: "glass"      // glass solid tinted
+    property var wallDepth: ({})               // picture → { mode, cut } chosen in Settings › Wallpaper
     property string clockFace: "classic"     // services/Clocks.qml lists them
     property string clockColor: "auto"       // auto white black, or an accent colour (Solid and Tinted)
     property real clockWide: 1.0             // width of the digits
     property bool clockShowSecs: false       // seconds on the wallpaper clock (the menu bar has its own)
     property bool clockShowDate: true
     property string clockPos: "auto"         // auto, or tl t tr l c r bl b br
-    property real clockDX: 0                 // fine position, in fractions of the screen
-    property real clockDY: 0
+    property real clockDX: 0.5               // clockPos "free": the clock's centre, fractions of the screen
+    property real clockDY: 0.3
     property string clockFont: "Inter Display"
     property int clockWeight: 650
     property real clockSize: 1.0
@@ -166,14 +168,14 @@ Singleton {
         "glassAberration", "glassPanelClarity", "glassWindowClarity", "glassBlur", "reduceTransparency", "reduceMotion", "tiling", "rounding", "borders", "shadows",
         "inactiveOpacity", "dimInactive", "gapsIn", "gapsOut", "animations", "animSpeed", "focusFollowsMouse", "snap",
         "titlebars", "titlebarHeight", "titlebarIconsOnHover", "titlebarCenter", "dockSize", "dockMagnify", "dockMagnifySize",
-        "dockLiquid", "dockAutohide", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
+        "dockLiquid", "dockAutohide", "minimizeEffect", "dockShowRecents", "dockIndicators", "dockBounce", "dockPinned", "hotTL", "hotTR", "hotBL", "hotBR",
         "menuBarBackground", "clock24h", "clockSeconds", "clockDate", "clockWeekday", "barMedia", "barSound", "barBluetooth",
         "barNetwork", "barSpotlight", "barTray", "barWeather", "dnd", "bannerSeconds", "notifPreviews", "nightShift",
         "nightShiftAuto", "nightShiftWarmth", "kbLayout", "kbVariant", "repeatRate", "repeatDelay", "numlock",
         "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "lockAfter",
         "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "searchEngine",
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
-        "desktopClock", "depthEffect", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
+        "desktopClock", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
         "widgets", "widgetStyle", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents"]
     property bool loaded: false
     readonly property var defaults: ({})
@@ -230,7 +232,14 @@ Singleton {
                     if (!d.includes("rice.ripple")) d.splice(d.includes("launchpad") ? d.indexOf("launchpad") + 1 : 1, 0, "rice.ripple");
                     root.dockPinned = d;
                 }
-                if ((j.schema ?? 0) < 4) save.restart();
+                if ((j.schema ?? 0) < 5) {                 // fewer clock faces; the clock's position is now its centre
+                    if (!Clocks.faces.some(f => f.id === root.clockFace)) root.clockFace = "classic";
+                    root.clockDX = 0.5; root.clockDY = 0.3;
+                    const w = Object.assign({}, root.widgetData);
+                    for (const k in w) if (w[k].type === "digital" && !Clocks.faces.some(f => f.id === w[k].cfg?.face)) w[k] = Object.assign({}, w[k], { cfg: Object.assign({}, w[k].cfg, { face: "classic" }) });
+                    root.widgetData = w;
+                }
+                if ((j.schema ?? 0) < 5) save.restart();
             } catch (e) {}
             root.loaded = true;
         }
@@ -242,7 +251,7 @@ Singleton {
         onTriggered: {
             const o = {};
             for (const k of root._keys) o[k] = root[k];
-            o.schema = 4;
+            o.schema = 5;
             Quickshell.execDetached(["mkdir", "-p", root.stateDir]);
             file.setText(JSON.stringify(o, null, 2) + "\n");
         }

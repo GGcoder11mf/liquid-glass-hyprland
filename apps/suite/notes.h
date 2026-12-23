@@ -15,6 +15,7 @@ class NoteStore : public QObject {
     Q_PROPERTY(QString filter MEMBER m_filter WRITE setFilter NOTIFY changed)
     Q_PROPERTY(QString sort MEMBER m_sort WRITE setSort NOTIFY changed)
     Q_PROPERTY(QVariantList notes READ notes NOTIFY changed)
+    Q_PROPERTY(QVariantList tags READ tags NOTIFY changed)                            // [{name,count}] of every #tag
   public:
     explicit NoteStore(QObject* p = nullptr);
     QString      root() const { return m_root; }
@@ -23,6 +24,9 @@ class NoteStore : public QObject {
     void setFolder(const QString& f) { m_folder = f; scan(); }
     void setFilter(const QString& f) { m_filter = f; scan(); }
     void setSort(const QString& f) { m_sort = f; scan(); }
+    QVariantList tags() const;
+    Q_INVOKABLE QStringList titles() const;                                             // every note, any folder
+    Q_INVOKABLE QString find(const QString& title) const;                               // path of the note with this title
     Q_INVOKABLE QString read(const QString& path);
     Q_INVOKABLE QString write(const QString& path, const QString& text, bool rename);     // returns the (new) path
     Q_INVOKABLE QString create(const QString& folder, const QString& text = {});

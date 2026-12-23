@@ -38,9 +38,19 @@ Item {
     readonly property string icon: pending ? savedIcon : String(v.icon)
     readonly property bool secure: (url.startsWith("https://") || /^http:\/\/(localhost|127\.0\.0\.1)[:\/]/.test(url)) && !badCert
     property bool badCert: false
-    anchors.fill: parent
-    visible: active
-    onActiveChanged: { if (active) { sleep.stop(); if (v.lifecycleState !== WebEngineView.LifecycleState.Active) v.lifecycleState = WebEngineView.LifecycleState.Active; wake(); } else { sleep.restart(); snap(); } }
+    readonly property int half: win.halves ? win.pair.indexOf(key) : -1      // 0 left, 1 right, -1 not in the split
+    readonly property bool shown: active || half >= 0
+    x: half === 1 ? Math.round(parent.width * win.cutAt) + 3 : 0
+    width: half === 0 ? Math.round(parent.width * win.cutAt) - 3 : parent.width - x
+    height: parent.height
+    visible: shown
+    Rectangle { visible: t.half >= 0 && t.active; anchors { left: parent.left; right: parent.right; top: parent.top } height: 2; z: 9; color: Theme.accent }
+    function nap() { if (shown || pending || popped || dev || v.recentlyAudible || blank || v.lifecycleState === WebEngineView.LifecycleState.Discarded) return false; v.lifecycleState = WebEngineView.LifecycleState.Discarded; return true; }
+    // hide an element for good, on this site
+    readonly property bool zapped: { Rip.zapCount; return !!host && (Rip.zaps(host)).length > 0; }
+    function zap() { v.runJavaScript(Snip.zap, WebEngineScript.ApplicationWorld); win.toast("Click what you want gone. Esc cancels."); v.forceActiveFocus(); }
+    function unzap() { Rip.unzap(host); reload(false); }
+    onShownChanged: { if (shown) { sleep.stop(); if (v.lifecycleState !== WebEngineView.LifecycleState.Active) v.lifecycleState = WebEngineView.LifecycleState.Active; wake(); } else { sleep.restart(); snap(); } }
     function wake() { if (pending) { const p = pending; pending = ""; v.url = p; } }
     function go(u) { failure = ""; reading = false; pending = ""; v.url = u; v.forceActiveFocus(); }
     function reload(hard) { failure = ""; hard ? v.reloadAndBypassCache() : v.reload(); }
@@ -59,7 +69,8 @@ Item {
     QtObject {
         id: bridge
         WebChannel.id: "rip"
-        function names(l) { return Rip.hide(t.host, l); }
+        function names(l) { return l.length ? Rip.hide(t.host, l) : Rip.zaps(t.host).concat(Rip.hide(t.host, l)); }
+        function zapped(sel) { if (t.host && sel) { Rip.zap(t.host, sel); t.win.toast("Hidden on " + t.host + ". “Show Hidden Things Again” in ⌃K brings it back."); } }
         function hasLogin() { if (!t.win.secret && t.origin) Rip.passwords(t.origin, l => t.accounts = l); }
         function login(user, pass) { if (!t.win.secret && t.win.app.cfg.savePasswords && t.origin && pass) t.login = { user, pass, origin: t.origin, ready: false }; }
     }
@@ -71,6 +82,7 @@ Item {
             id: v
             parent: t.popped ? pip.contentItem : slot
             anchors.fill: parent
+            onActiveFocusChanged: if (activeFocus && !t.active && t.half >= 0) t.win.show(t.key)
             visible: t.popped || !t.blank && !t.failure
             profile: t.win.secret ? Rip.secret : Rip.profile
             backgroundColor: Theme.dark && loading && loadProgress < 30 ? "#1c1c1e" : "#ffffff"
@@ -80,7 +92,7 @@ Item {
             settings { errorPageEnabled: false; pluginsEnabled: true; pdfViewerEnabled: true; fullScreenSupportEnabled: true; scrollAnimatorEnabled: !Theme.still; screenCaptureEnabled: true; focusOnNavigationEnabled: true; dnsPrefetchEnabled: true; javascriptCanAccessClipboard: true; playbackRequiresUserGesture: !t.win.app.cfg.autoplay; javascriptEnabled: t.win.app.cfg.js; forceDarkMode: Theme.dark && t.win.app.cfg.forceDark; webRTCPublicInterfacesOnly: true; touchIconsEnabled: false }
             Connections { target: Rip; function onExtensionsChanged() { v.loadScripts(); } }
             Component.onCompleted: v.loadScripts()
-            function loadScripts() { userScripts.collection = [{ name: "channel", sourceUrl: "qrc:///qtwebchannel/qwebchannel.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }, { name: "ripple", sourceUrl: "qrc:/qt/qml/Ripple/js/content.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }].concat(Rip.scripts()); }
+            function loadScripts() { userScripts.collection = [{ name: "google", sourceCode: "// ==UserScript==\n// @name google\n// @match https://accounts.google.com/*\n// ==/UserScript==\nif (location.hostname === 'accounts.google.com') { const P = Navigator.prototype, g = (k, v) => Object.defineProperty(P, k, { get: () => v, configurable: true }); g('userAgent', " + JSON.stringify(Rip.firefox) + "); g('appVersion', '5.0 (X11)'); g('vendor', ''); delete P.userAgentData; delete window.chrome; }", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.MainWorld, runsOnSubFrames: true }, { name: "channel", sourceUrl: "qrc:///qtwebchannel/qwebchannel.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }, { name: "ripple", sourceUrl: "qrc:/qt/qml/Ripple/js/content.js", injectionPoint: WebEngineScript.DocumentCreation, worldId: WebEngineScript.ApplicationWorld }].concat(Rip.scripts()); }
             onLoadingChanged: i => {
                 if (i.status === WebEngineView.LoadStartedStatus) { t.cut = 0; t.failure = ""; t.accounts = []; t.badCert = false; t.reading = false; t.article = null; }
                 else if (i.status === WebEngineView.LoadSucceededStatus) {
@@ -137,5 +149,5 @@ Item {
         }
         Rectangle { visible: t.hover !== "" && !t.blank; anchors { left: parent.left; bottom: parent.bottom; margins: 8 } width: Math.min(ht.implicitWidth, parent.width * 0.6); height: 22; radius: 6; color: Theme.dark ? "#ee2c2c30" : "#eef4f4f6"; border.width: 1; border.color: Theme.separator; Txt { id: ht; anchors.fill: parent; leftPadding: 8; rightPadding: 8; text: t.hover; font.pixelSize: 11; elide: Text.ElideMiddle } }
     }
-    Rectangle { id: devs; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: t.dev ? Math.round(parent.height * 0.42) : 0; visible: t.dev; color: Theme.content; Loader { anchors.fill: parent; anchors.topMargin: 1; active: t.dev; sourceComponent: WebEngineView { inspectedView: v; onWindowCloseRequested: t.dev = false } } }
+    Rectangle { id: devs; anchors { left: parent.left; right: parent.right; bottom: parent.bottom } height: t.dev ? Math.round(parent.height * 0.42) : 0; visible: t.dev; color: Theme.sheet; Loader { anchors.fill: parent; anchors.topMargin: 1; active: t.dev; sourceComponent: WebEngineView { inspectedView: v; onWindowCloseRequested: t.dev = false } } }
 }

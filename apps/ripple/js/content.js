@@ -3,7 +3,7 @@
     if (window !== window.top || !window.qt?.webChannelTransport || typeof QWebChannel === "undefined") return;
     const look = new CSSStyleSheet(); look.replaceSync('@layer ripple{::-webkit-scrollbar{width:12px;height:12px;background:transparent}::-webkit-scrollbar-thumb{background:rgba(128,128,132,.55);border-radius:8px;border:3px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background:rgba(128,128,132,.85);background-clip:padding-box;border-width:2px}::-webkit-scrollbar-corner{background:transparent}}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, look];
     new QWebChannel(qt.webChannelTransport, ch => {
-        const rip = ch.objects.rip, seen = new Set(), sheet = new CSSStyleSheet();
+        const rip = window.__rip = ch.objects.rip, seen = new Set(), sheet = new CSSStyleSheet();
         document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
         const hide = l => { for (const s of l) try { sheet.insertRule(s + "{display:none!important}", sheet.cssRules.length); } catch (e) {} };
         rip.names([], hide);

@@ -31,11 +31,14 @@ QtObject {
     readonly property color fillPress: dark ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.15)
     readonly property color separator: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.10)
 
-    // window: glass sidebar and toolbar, calmer content
+    // One material for every window, the same as System Settings (shell/services/Theme.qml): a single sheet of glass,
+    // clear or tinted (System Settings › Appearance). Nothing inside a window may paint a second, more opaque sheet.
     readonly property bool tinted: p.glassStyle === "tinted"
-    readonly property color chrome: dark ? Qt.rgba(0.12, 0.12, 0.14, solid ? 1 : tinted ? 0.78 : 0.56) : Qt.rgba(0.95, 0.95, 0.965, solid ? 1 : tinted ? 0.84 : 0.66)
-    readonly property color content: dark ? Qt.rgba(0.10, 0.10, 0.115, solid ? 1 : 0.86) : Qt.rgba(1, 1, 1, solid ? 1 : 0.90)
-    readonly property color popup: dark ? Qt.rgba(0.15, 0.15, 0.17, solid ? 1 : 0.86) : Qt.rgba(0.97, 0.97, 0.98, solid ? 1 : 0.88)
+    readonly property real sheetA: solid ? 1 : tinted ? 0.82 : dark ? 0.55 : 0.60
+    readonly property color window: dark ? Qt.rgba(0.085, 0.085, 0.10, sheetA) : Qt.rgba(0.97, 0.97, 0.98, sheetA)
+    readonly property color side: dark ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(1, 1, 1, 0.34)          // inset sidebar panel
+    readonly property color sideEdge: dark ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.55)
+    readonly property color popup: dark ? Qt.rgba(0.15, 0.15, 0.17, solid ? 1 : tinted ? 0.90 : 0.80) : Qt.rgba(0.97, 0.97, 0.98, solid ? 1 : tinted ? 0.92 : 0.84)
     readonly property color sheet: dark ? "#2a2a2d" : "#f6f6f8"
     readonly property color stripe: dark ? Qt.rgba(1, 1, 1, 0.028) : Qt.rgba(0, 0, 0, 0.028)
 

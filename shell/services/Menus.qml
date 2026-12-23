@@ -61,6 +61,18 @@ Singleton {
         { text: "Log Out " + Sys.userName + "…", shortcut: "⇧⌘Q", action: () => Shell.confirm("logout") }
     ]
 
+    // right-click on the desktop clock
+    readonly property var clock: [
+        { text: "Edit Clock…", icon: "tune", action: () => Shell.clockEdit = true },
+        { text: "Next Face", icon: "skip_next", action: () => Clocks.step(1) },
+        { text: "Face", icon: "schedule", sub: Clocks.faces.map(f => ({ text: f.name, checked: Clocks.current.id === f.id, action: () => Prefs.clockFace = f.id })) },
+        { text: "Place Automatically", checked: Prefs.clockPos === "auto", action: () => Prefs.clockPos = "auto" },
+        { text: "Depth Effect", checked: Prefs.depthEffect, action: () => Prefs.depthEffect = !Prefs.depthEffect },
+        { sep: true },
+        { text: "Clock Settings…", icon: "settings", action: () => Shell.openSettings("clock") },
+        { text: "Hide Clock", icon: "visibility_off", action: () => Prefs.desktopClock = false }
+    ]
+
     // right-click on the desktop
     readonly property var desktop: [
         { text: "New Folder", icon: "create_new_folder", action: () => Quickshell.execDetached(["sh", "-c", 'd="$HOME/Desktop"; mkdir -p "$d"; n="untitled folder"; i=2; while [ -e "$d/$n" ]; do n="untitled folder $i"; i=$((i+1)); done; mkdir "$d/$n" && exec "$1" "$d"', "new", filesCmd]) },
@@ -70,7 +82,7 @@ Singleton {
         { text: "Change Wallpaper…", icon: "wallpaper", action: () => Shell.openSettings("wallpaper") },
         { text: "Next Wallpaper", icon: "skip_next", action: () => Wall.next() },
         { text: "Edit Widgets…", icon: "widgets", action: () => Shell.widgetEdit = true },
-        { text: "Edit Clock…", icon: "schedule", action: () => { Prefs.desktopClock = true; Shell.openSettings("clock"); } },
+        { text: "Edit Clock…", icon: "schedule", action: () => { Prefs.desktopClock = true; Shell.clockEdit = true; } },
         { sep: true },
         { text: "Appearance", icon: "contrast", sub: [
             { text: "Light", checked: !Prefs.dark, action: () => Prefs.dark = false },

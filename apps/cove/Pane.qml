@@ -194,12 +194,30 @@ FocusScope {
             archive ? { text: "Extract Here", icon: "unarchive", action: () => Ops.extract(e.path, e.path.replace(/\/[^/]*$/, "")) } : null,
             { text: "Compress…", icon: "folder_zip", action: () => win.compress(l) },
             e.kind === "image" && one ? { text: "Set as Wallpaper", icon: "wallpaper", action: () => Os.shell(["wall", "set", e.path]) } : null,
+            e.kind === "image" && one ? { text: "Make Depth Wallpaper", icon: "layers", action: () => { Os.shell(["wall", "depth", e.path]); win.say("The clock will stand behind this picture in a few seconds"); } } : null,
+            quickMenu(l),
             { text: "Tags", icon: "sell", sub: tagMenu(l) },
             folder ? { text: app.cfg.favourites.includes(e.path) ? "Remove from Sidebar" : "Add to Sidebar", icon: "star", action: () => win.favourite(e.path) } : null,
             folder ? { text: "Open in Terminal", icon: "terminal", action: () => Fs.terminal(e.path) } : null,
             { sep: true }, { text: "Move to Trash", icon: "delete", shortcut: "Del", danger: true, action: () => trash() }];
         if (folder) return win.menu.popup(items([]));
         const at = win.menu.point(); Fs.appsFor(e.mime, r => win.menu.show(items(r.slice(0, 9)), at.x, at.y, 1, 1));
+    }
+
+    // things to do with these files without opening an app; new files land beside the originals
+    function quickMenu(l) {
+        const ext = x => (x.match(/\.([^.\/]+)$/)?.[1] ?? "").toLowerCase(), every = re => l.every(x => re.test(ext(x)));
+        const run = (a, then) => () => { win.say("Working…"); Os.quick(a, l, (ok, out, err) => { if (!ok) return win.say(err || "That didn’t work"); then ? then(out) : (win.say("Done"), p.dir.selectPaths(out.split("\n"))); }); };
+        const m = [];
+        if (every(/^(jpe?g|png|webp|avif|heic|heif|bmp|tiff?|gif|jxl|svg)$/)) m.push({ text: "Rotate Left", icon: "rotate_left", action: run("left") }, { text: "Rotate Right", icon: "rotate_right", action: run("right") }, { text: "Half Size", icon: "photo_size_select_small", action: run("half") }, { sep: true },
+            { text: "Remove Background", icon: "background_replace", action: run("cutout") }, { text: "Copy Text in Picture", icon: "text_fields", action: run("text", t => { if (!t) return win.say("No text found"); Os.copyText(t); win.say("Text copied"); }) }, { sep: true },
+            { text: "Convert to JPEG", action: run("jpeg") }, { text: "Convert to PNG", action: run("png") }, { text: "Convert to WebP", action: run("webp") }, { text: "Convert to AVIF", action: run("avif") }, { text: "Create PDF", icon: "picture_as_pdf", action: run("pdf") }, { text: "Copy Without Location and Details", icon: "shield", action: run("clean") }, { sep: true });
+        if (every(/^(mp4|mkv|webm|mov|avi|m4v)$/)) m.push({ text: "Save Sound as MP3", icon: "music_note", action: run("mp3") }, { text: "Make a Smaller Copy", icon: "compress", action: run("smaller") }, { text: "Make an Animated GIF", icon: "gif_box", action: run("gif") }, { sep: true });
+        if (every(/^(flac|wav|m4a|ogg|opus|aac)$/)) m.push({ text: "Convert to MP3", icon: "music_note", action: run("mp3") }, { sep: true });
+        if (l.length > 1 && every(/^pdf$/)) m.push({ text: "Merge PDFs", icon: "picture_as_pdf", action: run("merge") }, { sep: true });
+        if (l.length === 1 && Fs.isDir(l[0])) m.push({ text: "What Takes Up Space…", icon: "data_usage", action: () => win.sizes(l[0]) });
+        else if (!l.some(x => Fs.isDir(x))) m.push({ text: l.length > 1 ? "Copy Checksums" : "Copy Checksum", icon: "tag", action: run("sum", t => { Os.copyText(t); win.say("SHA-256 copied"); }) });
+        return { text: "Quick Actions", icon: "bolt", sub: m, hidden: m.length === 0 };
     }
 
     DirModel {

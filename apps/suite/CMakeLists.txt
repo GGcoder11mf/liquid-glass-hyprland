@@ -2,7 +2,7 @@
 # QtMultimedia and QtPdf are only loaded by the apps that import them.
 qt_add_executable(rice-suite main.cpp calc.cpp calc.h suite.cpp suite.h textdoc.cpp textdoc.h notes.cpp notes.h clock.cpp clock.h
   calendar.cpp calendar.h picture.cpp picture.h sysmon.cpp sysmon.h media.cpp media.h)
-set(Q qml/Frame.qml qml/SideRow.qml qml/ScrollBar.qml qml/FilePicker.qml qml/Ask.qml qml/TabStrip.qml
+set(Q qml/Plotter.qml qml/Frame.qml qml/SideRow.qml qml/ScrollBar.qml qml/FilePicker.qml qml/Ask.qml qml/TabStrip.qml
       qml/Editor.qml qml/EditorTab.qml qml/Notes.qml qml/Calculator.qml qml/Converter.qml qml/Clock.qml qml/Ring.qml
       qml/Calendar.qml qml/EventSheet.qml qml/Preview.qml qml/PdfPane.qml qml/PdfPages.qml qml/Player.qml qml/Monitor.qml qml/Memos.qml)
 foreach(f ${Q})

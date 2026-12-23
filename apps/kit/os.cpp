@@ -98,6 +98,18 @@ void Os::shell(const QStringList& ipc) {
 }
 
 void Os::run(const QString& program, const QStringList& args, const QString& dir) { QProcess::startDetached(program, args, dir); }
+void Os::job(const QStringList& cmd, const QJSValue& done) {
+    auto* p = new QProcess(this);
+    auto end = [p, done](bool ok) {
+        const QString out = QString::fromUtf8(p->readAllStandardOutput()).trimmed(), err = QString::fromUtf8(p->readAllStandardError()).trimmed();
+        if (done.isCallable()) QJSValue(done).call({ok, out, err.section('\n', -1)});
+        p->deleteLater();
+    };
+    connect(p, &QProcess::finished, this, [end](int code, QProcess::ExitStatus st) { end(code == 0 && st == QProcess::NormalExit); });
+    connect(p, &QProcess::errorOccurred, this, [end](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) end(false); });
+    p->start(cmd.value(0), cmd.mid(1));
+}
+void Os::quick(const QString& a, const QStringList& files, const QJSValue& done) { job(QStringList{home() + "/.config/hypr/rices/macos/scripts/quick.sh", a} + files, done); }
 void Os::open(const QString& t) {
     QString s = t;
     if (s.startsWith("file://")) s = QUrl(s).toLocalFile();

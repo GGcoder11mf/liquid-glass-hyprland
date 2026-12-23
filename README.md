@@ -5,7 +5,7 @@
 **Trailer:** [`media/trailer.mp4`](media/trailer.mp4)
 
 Real, refracting Liquid Glass; a Dock whose glass swells under the pointer; widgets, a Dynamic Island, a depth clock with
-35 faces, a wallpaper that follows the time of day; and its own apps, from a file browser to a web browser.
+14 faces, a wallpaper that follows the time of day; and its own apps, from a file browser to a web browser.
 
 > Not affiliated with Apple. The apps, their icons and the wallpapers are original; the WhiteSur icons and cursors come from
 > [vinceliuice](https://github.com/vinceliuice) and are not included.
@@ -21,7 +21,9 @@ Made for Arch with **Hyprland 0.57** (Lua config) and one 1080p screen; other se
    switcher in `tools/rice` if you keep several rices.
 4. Titlebars: clone [hyprland-plugins](https://github.com/hyprwm/hyprland-plugins) to `~/.local/src/hyprland-plugins`, then run
    `scripts/plugins.sh build` inside Hyprland.
-5. The apps: `apps/install.sh` (installs for your user only).
+5. The apps: `apps/install.sh` (installs for your user only). Quick Actions also use `tesseract tesseract-data-eng poppler`.
+6. Depth wallpapers and Remove Background: `scripts/models.sh` (downloads two models, about 280 MB, once).
+7. The login screen (SDDM with Qt 6): `sudo sh login/install.sh`; back to the old one: `sudo sh login/install.sh --undo`.
 
 Switch: `rice macos` (this session) · `rice default macos` (at login) · back: `rice maximal`.
 
@@ -57,10 +59,12 @@ switcher · alerts (Shut Down / Restart / Log Out / Empty Trash) · System Setti
 About This Computer · Hot Corners · traffic-light titlebars (hyprbars) · own lock screen (hyprlock as fallback) · idle (hypridle).
 
 ## Clocks
-35 digital faces, shared by the desktop and the lock screen. Right-click the desktop › Edit Clock…, or open System Settings ›
-Clock: pick a face, drag the clock in the preview to move it, and set style, colour, font, weight, size, height, width, seconds
-and date. For clock widgets, right-click the desktop › Edit Widgets… › Clocks. Seconds redraw the clock every second, so they are
-off by default. Faces live in `shell/clock/Face.qml`, the catalogue in `shell/services/Clocks.qml`.
+14 faces (numerals, tall, digital), shared by the desktop, the lock screen and the login screen. Drag the clock on the desktop to
+move it, double-click it to resize it; System Settings › Clock has style, colour, font, weight, seconds and date. On *Automatic* the
+clock finds a place behind the scenery by itself. Faces live in `shell/clock/Face.qml`, the catalogue in `shell/services/Clocks.qml`.
+
+Any picture can be a depth wallpaper: `scripts/depth.py` works out how near everything is and what the subject is (about 4 s, on this
+computer, then the models are unloaded). Start it from Wallpaper settings, Cove, Preview or a picture in Ripple.
 
 ## Apps
 Native Qt 6 apps in `apps/`, drawn with one shared toolkit (`apps/kit`) that follows the desktop's appearance, accent colour and
@@ -68,9 +72,11 @@ glass live. In-app shortcuts use ⌃ (Super belongs to the desktop).
 
 | App | What it does |
 |---|---|
-| **Cove** (`rice-cove`) | File browser: icons, list, columns and gallery; tabs, split view, Quick Look, tags, search, batch rename, archives, Trash, undo for everything. Stays loaded, so windows open at once |
-| **Ripple** (`rice-ripple`) | Web browser (Chromium engine): glass toolbar, top or side tabs, tab overview, ad and tracker blocking (EasyList), reader, private windows, floating video, bookmarks, history, downloads, passwords in the system keyring, import, userscripts |
+| **Cove** (`rice-cove`) | File browser: icons, list, columns and gallery; tabs, split view, Quick Look, tags, search, batch rename, archives, Trash, undo for everything; Quick Actions (convert, rotate, remove background, text from pictures, PDF, MP3, GIF), what takes up space. Stays loaded, so windows open at once |
+| **Ripple** (`rice-ripple`) | Web browser (Chromium engine): glass toolbar, top or side tabs, tab overview, ad and tracker blocking (EasyList), reader, private windows, floating video, bookmarks, history, downloads, passwords in the system keyring, import, userscripts, split view (⇧⌃E), command palette (⌃K), hiding parts of a page, depth wallpaper maker |
 | Calculator, Calendar, Clock, Notes, Text Editor, Preview, Player, Voice Memos, Activity Monitor | `rice-suite <app>` |
+
+Google refuses to sign people in from browsers built on this engine, so Ripple calls itself Firefox on `accounts.google.com` only.
 
 Limits: Ripple can't play DRM video (Netflix, Spotify's web player), gets engine security fixes when your distribution updates
 `qt6-webengine`, and runs only the page scripts of Chrome extensions.
@@ -98,6 +104,8 @@ can't load, the rice still works: square-cornered lens and no titlebars until it
 ## Lock screen, wallpaper, widgets
 - Lock screen: `shell/modules/LockScreen.qml`, started by `scripts/lock.sh`. `scripts/lock-guard.sh` starts hyprlock if the shell crashes or hangs while locked. Prefer hyprlock: `qs -p ~/.config/hypr/rices/macos/shell ipc call shell set lockEngine hyprlock`.
 - Wallpaper kinds: Glass Hills (follows the time), pictures, folders of pictures named by hour, `.heic`, video. Subjects are cut out locally by `scripts/depth.py` (model in `~/.local/share/macos-rice`).
+- Login screen: `login/build.sh` makes an SDDM theme from the shell's own files. The shell leaves the current wallpaper, clock settings and your picture in `/var/lib/liquid-glass-login` (`shell/services/Login.qml`); a plain login appears if the glass one can't load.
+- Minimising: `shell/modules/GenieLayer.qml` pours the window into the Dock; `MAC.minimize` parks it plainly if the shell doesn't answer.
 - Widgets: right-click the desktop › Edit Widgets…. Timers: type `timer 5m tea` in Spotlight.
 
 ## Testing changes safely

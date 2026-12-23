@@ -153,6 +153,11 @@ QStringList Blocker::hide(const QString& host, const QStringList& names) const {
 }
 void Blocker::interceptRequest(QWebEngineUrlRequestInfo& i) {
     if (gpc) i.setHttpHeader("Sec-GPC", "1");
+    if (google(i.requestUrl().host())) {
+        i.setHttpHeader("User-Agent", firefox());
+        for (const char* h : {"Sec-CH-UA", "Sec-CH-UA-Mobile", "Sec-CH-UA-Platform", "Sec-CH-UA-Full-Version-List", "Sec-CH-UA-Full-Version", "Sec-CH-UA-Arch", "Sec-CH-UA-Bitness", "Sec-CH-UA-Model", "Sec-CH-UA-Platform-Version", "Sec-CH-UA-WoW64", "Sec-CH-UA-Form-Factors"})
+            i.setHttpHeader(h, "");                                            // Firefox has none
+    }
     const auto t = i.resourceType();
     const QUrl u = i.requestUrl();
     using I = QWebEngineUrlRequestInfo;

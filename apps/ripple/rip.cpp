@@ -19,6 +19,8 @@
 #include <QStyleHints>
 #include <QTemporaryDir>
 #include <QUrlQuery>
+#include <QCryptographicHash>
+#include <QFileInfo>
 #include <QWebEngineClientHints>
 #include <QWebEngineCookieStore>
 #include <QtConcurrent>
@@ -403,6 +405,24 @@ void Rip::removeExtension(const QString& id) {
 
 bool Rip::isDefault() const { QProcess p; p.start("xdg-settings", {"get", "default-web-browser"}); p.waitForFinished(3000); return p.readAll().trimmed() == "rice.ripple.desktop"; }
 void Rip::makeDefault() { QProcess::startDetached("xdg-settings", {"set", "default-web-browser", "rice.ripple.desktop"}); }
+QString Rip::wallpapers() const { const QString d = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/Wallpapers"; QDir().mkpath(d); return d; }
+void Rip::makeDepth(const QString& image) {
+    // the same file names as shell/services/Wall.qml uses, so a wallpaper made here is ready at once on the desktop
+    const QString dir = QDir::homePath() + "/.cache/macos-rice/depth2", rice = QDir::homePath() + "/.config/hypr/rices/macos";
+    const QByteArray id = QCryptographicHash::hash((image + ":" + QString::number(QFileInfo(image).lastModified().toSecsSinceEpoch())).toUtf8(), QCryptographicHash::Sha1).toHex().left(16);
+    const QString map = dir + "/" + id + ".png", json = dir + "/" + id + ".json";
+    QDir().mkpath(dir);
+    auto done = [=, this] {
+        QFile f(json);
+        const bool ok = QFile::exists(map) && f.open(QIODevice::ReadOnly);
+        emit depthReady(image, ok ? map : QString(), ok ? QJsonDocument::fromJson(f.readAll()).object().toVariantMap() : QVariantMap());
+    };
+    if (QFile::exists(map) && QFile::exists(json)) return done();
+    auto* p = new QProcess(this);
+    connect(p, &QProcess::finished, this, [=] { p->deleteLater(); done(); });
+    connect(p, &QProcess::errorOccurred, this, [=](QProcess::ProcessError e) { if (e == QProcess::FailedToStart) { p->deleteLater(); done(); } });
+    p->start("nice", {"-n", "10", QDir::homePath() + "/.local/share/macos-rice/depth/bin/python", rice + "/scripts/depth.py", image, map});
+}
 QString Rip::shotPath(const QString& t) const {
     const QString d = QDir::homePath() + "/Pictures/Screenshots";
     QDir().mkpath(d);

@@ -32,30 +32,24 @@ Column {
             x: b.x * mini.k; y: b.y * mini.k; width: b.width * mini.k; height: b.height * mini.k
             radius: 8; color: "transparent"; border.width: 1.5; border.color: Qt.rgba(1, 1, 1, 0.75)
         }
-        QtObject { id: drag; property bool active: false; property bool snapped: false; property real x0; property real y0; property real dx; property real dy; property real c0 }
+        QtObject { id: drag; property bool active: false; property bool snapped: false; property real x0; property real y0 }
         MouseArea {
             id: ma
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
             preventStealing: true
-            onPressed: m => { const b = view.clockItem.box; drag.x0 = m.x; drag.y0 = m.y; drag.dx = Prefs.clockDX; drag.dy = Prefs.clockDY; drag.c0 = (b.x + b.width / 2) / mini.sw - 0.5; drag.active = true; }
-            onPositionChanged: m => {
-                if (!drag.active) return;
-                let mx = (m.x - drag.x0) / mini.width;
-                drag.snapped = Math.abs(drag.c0 + mx) < 0.012;             // centre of the screen
-                if (drag.snapped) mx = -drag.c0;
-                Prefs.clockDX = Math.max(-1, Math.min(1, drag.dx + mx));
-                Prefs.clockDY = Math.max(-1, Math.min(1, drag.dy + (m.y - drag.y0) / mini.height));
-            }
+            onPressed: m => { const b = view.clockItem.block; drag.x0 = m.x / mini.k - b.x - b.width / 2; drag.y0 = m.y / mini.k - b.y - b.height / 2; drag.active = true; }
+            onPositionChanged: m => { if (drag.active) { Clocks.putAt((m.x / mini.k - drag.x0) / mini.sw, (m.y / mini.k - drag.y0) / mini.sh); drag.snapped = Clocks.snapX; } }
             onReleased: { drag.active = false; drag.snapped = false; }
             onCanceled: drag.active = false
         }
     }
-    Txt { width: parent.width; topPadding: -10; horizontalAlignment: Text.AlignHCenter; text: "Drag the clock to move it. The desktop and the lock screen share it."; color: Theme.text2; font.pixelSize: Theme.textSm }
+    Txt { width: parent.width; topPadding: -10; horizontalAlignment: Text.AlignHCenter; text: "Drag the clock to move it, here or right on the desktop. The lock screen shows the same one."; color: Theme.text2; font.pixelSize: Theme.textSm }
 
     Group {
         SToggle { label: "Show on the desktop"; key: "desktopClock" }
+        SRow { label: "Move and resize on the desktop"; sub: "Or double-click the clock"; SButton { text: "Edit on Desktop…"; onClicked: { Shell.settingsOpen = false; Prefs.desktopClock = true; Shell.clockEdit = true; } } }
         SChoice { label: "Style"; key: "clockStyle"; segmented: true; options: [{ value: "glass", label: "Glass" }, { value: "solid", label: "Solid" }, { value: "tinted", label: "Tinted" }] }
         SRow {
             label: "Colour"
@@ -94,9 +88,8 @@ Column {
                         required property var modelData
                         readonly property bool on: Prefs.clockFace === modelData.id
                         readonly property bool tallOne: modelData.group === "Tall"
-                        readonly property bool wideOne: modelData.group === "Wide" && modelData.id !== "corners"
                         spacing: 4
-                        width: Math.floor((grp.width - 24 - (tallOne ? 50 : wideOne ? 10 : 30)) / (tallOne ? 6 : wideOne ? 2 : 4) - 0.01)
+                        width: Math.floor((grp.width - 24 - 30) / 4 - 0.01)
                         Rectangle {
                             width: parent.width; height: card.tallOne ? 126 : 78; radius: 10
                             gradient: Gradient { GradientStop { position: 0; color: Wall.palette.top } GradientStop { position: 1; color: Wall.palette.mid } }
@@ -117,7 +110,7 @@ Column {
         title: "Shape"
         SChoice { label: "Font"; enabled: Clocks.current.font === true; sub: enabled ? "" : Clocks.current.name + " draws its own digits"; key: "clockFont"; options: [{ value: "Inter Display", label: "Inter" }, { value: "Rubik", label: "Rubik" }, { value: "Fira Sans Condensed", label: "Fira Condensed" }, { value: "Noto Serif Display", label: "Noto Serif Display" }, { value: "JetBrainsMono Nerd Font", label: "JetBrains Mono" }, { value: "Fantasque Sans Mono", label: "Fantasque" }] }
         SSlider { label: "Weight"; key: "clockWeight"; from: 200; to: 900; step: 50; fmt: v => Math.round(v) }
-        SSlider { label: "Size"; key: "clockSize"; from: 0.4; to: 1.8; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
+        SSlider { label: "Size"; key: "clockSize"; from: 0.3; to: 2.4; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Height"; key: "clockStretch"; from: 0.6; to: 2.4; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
         SSlider { label: "Width"; key: "clockWide"; from: 0.6; to: 1.8; step: 0.05; fmt: v => Math.round(v * 100) + "%" }
     }
@@ -132,11 +125,11 @@ Column {
         title: "Position"
         SRow {
             label: "Place"
-            sub: Clocks.current.full ? Clocks.current.name + " spans the screen" : Prefs.clockPos === "auto" ? "Automatic: where this face looks best" : ""
+            sub: Clocks.current.full ? Clocks.current.name + " spans the screen" : Prefs.clockPos === "free" ? "Where you put it" : Prefs.clockPos === "auto" ? "Automatic: tucked behind the scenery" : ""
             enabled: !Clocks.current.full
             Row {
                 spacing: 12
-                SButton { anchors.verticalCenter: parent.verticalCenter; text: "Automatic"; primary: Prefs.clockPos === "auto"; onClicked: { Prefs.clockPos = "auto"; Prefs.clockDX = 0; Prefs.clockDY = 0; } }
+                SButton { anchors.verticalCenter: parent.verticalCenter; text: "Automatic"; primary: Prefs.clockPos === "auto"; onClicked: { Prefs.clockPos = "auto"; } }
                 Grid {
                     columns: 3; spacing: 4
                     Repeater {
@@ -146,14 +139,12 @@ Column {
                             readonly property bool on: Prefs.clockPos === modelData
                             width: 24; height: 15; radius: 4
                             color: on ? Theme.accent : pm.containsMouse ? Theme.fillHover : Theme.fill
-                            MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Prefs.clockPos = parent.modelData; Prefs.clockDX = 0; Prefs.clockDY = 0; } }
+                            MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Prefs.clockPos = parent.modelData; } }
                         }
                     }
                 }
             }
         }
-        SSlider { label: "Move sideways"; key: "clockDX"; from: -0.5; to: 0.5; step: 0.005; fmt: v => Math.round(v * 100) + "%" }
-        SSlider { label: "Move up or down"; key: "clockDY"; from: -0.5; to: 0.5; step: 0.005; fmt: v => Math.round(v * 100) + "%" }
         SRow { label: "Reset clock"; SButton { text: "Defaults"; onClicked: Prefs.reset(["desktopClock", "depthEffect", "clockStyle", "clockFace", "clockColor", "clockFont", "clockWeight", "clockSize", "clockStretch", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY"]) } }
     }
 }

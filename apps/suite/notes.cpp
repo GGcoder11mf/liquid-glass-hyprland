@@ -7,6 +7,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QDirIterator>
+#include <QMap>
+#include <QSet>
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QSyntaxHighlighter>
@@ -27,7 +30,7 @@ class NoteStyle : public QSyntaxHighlighter {
         setCurrentBlockState(previousBlockState() == 1 ? 1 : 0);
         if (t.startsWith("```")) { setCurrentBlockState(previousBlockState() == 1 ? 0 : 1); setFormat(0, t.size(), f(dim)); return; }
         if (previousBlockState() == 1) { QTextCharFormat m = f(dark ? QColor("#a5d6ff") : QColor("#0a3069")); m.setFontFamilies({"JetBrainsMono Nerd Font"}); setFormat(0, t.size(), m); return; }
-        static const QRegularExpression head("^(#{1,3}) +(.*)$"), item("^\\s*([-*+]|\\d+[.)]) "), check("^(\\s*[-*+] \\[)([ xX])(\\] )(.*)$"), quote("^> ?"), bold("(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1"), ital("(?<![*\\w])([*_])(?=[^\\s*_])(.+?)(?<=[^\\s*_])\\1(?![*\\w])"), strike("(~~)(.+?)~~"), code("`([^`]+)`"), link("\\[([^\\]]+)\\]\\(([^)]+)\\)|(https?://[^\\s)>]+)"), under("(<u>)(.+?)(</u>)");
+        static const QRegularExpression head("^(#{1,3}) +(.*)$"), item("^\\s*([-*+]|\\d+[.)]) "), check("^(\\s*[-*+] \\[)([ xX])(\\] )(.*)$"), quote("^> ?"), bold("(\\*\\*|__)(?=\\S)(.+?)(?<=\\S)\\1"), ital("(?<![*\\w])([*_])(?=[^\\s*_])(.+?)(?<=[^\\s*_])\\1(?![*\\w])"), strike("(~~)(.+?)~~"), code("`([^`]+)`"), link("\\[([^\\]]+)\\]\\(([^)]+)\\)|(https?://[^\\s)>]+)"), under("(<u>)(.+?)(</u>)"), wiki("\\[\\[([^\\]]+)\\]\\]"), tag("(?:^|(?<=\\s))#[^\\W\\d_][\\w/-]*", QRegularExpression::UseUnicodePropertiesOption);
         QTextCharFormat all;
         int off = 0;
         if (const auto m = head.match(t); m.hasMatch()) {
@@ -55,6 +58,8 @@ class NoteStyle : public QSyntaxHighlighter {
         span(strike, 2, [](QTextCharFormat& c) { c.setFontStrikeOut(true); });
         span(under, 2, [](QTextCharFormat& c) { c.setFontUnderline(true); });
         span(code, 1, [&](QTextCharFormat& c) { c.setFontFamilies({"JetBrainsMono Nerd Font"}); c.setBackground(dark ? QColor(255, 255, 255, 22) : QColor(0, 0, 0, 14)); });
+        for (auto k = wiki.globalMatch(t); k.hasNext();) { const auto m = k.next(); QTextCharFormat c = f(accent); c.setFontWeight(QFont::DemiBold); setFormat(m.capturedStart(), m.capturedLength(), f(dim)); setFormat(m.capturedStart(1), m.capturedLength(1), c); }
+        for (auto k = tag.globalMatch(t); k.hasNext();) { const auto m = k.next(); QTextCharFormat c = f(accent); c.setFontWeight(QFont::Medium); setFormat(m.capturedStart(), m.capturedLength(), c); }
         auto it = link.globalMatch(t);
         while (it.hasNext()) { const auto m = it.next(); QTextCharFormat c = f(accent); c.setFontUnderline(true); if (m.captured(3).isEmpty()) { setFormat(m.capturedStart(), m.capturedLength(), f(dim)); setFormat(m.capturedStart(1), m.capturedLength(1), c); } else setFormat(m.capturedStart(3), m.capturedLength(3), c); }
         Q_UNUSED(base);
@@ -83,6 +88,29 @@ static QString plain(QString l) {
     static const QRegularExpression r("^\\s*(#{1,6} +|> ?|[-*+] \\[[ xX]\\] |[-*+] |\\d+[.)] )"), m("\\*\\*|__|~~|`|</?u>");
     return l.remove(r).remove(m).trimmed();
 }
+static QString clean(QString s);
+static QStringList noteFiles(const QString& root) {
+    QStringList l;
+    QDirIterator it(root, {"*.md", "*.txt"}, QDir::Files, QDirIterator::Subdirectories);
+    while (it.hasNext()) l << it.next();
+    return l;
+}
+QVariantList NoteStore::tags() const {
+    static const QRegularExpression r("(?:^|\\s)#([\\p{L}][\\p{L}\\p{N}_/-]*)", QRegularExpression::UseUnicodePropertiesOption);
+    QMap<QString, int> n;
+    for (const auto& p : noteFiles(m_root)) {
+        QFile f(p);
+        if (!f.open(QIODevice::ReadOnly)) continue;
+        QSet<QString> here;
+        for (auto it = r.globalMatch(QString::fromUtf8(f.read(200'000))); it.hasNext();) here << it.next().captured(1).toLower();
+        for (const auto& t : here) n[t]++;
+    }
+    QVariantList l;
+    for (auto it = n.begin(); it != n.end(); ++it) l << QVariantMap{{"name", it.key()}, {"count", it.value()}};
+    return l;
+}
+QStringList NoteStore::titles() const { QStringList l; for (const auto& p : noteFiles(m_root)) l << QFileInfo(p).completeBaseName(); l.sort(Qt::CaseInsensitive); return l; }
+QString NoteStore::find(const QString& t) const { for (const auto& p : noteFiles(m_root)) if (QFileInfo(p).completeBaseName().compare(clean(t), Qt::CaseInsensitive) == 0) return p; return {}; }
 void NoteStore::scan() {
     struct N { QVariantMap m; QDateTime t; bool pin; QString title; };
     QVector<N> v;

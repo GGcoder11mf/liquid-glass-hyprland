@@ -102,7 +102,24 @@ Column {
         title: "Clock"
         footer: "The same clock is on the desktop and the lock screen."
         SToggle { label: "Show on the desktop"; key: "desktopClock" }
-        SToggle { label: "Depth effect"; sub: Wall.cutting ? "Finding the subject of this picture…" : Wall.image !== "" && Wall.mask === "" && Prefs.depthEffect ? "No clear subject in this picture" : "The picture's subject stands in front of the clock"; key: "depthEffect" }
+        SToggle { label: "Depth effect"; sub: Wall.kind === "video" ? "Not available for video" : Wall.cutting ? "Measuring depth in this picture… (about 5 seconds, once)" : Wall.depthFailed ? "This picture couldn’t be read" : "What is near in the picture stands in front of the clock. Worked out on this computer."; key: "depthEffect" }
+        SChoice {
+            label: "In front of the clock"
+            visible: Prefs.depthEffect && Wall.depth !== null
+            segmented: true
+            value: Wall.depthMode
+            onPicked: v => Wall.setDepth({ mode: v })
+            options: Wall.depth?.subject ? [{ value: "near", label: "Whatever is near" }, { value: "subject", label: "Subject" }, { value: "both", label: "Both" }] : [{ value: "near", label: "Whatever is near" }]
+        }
+        SSlider {
+            label: "How much is in front"
+            visible: Prefs.depthEffect && Wall.depth !== null && Wall.depthMode !== "subject"
+            from: 0.02; to: 0.98; step: 0.01
+            value: 1 - Wall.depthCut
+            fmt: v => Math.round(v * 100) + "%"
+            onMoved: v => Wall.setDepth({ cut: Math.round((1 - v) * 100) / 100 })
+        }
+        SRow { visible: Wall.depth !== null && Prefs.wallDepth[Wall.image] !== undefined; label: "Depth of this picture"; SButton { text: "Automatic"; onClicked: Wall.setDepth(null) } }
         SRow { label: "Face, colour, size and position"; sub: Clocks.current.name; SButton { text: "Edit Clock…"; primary: true; onClicked: Shell.openSettings("clock") } }
     }
 }

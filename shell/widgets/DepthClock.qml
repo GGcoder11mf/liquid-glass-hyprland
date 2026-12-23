@@ -23,6 +23,7 @@ Item {
     readonly property color pick: ({ white: "#f7f7fa", black: "#0d1220" })[Prefs.clockColor] ?? Theme.accents[Prefs.clockColor] ?? Theme.accent
     readonly property color ink: Prefs.clockColor === "auto" ? inkAuto : pick
     readonly property Item box: box
+    readonly property rect block: Qt.rect(blockX, blockY, blockW, blockH)
 
     SystemClock { id: clock; precision: root.secs && root.running ? SystemClock.Seconds : SystemClock.Minutes }
 
@@ -38,7 +39,8 @@ Item {
 
     // ── placement ──
     readonly property string pos: info.full ? "auto" : Prefs.clockPos
-    readonly property real ax: pos === "auto" ? (info.home ?? [0.5])[0] : pos.includes("l") ? 0 : pos.includes("r") ? 1 : 0.5
+    readonly property bool free: pos === "free"            // clockDX, clockDY = the clock's centre, as fractions of the screen
+    readonly property real ax: free ? 0.5 : pos === "auto" ? (info.home ?? [0.5])[0] : pos.includes("l") ? 0 : pos.includes("r") ? 1 : 0.5
     readonly property real ay: pos === "auto" ? (info.home ?? [0, 0])[1] : pos.startsWith("t") ? 0 : pos.startsWith("b") ? 1 : 0.5
     readonly property string dateAt: !Prefs.clockShowDate ? "none" : info.date ?? "above"
     readonly property real dateH: dateAt === "above" || dateAt === "below" ? Math.round(44 * u) : 0
@@ -48,9 +50,13 @@ Item {
     function refit(): void {
         const w = glyphFace.implicitWidth / fit, h = glyphFace.implicitHeight / fit;
         if (!(w > 0 && h > 0)) return;
-        const f = Math.min(1, Clocks.info(glyphFace.face).full ? 1 : width * 0.94 / w, height * ((Clocks.info(glyphFace.face).home?.[0] ?? 0.5) === 1 ? 0.84 : 0.74) / h);
+        const nf = Clocks.info(glyphFace.face), sky = pos === "auto" && Wall.layered ? nf.sky ?? 0 : 0;
+        const f = Math.min(sky ? 1.2 : 1, width * 0.94 / w, (sky ? height * sky : height * 0.74) / h);
         if (Math.abs(f - fit) > 0.008) fit = f;
     }
+    onPosChanged: Qt.callLater(refit)
+    readonly property bool _lay: Wall.layered
+    on_LayChanged: Qt.callLater(refit)
     Connections {
         target: glyphFace
         function onImplicitWidthChanged(): void { Qt.callLater(root.refit); }
@@ -59,30 +65,29 @@ Item {
     readonly property real blockW: Math.max(glyphFace.implicitWidth, dateH > 0 ? dateText.implicitWidth : 0)
     readonly property real topY: height * 0.082
     readonly property real sideM: 64 * u
-    readonly property real blockX: Math.round(sideM + (width - 2 * sideM - blockW) * ax + Prefs.clockDX * width)
-    readonly property real wantY: topY + (height * 0.875 - topY - blockH) * ay + Prefs.clockDY * height
+    readonly property real blockX: free ? Math.round(Prefs.clockDX * width - blockW / 2) : Math.round(sideM + (width - 2 * sideM - blockW) * ax)
+    readonly property real homeY: topY + (height * 0.875 - topY - blockH) * ay
+    // Automatic: every face stands behind the scenery. Slide it up or down until the hills (or the near part of the
+    // picture) hide a little of it, but never so much that it can't be read.
+    readonly property real tuckY: {
+        if (pos !== "auto" || !Wall.layered || !(blockH > 1) || width < 1) return homeY;
+        const x = box.x / width, w = box.width / width, h = blockH / height, asp = width / height, last = height * 0.90 - blockH;
+        let best = homeY, score = 1e9;
+        for (let y = topY; y <= Math.max(topY, last); y += height * 0.012) {
+            const [c, q] = Wall.cover(x, y / height, w, h, asp);
+            const s = Math.max(0, 0.07 - c) * 9 + Math.max(0, c - 0.17) * 5 + Math.max(0, q - 0.55) * 4 + Math.abs(y - homeY) / height * 0.7;
+            if (s < score) { score = s; best = y; }
+        }
+        return best;
+    }
+    readonly property real wantY: free ? Prefs.clockDY * height - blockH / 2 : tuckY
     // on the lock screen a clock standing where the controls are moves up
     readonly property bool central: blockX < width / 2 + 210 * u && blockX + blockW > width / 2 - 210 * u && !info.full
     readonly property real blockY: Math.round(wantY - (central ? lock * Math.max(0, Math.min(wantY - topY, wantY + blockH - height * 0.585)) : 0))
 
-
-
-    // how much of the most hidden quarter of the clock the front hills cover; too much and those hills turn see-through
-    readonly property real covered: {
-        const x0 = box.x / width, w = box.width / width, y0 = blockY / height, h = Math.max(0.01, blockH / height);
-        let most = 0;
-        for (let q = 0; q < 4; q++) {
-            let c = 0;
-            for (let i = 0; i < 6; i++) {
-                const x = x0 + w * (q * 6 + i + 0.5) / 24;
-                const e0 = 0.60 - 0.33 * Math.exp(-Math.pow((x - 0.665) / 0.125, 2)) - 0.17 * Math.exp(-Math.pow((x - 0.43) / 0.14, 2)), e1 = 0.615 + 0.045 * Math.sin(x * 4.2 + 2.6) - 0.15 * Math.exp(-Math.pow((x - 0.14) / 0.17, 2));
-                c += Math.max(0, Math.min(1, (y0 + h - Math.min(e0, e1)) / h)) / 6;
-            }
-            most = Math.max(most, c);
-        }
-        return most;
-    }
-    readonly property real hillsFront: covered < 0.20 ? 1 : Math.max(0.30, 1 - (covered - 0.20) * 3.5)
+    // The scenery is always solid. Only a clock dragged almost completely behind it makes it see-through.
+    property real frontT: !Wall.layered || !(blockH > 1) ? 1 : Wall.cover(box.x / width, blockY / height, box.width / width, blockH / height, width / height)[0] > 0.86 ? 0.35 : 1
+    Behavior on frontT { NumberAnimation { duration: 260 } }
 
     Text {
         id: dateText

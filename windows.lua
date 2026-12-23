@@ -69,9 +69,20 @@ function MAC.quit_app()
 end
 
 -- ⌘M minimise / ⌘H hide app (the dock shows and restores both)
+-- The shell draws the genie effect (shell/modules/Genie.qml) and then parks the window. If it doesn't answer, park it here.
 function MAC.minimize()
     local w = active()
-    if w then hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = sel(w) })) end
+    if not w then return end
+    local at, size, addr = w.at, w.size, w.address
+    local function n(v, k, i) return math.floor((type(v) == "table" and (v[k] or v[i])) or 0) end
+    hl.dispatch(hl.dsp.event(string.format("macos-minimize,%s,%d,%d,%d,%d", addr, n(at, "x", 1), n(at, "y", 2), n(size, "x", 1), n(size, "y", 2))))
+    hl.timer(function()
+        for _, o in ipairs(hl.get_windows({ mapped = true })) do
+            if o.address == addr and not ((o.workspace and o.workspace.name) or ""):match("^special:") then
+                hl.dispatch(hl.dsp.window.move({ workspace = "special:minimized", follow = false, window = sel(o) }))
+            end
+        end
+    end, { timeout = 700, type = "oneshot" })
 end
 function MAC.hide_app()
     local w = active()

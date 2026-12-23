@@ -31,6 +31,7 @@ AppWindow {
     function ask(t, btn, fn, sub, danger) { askS.title = t; askS.sub = sub ?? ""; askS.btn = btn; askS.fn = fn; askS.danger = !!danger; askS.open = true; askB.forceActiveFocus(); }
     function info(l) { infoS.show(l); }
     function renameMany(l) { renS.show(l); }
+    function sizes(p) { szS.show(p); }
     function openWith(l, mime) { owS.show(l, mime); }
     function compress(l) { zipS.show(l); }
     function quickLook() { ql.toggle(); }
@@ -64,8 +65,7 @@ AppWindow {
     }
 
     // ── window ──
-    Rectangle { anchors.fill: parent; color: Theme.chrome }
-    Rectangle { x: w.sbw; width: parent.width - x; height: parent.height; color: Theme.content; Behavior on x { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } } }
+    Glass { anchors.fill: parent; side: w.sbw; Behavior on side { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } } }
     Item { width: w.sbw; height: parent.height; clip: true; visible: w.sbw > 0; Behavior on width { NumberAnimation { duration: Theme.med; easing.type: Easing.OutCubic } } Sidebar { win: w; width: w.sideW; height: parent.height } }
     MouseArea { visible: w.bar; x: w.sbw - 3; width: 6; y: 52; height: parent.height - y; z: 20; cursorShape: Qt.SplitHCursor; onPositionChanged: e => w.sideW = Math.max(150, Math.min(340, mapToItem(null, e.x, 0).x)); onReleased: Os.setSetting("sideW", w.sideW) }
     Bar { win: w; width: parent.width; height: 52 }
@@ -212,6 +212,37 @@ AppWindow {
     RenameSheet { id: renS; win: w }
     OpenWithSheet { id: owS; win: w }
     SettingsSheet { id: setS; win: w }
+    // what fills a folder, biggest first; click a folder to look inside
+    Sheet {
+        id: szS
+        property string at: ""
+        property var rows: []
+        property bool busy: false
+        readonly property real total: rows.reduce((a, r) => a + r.n, 0)
+        w: 520; title: "What Takes Up Space"
+        function show(p) { at = p; rows = []; busy = true; open = true; Os.quick("sizes", [p], (ok, out) => { if (p !== at) return; busy = false; rows = out.split("\n").filter(x => x).map(x => { const i = x.indexOf("\t"); return { n: Number(x.slice(0, i)), path: x.slice(i + 1) }; }); }); }
+        Item { width: parent.width; height: 28
+            IconBtn { id: szUp; icon: "arrow_upward"; tip: "Up"; enabled: szS.at !== "/"; onClicked: szS.show(szS.at.replace(/\/[^\/]*$/, "") || "/") }
+            Txt { x: 36; height: 28; width: parent.width - 130; elide: Text.ElideMiddle; text: szS.at.replace(Os.home, "~") }
+            Txt { anchors.right: parent.right; height: 28; color: Theme.text2; text: szS.busy ? "Adding up…" : Os.bytes(szS.total) } }
+        ListView {
+            id: szL
+            width: parent.width; height: 380; clip: true; model: szS.rows; boundsBehavior: Flickable.StopAtBounds; spacing: 2
+            delegate: Hover {
+                id: sz
+                required property var modelData
+                readonly property bool dir: Fs.isDir(modelData.path)
+                readonly property real part: szS.rows.length ? modelData.n / Math.max(1, szS.rows[0].n) : 0
+                width: szL.width; height: 34
+                Rectangle { x: 34; y: 26; width: parent.width - 44; height: 4; radius: 2; color: Theme.fill; Rectangle { width: Math.max(3, parent.width * sz.part); height: 4; radius: 2; color: sz.part > 0.6 ? Theme.accents.red : sz.part > 0.25 ? Theme.accents.orange : Theme.accent } }
+                Sym { x: 8; y: 7; text: sz.dir ? "folder" : "draft"; size: 18; fill: sz.dir ? 1 : 0; color: sz.dir ? Theme.accent : Theme.text2 }
+                Txt { x: 34; y: 3; height: 20; width: parent.width - 130; elide: Text.ElideMiddle; text: sz.modelData.path.replace(/^.*\//, "") }
+                Txt { anchors { right: parent.right; rightMargin: 10 } y: 3; height: 20; text: Os.bytes(sz.modelData.n); color: Theme.text2; font.pixelSize: 12 }
+                onClicked: dir ? szS.show(modelData.path) : (szS.close(), w.pane.go(modelData.path.replace(/\/[^\/]*$/, "") || "/", [modelData.path]))
+            }
+        }
+        Row { anchors.right: parent.right; Btn { text: "Done"; primary: true; onClicked: szS.close() } }
+    }
     Sheet {
         id: askS
         property string sub; property string btn; property var fn; property bool danger

@@ -14,8 +14,10 @@ ShellRoot {
     Shortcuts {}
     Background {}
     Widgets {}
+    ClockEdit {}
     MenuBar {}
     Dock {}
+    GenieLayer {}
     Popups {}
     StatusMenus {}
     ControlCenter {}
