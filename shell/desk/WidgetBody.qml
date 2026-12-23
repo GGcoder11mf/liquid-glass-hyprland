@@ -19,7 +19,7 @@ Item {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: ({ clock: cClock, digital: cDigital, world: cWorld, calendar: cCalendar, weather: cWeather, music: cMusic, system: cSystem,
+        sourceComponent: w.size === "e" && ({ calendar: xCalendar, weather: xWeather, system: xSystem })[w.type] || ({ clock: cClock, digital: cDigital, world: cWorld, calendar: cCalendar, weather: cWeather, music: cMusic, system: cSystem,
             battery: cBattery, notes: cNotes, reminders: cReminders, photo: cPhoto })[w.type]
     }
     component WTxt: Txt { color: Desk.ink; style: Desk.clear ? Text.Raised : Text.Normal; styleColor: Qt.rgba(0, 0, 0, 0.22) }
@@ -142,6 +142,167 @@ Item {
                         WTxt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.index === 0 ? "Now" : Prefs.clock24h ? parent.modelData.time.slice(0, 2) : (parent.hh % 12 || 12) + (parent.hh < 12 ? " AM" : " PM"); font.pixelSize: 11; color: Desk.ink2; font.weight: Font.DemiBold }
                         WSym { anchors.horizontalCenter: parent.horizontalCenter; text: Weather.icon(parent.modelData.code, parent.hh < 6 || parent.hh >= 20); size: 18; fill: 1; color: text === "sunny" || text === "partly_cloudy_day" ? "#ffd426" : Desk.ink }
                         WTxt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.modelData.temp + "°"; font.weight: Font.DemiBold; font.pixelSize: 12 }
+                    }
+                }
+            }
+        }
+    }
+    // ── extra large (700 × 340) ──
+    Component {
+        id: xCalendar
+        Item {
+            id: xc
+            property var events: w.live ? [] : [{ title: "Team lunch", start: Date.now() + 36e5, end: Date.now() + 72e5, color: "#ff9f0a", place: "Garden Café" }, { title: "Dentist", start: Date.now() + 26 * 36e5, end: Date.now() + 27 * 36e5, color: "#0a84ff", place: "" }]
+            readonly property var soon: events.filter(e => e.end > mc.today.getTime()).slice(0, 5)
+            MiniCalendar {
+                id: mc
+                x: 24; y: 24; cell: 39; width: implicitWidth; height: implicitHeight; ink: Desk.ink; ink2: Desk.ink2; ink3: Desk.ink3
+                marks: { const o = {}; for (const e of xc.events) { const d = new Date(e.start); if (d.getMonth() === month && d.getFullYear() === year && !o[d.getDate()]) o[d.getDate()] = e.color; } return o; }
+            }
+            CommandOnce { id: ag; command: [Quickshell.env("HOME") + "/.local/bin/rice-suite", "calendar", "--agenda", "31"]; running: w.live; onOut: t => { try { xc.events = JSON.parse(t); } catch (e) {} } }
+            Timer { interval: 300000; repeat: true; running: w.live && !Windows.fullscreen && !Shell.locked; onTriggered: ag.running = true }
+            Rectangle { x: 322; y: 26; width: 1; height: parent.height - 52; color: Desk.ink3; opacity: 0.4 }
+            Column {
+                x: 346; y: 22; width: parent.width - 370; spacing: 0
+                WTxt { text: Qt.formatDate(mc.today, "dddd").toUpperCase(); font.pixelSize: 12; font.weight: Font.Bold; color: Desk.clear ? Desk.ink : Theme.red }
+                WTxt { text: Qt.formatDate(mc.today, "d MMMM"); font.family: Theme.display; font.pixelSize: 34; font.weight: Font.Medium }
+                Item { width: 1; height: 12 }
+                Repeater {
+                    model: xc.soon
+                    Item {
+                        id: ev
+                        required property var modelData
+                        readonly property date d: new Date(modelData.start)
+                        readonly property string day: { const a = new Date(d); a.setHours(0, 0, 0, 0); const b = new Date(mc.today); b.setHours(0, 0, 0, 0); const n = Math.round((a - b) / 864e5); return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : Qt.formatDate(d, "ddd d MMM"); }
+                        width: parent.width; height: 42
+                        Rectangle { y: 3; width: 4; height: 32; radius: 2; color: ev.modelData.color || Theme.accent }
+                        WTxt { x: 14; width: parent.width - 14; text: ev.modelData.title; font.weight: Font.DemiBold }
+                        WTxt { x: 14; y: 18; width: parent.width - 14; font.pixelSize: 12; color: Desk.ink2; text: ev.day + (ev.modelData.allDay ? "" : "  " + Qt.formatTime(ev.d, Prefs.clock24h ? "HH:mm" : "h:mm AP")) + (ev.modelData.place ? "  ·  " + ev.modelData.place : "") }
+                    }
+                }
+                WTxt { visible: xc.soon.length === 0; text: "Nothing planned"; color: Desk.ink2 }
+            }
+            MouseArea { anchors.fill: parent; acceptedButtons: Qt.LeftButton; enabled: false }
+        }
+    }
+    Component {
+        id: xWeather
+        Item {
+            id: xw
+            readonly property var hours: Weather.hourly
+            readonly property var temps: hours.map(h => Number(h.temp))
+            readonly property real lo: Math.min(...temps, 99); readonly property real hi: Math.max(...temps, -99)
+            readonly property real dlo: Math.min(...Weather.days.map(d => d.low), 99); readonly property real dhi: Math.max(...Weather.days.map(d => d.high), -99)
+            Column {
+                x: 24; y: 20
+                WTxt { width: 220; text: Weather.location || "Weather"; font.weight: Font.DemiBold; font.pixelSize: 17 }
+                WTxt { text: Weather.temp + "°"; font.family: Theme.display; font.pixelSize: 64; font.weight: Font.Thin; height: 68 }
+            }
+            WSym { x: 156; y: 62; text: Weather.currentIcon; size: 42; fill: 1; color: text === "sunny" || text === "partly_cloudy_day" ? "#ffd426" : Desk.ink }
+            WTxt { x: 24; y: 116; width: 300; text: Weather.desc + "   H:" + Weather.high + "°  L:" + Weather.low + "°"; font.weight: Font.Medium }
+            // little facts
+            Grid {
+                x: 356; y: 24; columns: 2; columnSpacing: 12; rowSpacing: 10
+                Repeater {
+                    model: [["thermostat", "Feels like", Weather.feels + "°"], ["humidity_percentage", "Humidity", Weather.humidity + "%"], ["air", "Wind", Weather.wind + " km/h"], ["wb_twilight", "Sunset", Weather.sun[1]]]
+                    Rectangle {
+                        required property var modelData
+                        width: 154; height: 50; radius: 14; color: Desk.lightInk ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.05)
+                        WSym { x: 12; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData[0]; size: 22; color: Desk.ink2 }
+                        WTxt { x: 44; y: 8; text: parent.modelData[1]; font.pixelSize: 11; color: Desk.ink2 }
+                        WTxt { x: 44; y: 23; text: parent.modelData[2]; font.weight: Font.DemiBold; font.pixelSize: 14 }
+                    }
+                }
+            }
+            // the day as a line
+            Item {
+                id: day
+                x: 24; y: 158; width: 316; height: 158
+                readonly property real sx: width / Math.max(1, xw.temps.length)
+                function ty(t: real): real { return 34 + 44 * (1 - (t - xw.lo) / Math.max(1, xw.hi - xw.lo)); }
+                Canvas {
+                    anchors.fill: parent
+                    readonly property var d: [xw.temps, Desk.ink]
+                    onDChanged: requestPaint(); onAvailableChanged: requestPaint()
+                    onPaint: { const g = getContext("2d"), t = xw.temps; g.reset(); if (t.length < 2) return; g.lineWidth = 2.5; g.lineCap = g.lineJoin = "round"; const l = g.createLinearGradient(0, 34, 0, 80); l.addColorStop(0, "#ffb340"); l.addColorStop(1, "#5ac8fa"); g.strokeStyle = l; g.beginPath(); const p = t.map((v, i) => [day.sx * (i + 0.5), day.ty(v)]); g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) { const m = (p[i - 1][0] + p[i][0]) / 2; g.bezierCurveTo(m, p[i - 1][1], m, p[i][1], p[i][0], p[i][1]); } g.stroke(); }
+                }
+                Repeater {
+                    model: xw.hours
+                    Item {
+                        required property var modelData
+                        required property int index
+                        readonly property int hh: Number(modelData.time.slice(0, 2))
+                        x: day.sx * index; width: day.sx; height: day.height
+                        WTxt { width: parent.width; horizontalAlignment: Text.AlignHCenter; y: day.ty(Number(parent.modelData.temp)) - 21; text: parent.modelData.temp + "°"; font.pixelSize: 11; font.weight: Font.DemiBold }
+                        WSym { anchors.horizontalCenter: parent.horizontalCenter; y: 102; text: Weather.icon(parent.modelData.code, parent.hh < 6 || parent.hh >= 20); size: 19; fill: 1; color: text === "sunny" || text === "partly_cloudy_day" ? "#ffd426" : Desk.ink }
+                        WTxt { width: parent.width; horizontalAlignment: Text.AlignHCenter; y: 130; text: Prefs.clock24h ? parent.modelData.time.slice(0, 2) : (parent.hh % 12 || 12) + (parent.hh < 12 ? "a" : "p"); font.pixelSize: 11; color: Desk.ink2 }
+                    }
+                }
+            }
+            // the next days, each on the same scale
+            Column {
+                x: 356; y: 168; width: 320; spacing: 0
+                Repeater {
+                    model: Weather.days
+                    Item {
+                        id: dy
+                        required property var modelData
+                        required property int index
+                        width: parent.width; height: 46
+                        Rectangle { width: parent.width; height: 1; color: Desk.ink3; opacity: 0.35 }
+                        WTxt { anchors.verticalCenter: parent.verticalCenter; width: 60; text: dy.index === 0 ? "Today" : Qt.formatDate(new Date(dy.modelData.date + "T12:00"), "ddd"); font.weight: Font.DemiBold }
+                        WSym { x: 64; anchors.verticalCenter: parent.verticalCenter; text: Weather.icon(dy.modelData.code, false); size: 20; fill: 1; color: text === "sunny" || text === "partly_cloudy_day" ? "#ffd426" : Desk.ink }
+                        WTxt { visible: dy.modelData.rain >= 20; x: 90; anchors.verticalCenter: parent.verticalCenter; text: dy.modelData.rain + "%"; font.pixelSize: 11; font.weight: Font.DemiBold; color: "#64d2ff" }
+                        WTxt { x: 128; anchors.verticalCenter: parent.verticalCenter; width: 30; horizontalAlignment: Text.AlignRight; text: dy.modelData.low + "°"; color: Desk.ink2 }
+                        Rectangle {
+                            x: 168; anchors.verticalCenter: parent.verticalCenter; width: 112; height: 5; radius: 2.5; color: Desk.lightInk ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.1)
+                            readonly property real u: width / Math.max(1, xw.dhi - xw.dlo)
+                            Rectangle { x: (dy.modelData.low - xw.dlo) * parent.u; width: Math.max(5, (dy.modelData.high - dy.modelData.low) * parent.u); height: 5; radius: 2.5; gradient: Gradient { orientation: Gradient.Horizontal; GradientStop { position: 0; color: "#5ac8fa" } GradientStop { position: 1; color: "#ffb340" } } }
+                        }
+                        WTxt { x: 288; anchors.verticalCenter: parent.verticalCenter; width: 32; text: dy.modelData.high + "°"; font.weight: Font.DemiBold }
+                    }
+                }
+            }
+        }
+    }
+    Component {
+        id: xSystem
+        Item {
+            Component.onCompleted: if (w.live) Stats.users++
+            Component.onDestruction: if (w.live) Stats.users--
+            component Graph: Item {
+                id: gr
+                property int k: 0
+                property string name
+                property string now
+                property color c
+                width: 416; height: 140
+                readonly property var pts: w.live ? Stats.past.map(p => p[k]) : Array.from({ length: 60 }, (_, i) => 0.35 + 0.2 * Math.sin(i / 5 + k * 2) + 0.05 * Math.sin(i * 1.7))
+                onPtsChanged: plot.requestPaint()
+                WTxt { text: gr.name; font.weight: Font.DemiBold }
+                WTxt { anchors.right: parent.right; text: gr.now; font.weight: Font.DemiBold; color: gr.c; font.features: ({ "tnum": 1 }) }
+                Rectangle { y: 24; width: parent.width; height: parent.height - 24; radius: 14; color: Desk.lightInk ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(0, 0, 0, 0.05) }
+                Canvas {
+                    id: plot
+                    y: 24; width: parent.width; height: parent.height - 24; onAvailableChanged: requestPaint()
+                    onPaint: { const g = getContext("2d"), p = gr.pts, n = p.length; g.reset(); if (n < 2) return; const X = i => 8 + (width - 16) * (60 - n + i) / 59, Y = v => height - 8 - (height - 16) * Math.min(1, v); g.lineJoin = g.lineCap = "round"; g.beginPath(); g.moveTo(X(0), Y(p[0])); for (let i = 1; i < n; i++) g.lineTo(X(i), Y(p[i])); g.strokeStyle = gr.c; g.lineWidth = 2; g.stroke(); g.lineTo(X(n - 1), height - 8); g.lineTo(X(0), height - 8); g.closePath(); const l = g.createLinearGradient(0, 0, 0, height); l.addColorStop(0, Qt.alpha(gr.c, 0.42)); l.addColorStop(1, Qt.alpha(gr.c, 0.03)); g.fillStyle = l; g.fill(); }
+                }
+            }
+            Column {
+                x: 24; y: 20; spacing: 16
+                Graph { k: 0; name: "CPU"; now: Math.round(Stats.cpu * 100) + "%"; c: Theme.green }
+                Graph { k: 1; name: "Memory"; now: Stats.memText; c: Theme.orange }
+            }
+            Column {
+                x: 486; y: 34; width: 190; spacing: 26
+                Repeater {
+                    model: [{ v: Stats.disk, c: "#0a84ff", s: "hard_drive", n: "Disk", t: Stats.diskText }, { v: Math.min(1, Stats.temp / 95), c: Theme.red, s: "device_thermostat", n: "CPU Temperature", t: Stats.temp ? Stats.temp + "°" : "–" }]
+                    Column {
+                        required property var modelData
+                        width: 190; spacing: 6
+                        Ring { anchors.horizontalCenter: parent.horizontalCenter; width: 86; height: 86; line: 9; value: w.live ? parent.modelData.v : 0.4; c: parent.modelData.c; sym: parent.modelData.s }
+                        WTxt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.modelData.n; font.weight: Font.DemiBold; font.pixelSize: 12 }
+                        WTxt { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: parent.modelData.t; font.pixelSize: 12; color: Desk.ink2 }
                     }
                 }
             }
@@ -303,7 +464,7 @@ Item {
             Image {
                 anchors.fill: parent
                 source: photo.pool.length ? "file://" + photo.pool[((w.cfg.n ?? 0) + new Date().getDate()) % photo.pool.length] : ""
-                sourceSize: Qt.size(680, 680); fillMode: Image.PreserveAspectCrop; asynchronous: true
+                sourceSize: w.size === "e" ? Qt.size(1400, 1400) : Qt.size(680, 680); fillMode: Image.PreserveAspectCrop; asynchronous: true
             }
             WTxt { visible: photo.pool.length === 0; anchors.centerIn: parent; text: "Put pictures in ~/Pictures"; font.pixelSize: 11; color: Desk.ink2 }
         }

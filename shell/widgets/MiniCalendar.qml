@@ -12,6 +12,8 @@ Item {
     property int month: today.getMonth()
     property int year: today.getFullYear()
     property real cell: 20
+    property var marks: ({})                 // day → colour of its first event
+    readonly property real k: Math.max(1, cell / 20 * 0.92)
     implicitWidth: 7 * cell
     implicitHeight: head.height + 6 + 7 * cell
     Timer { interval: 60000; running: true; repeat: true; onTriggered: root.today = new Date() }
@@ -36,7 +38,7 @@ Item {
                 width: root.cell; height: root.cell
                 horizontalAlignment: Text.AlignHCenter
                 text: modelData
-                font.pixelSize: 10
+                font.pixelSize: Math.round(10 * root.k)
                 font.weight: Font.Bold
                 color: root.ink2
             }
@@ -61,11 +63,12 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     visible: parent.valid
                     text: parent.day
-                    font.pixelSize: 11
+                    font.pixelSize: Math.round(11 * root.k)
                     font.weight: parent.isToday ? Font.Bold : Font.Medium
                     font.features: { "tnum": 1 }
                     color: parent.isToday ? "white" : root.ink
                 }
+                Rectangle { visible: parent.valid && !!root.marks[parent.day] && !parent.isToday; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height - 6; width: 4; height: 4; radius: 2; color: root.marks[parent.day] ?? "transparent" }
             }
         }
     }

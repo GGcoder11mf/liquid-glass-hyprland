@@ -15,19 +15,19 @@ Singleton {
     readonly property color ink: clear ? "#ffffff" : Theme.text
     readonly property color ink2: clear ? Qt.rgba(1, 1, 1, 0.78) : Theme.text2
     readonly property color ink3: clear ? Qt.rgba(1, 1, 1, 0.55) : Theme.text3
-    readonly property var sizes: ({ s: [160, 160], m: [340, 160], l: [340, 340], t: [160, 340], x: [700, 160] })
-    readonly property var sizeNames: ({ s: "Small", m: "Medium", l: "Large", t: "Tall", x: "Wide" })
+    readonly property var sizes: ({ s: [160, 160], m: [340, 160], l: [340, 340], t: [160, 340], x: [700, 160], e: [700, 340] })
+    readonly property var sizeNames: ({ s: "Small", m: "Medium", l: "Large", t: "Tall", x: "Wide", e: "Extra Large" })
     readonly property var types: [
         { type: "clock", name: "Clock", icon: "schedule", sizes: ["s"] },
         { type: "world", name: "World Clock", icon: "public", sizes: ["m"] },
-        { type: "calendar", name: "Calendar", icon: "calendar_month", sizes: ["s", "m"] },
-        { type: "weather", name: "Weather", icon: "partly_cloudy_day", sizes: ["s", "m"] },
+        { type: "calendar", name: "Calendar", icon: "calendar_month", sizes: ["s", "m", "e"] },
+        { type: "weather", name: "Weather", icon: "partly_cloudy_day", sizes: ["s", "m", "e"] },
         { type: "music", name: "Music", icon: "music_note", sizes: ["m"] },
-        { type: "system", name: "System", icon: "memory", sizes: ["s", "m"] },
+        { type: "system", name: "System", icon: "memory", sizes: ["s", "m", "e"] },
         { type: "battery", name: "Batteries", icon: "battery_full", sizes: ["s", "m"] },
-        { type: "notes", name: "Notes", icon: "sticky_note_2", sizes: ["s", "m", "l"] },
+        { type: "notes", name: "Notes", icon: "sticky_note_2", sizes: ["s", "m", "l", "e"] },
         { type: "reminders", name: "Reminders", icon: "checklist", sizes: ["s", "m", "l"] },
-        { type: "photo", name: "Photos", icon: "image", sizes: ["s", "m", "l"] }
+        { type: "photo", name: "Photos", icon: "image", sizes: ["s", "m", "l", "e"] }
     ]
     // every clock face that suits a widget, as gallery cards
     readonly property var clockCards: Clocks.faces.filter(f => f.w).map(f => ({ type: "digital", name: f.name, icon: "schedule", sizes: f.w.split(""), cfg: { face: f.id } }))

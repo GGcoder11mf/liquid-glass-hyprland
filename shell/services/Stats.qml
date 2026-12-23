@@ -13,6 +13,7 @@ Singleton {
     property string memText: ""
     property string diskText: ""
     property int temp: 0
+    property var past: []                    // [cpu, mem], newest last, three minutes
     property var _last: null
     readonly property bool active: users > 0 && !Windows.fullscreen && !Shell.locked
 
@@ -29,6 +30,7 @@ Singleton {
             const m = memf.text(), g = k => Number(m.match(new RegExp(k + ":\\s+(\\d+)"))?.[1] ?? 0) / 1048576;
             const t = g("MemTotal"), u = t - g("MemAvailable");
             root.mem = t ? u / t : 0; root.memText = u.toFixed(1) + " GB";
+            root.past = root.past.slice(-59).concat([[root.cpu, root.mem]]);
         }
     }
     Timer { interval: 30000; repeat: true; running: root.active; triggeredOnStart: true; onTriggered: slow.running = true }

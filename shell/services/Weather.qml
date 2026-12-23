@@ -17,7 +17,10 @@ Singleton {
     property string humidity: "--"
     property string wind: "--"
     property int code: 113
+    property var sun: ["", ""]
+    property string uv: ""
     property var hourly: []     // [{ time, temp, code }]
+    property var days: []       // [{ date, high, low, code, rain }], today first
 
     function icon(c: int, night: bool): string {
         if (c === 113) return night ? "clear_night" : "sunny";
@@ -55,6 +58,9 @@ Singleton {
                     root.low = day.mintempC;
                     root.location = j.nearest_area?.[0]?.areaName?.[0]?.value ?? "";
                     root.hourly = day.hourly.map(h => ({ time: String(Math.floor(Number(h.time) / 100)).padStart(2, "0") + ":00", temp: h.tempC, code: Number(h.weatherCode) }));
+                    root.days = j.weather.map(d => ({ date: d.date, high: Number(d.maxtempC), low: Number(d.mintempC), code: Number(d.hourly[4]?.weatherCode ?? 113), rain: Math.max(...d.hourly.map(h => Number(h.chanceofrain))) }));
+                    root.sun = [day.astronomy?.[0]?.sunrise ?? "", day.astronomy?.[0]?.sunset ?? ""];
+                    root.uv = cur.uvIndex ?? "";
                     root.ok = true;
                 } catch (e) {
                     root.desc = "Weather unavailable";

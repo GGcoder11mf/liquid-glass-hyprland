@@ -147,6 +147,8 @@ Singleton {
 
     // ── Clock on the wallpaper (desktop + lock screen) ──
     property bool desktopClock: true
+    property bool deskIcons: true            // files of ~/Desktop on the wallpaper
+    property bool deskStacks: false          // … in piles by kind
     property bool depthEffect: true          // the subject of the picture stands in front of the clock
     property string clockStyle: "glass"      // glass solid tinted
     property var wallDepth: ({})               // picture → { mode, cut } chosen in Settings › Wallpaper
@@ -213,7 +215,7 @@ Singleton {
         "mouseSensitivity", "mouseAccel", "mouseNatural", "tpNatural", "tapToClick", "tpScroll", "mouseScroll", "lockAfter",
         "screenOffAfter", "sleepAfter", "lockOnSleep", "spotFiles", "spotCalc", "spotSystem", "spotWeb", "spotClip", "spotMenus", "searchEngine",
         "wallpaper", "wallFit", "caffeine", "launches", "wallpaperDark", "hillsMode", "wallRotate", "wallTimeTint",
-        "desktopClock", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
+        "desktopClock", "deskIcons", "deskStacks", "depthEffect", "wallDepth", "clockStyle", "clockFace", "clockColor", "clockWide", "clockShowSecs", "clockShowDate", "clockPos", "clockDX", "clockDY", "clockFont", "clockWeight", "clockSize", "clockStretch", "lockEngine", "lockNotifs", "lockMedia",
         "widgets", "widgetOrder", "widgetData", "iosNames", "appNames", "island", "islandMedia", "islandEvents",
         "capMode", "capArea", "capFolder", "capTimer", "capMic", "capSystemAudio", "capClicks", "capPointer", "capThumb", "capFps"]
     property bool loaded: false

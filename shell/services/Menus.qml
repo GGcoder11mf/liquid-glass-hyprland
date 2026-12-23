@@ -80,6 +80,8 @@ Singleton {
         { text: "Open Desktop Folder", icon: "folder_open", action: () => open(home + "/Desktop") },
         { text: "Open in Terminal", icon: "terminal", action: () => Quickshell.execDetached(["foot", "-D", home + "/Desktop"]) },
         { sep: true },
+        { text: "Use Stacks", icon: "stacks", checked: Prefs.deskStacks, enabled: Prefs.deskIcons, action: () => { DeskFiles.open = ""; Prefs.deskStacks = !Prefs.deskStacks; } },
+        { sep: true },
         { text: "Change Wallpaper…", icon: "wallpaper", action: () => Shell.openSettings("wallpaper") },
         { text: "Next Wallpaper", icon: "skip_next", action: () => Wall.next() },
         { text: "Edit Widgets…", icon: "widgets", action: () => Shell.widgetEdit = true },
@@ -95,6 +97,7 @@ Singleton {
         { text: "Show", icon: "visibility", sub: [
             { text: "Clock", checked: Prefs.desktopClock, action: () => Prefs.desktopClock = !Prefs.desktopClock },
             { text: "Depth Effect", checked: Prefs.depthEffect, action: () => Prefs.depthEffect = !Prefs.depthEffect },
+            { text: "Desktop Files", checked: Prefs.deskIcons, action: () => Prefs.deskIcons = !Prefs.deskIcons },
             { text: "Widgets", checked: Prefs.widgets, action: () => Prefs.widgets = !Prefs.widgets },
             { text: "Dynamic Island", checked: Prefs.island, action: () => Prefs.island = !Prefs.island }
         ] },
